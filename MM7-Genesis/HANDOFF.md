@@ -27,6 +27,8 @@ Deeper references:
 | Text | "LICENCED BY NINTENDO" replaced with "ALL RIGHTS RESERVED" (`GenText1E`, `src/c0_misc.asm`). Capcom lines kept. |
 | Work order | Player code first, then SFX (done), then the intro stage. Current focus: **stage visuals**, then speed. |
 | ROM | User-supplied US ROM (headerless, MD5 `301d8c4f1b5de2cd10b68686b17b281a`). Not in this folder; the disassembly build is at `../MM7-Disasm/MM7/AsarScripts/MM7.sfc`. |
+| Porting workflow (2026-11-26) | One orchestrator + Sonnet workers, **at most 4 at a time**. Workers translate assigned routines into new `src/gen/unitNNN.asm` until `check_unit.sh` passes; the orchestrator reviews, sends corrections, integrates, and runs parity + coverage checks. Details in `CLAUDE.md`. |
+| Repo / environment (2026-11-26) | Project now lives in git (`MM7-Genesis/` + `MM7-Disasm/`). Linux cloud sessions build tools with `tools/setup_linux.sh` (→ `tools/bin-linux`); the Linux build reproduces the macOS ROM byte for byte. Not in git (left on Drive): `build/run` outputs, `ref/`, `test/anim`, third-party sources. |
 
 ## 2. Current status
 
