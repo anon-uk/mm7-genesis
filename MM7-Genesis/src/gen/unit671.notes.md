@@ -1,0 +1,12 @@
+# unit671 notes (c3a)
+- Assumed A8 X8 entry, D = object, unless REP/SEP says otherwise.
+- CODE_C34BF4: `ADC.w #$0050` has NO CLC. Carry on entry comes from the dispatcher (JSR (DATA_C34B63,x), carry state of the caller chain, unknowable). Assumed carry clear. Affects clamp of $08 by one pixel at most.
+- CODE_C34BA9/C34C4C: `REP #$21` clears carry, so the ADCs are add.w with C=0 (second ADC explicitly after CLC).
+- CODE_C34C39: DATA_80E913/DATA_80E893 are at ODD ROM offsets: read byte-wise. `LDX.w DATA_80BDEB,y` is an 8-bit X load (X8).
+- CODE_C350BC: `LDA.w $0033,x ; AND #$00FF` implemented as byte load (only low byte used).
+- CODE_C356C6/C356F6: PHP/PLP -> move.w sr,-(sp) / move.w (sp)+,ccr. CODE_C356F6 first path: PLP restores X8 so d1/d2 high bytes are cleared (entry assumed X8).
+- CODE_C35AC4: `LDX.w $0C00` taken as X8 byte load (callee CODE_C10A4A reloads X itself).
+- CODE_C35ACC: x from CODE_C1083B used as d1.w; TAY with A16 AND #7 -> move.w d0,d2.
+- CODE_C35C6C: `TAX` after ADC taken as X8.
+- CODE_C358C1: relies on CODE_C15DB5 returning V in 68k V and Z/N passed through (precedent unit130).
+- CODE_C34D5F/C34EC0/C35A5F/...: dispatch tables DATA_*_68k for C34D75, C34ED6, C35113, C35395, C35711, C358FF, C35A64, C35D0D, C35D6A.

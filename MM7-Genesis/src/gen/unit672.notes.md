@@ -1,0 +1,11 @@
+# unit672 notes (c3a)
+- CODE_C36071: the listing shows `AND.w #$0AFF` at $C360A6 (A is 8-bit there). Real bytes are `29 FF 0A`: AND #$FF ; ASL ; then the listed ASL ; TAX. Translated as andi.b #$FF + two ASL.
+- STZ.b $1C / STZ.b $1D in A16 are 16-bit stores: $1C,$1D and $1D,$1E.
+- ROM tables at odd offsets (DATA_80E893/E913, C737, C733, C739, C73F, C74B, C745) read byte-wise; C712 (even) via LDW.
+- CODE_C36162: BPL after SEP #$10 uses N from LDA: tst.b d0 re-creates it.
+- CODE_C3671D: carry from CODE_C30371 kept across SEP #$10 via move sr,d7 / move d7,ccr.
+- CODE_C36441: returns A16 X16 (REP #$30 before RTS) as original.
+- CODE_C368C1: value computed in A16 (ASL ASL ADC #$C7C8) is dead; kept for fidelity.
+- CODE_C36718 defined here (target of dispatch tables); CODE_C36293 defined (jump target from C36071).
+- Tables: DATA_C36175, C3632D, C36416, C36639, C36752, C3686C (named DATA_C3686C_c3a_68k, unit668 defines DATA_C3686C_68k).
+- No ADC/SBC without CLC/SEC.

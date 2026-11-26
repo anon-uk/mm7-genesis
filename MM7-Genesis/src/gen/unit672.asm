@@ -416,11 +416,11 @@ CODE_C36876:
 	move.b	d0, d1
 	move.w	d1, d3				; JMP (DATA_C3686C,x)
 	add.w	d3, d3
-	lea	DATA_C3686C_68k, a0
+	lea	DATA_C3686C_c3a_68k, a0
 	movea.l	(a0,d3.w), a0
 	jmp	(a0)
 
-DATA_C3686C_68k:
+DATA_C3686C_c3a_68k:
 	dc.l	CODE_C36876
 	dc.l	CODE_C36895
 	dc.l	CODE_C368FD
