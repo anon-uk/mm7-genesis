@@ -63,10 +63,10 @@ CODE_C2A6EB:
 	move.b	d0, $34(a5)
 	jsr	CODE_C03C17
 	move.b	$17(a5), d0
-	beq.s	CODE_C2A74F
+	beq.w	CODE_C2A74F
 	bpl.s	CODE_C2A70E
 	subq.b	#1, $3B(a5)
-	bne.s	CODE_C2A74F
+	bne.w	CODE_C2A74F
 	move.b	#$04, d0
 	jsr	CODE_C03C3C
 	clr.b	$03(a5)
@@ -124,7 +124,7 @@ CODE_C2A76B:
 
 CODE_C2A76C:
 	subq.b	#1, $3B(a5)
-	bne.s	CODE_C2A7BD
+	bne.w	CODE_C2A7BD
 	move.b	#$32, d0
 	jsr	CODE_C031DA
 	jsr	CODE_C108C5

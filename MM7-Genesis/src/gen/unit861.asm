@@ -206,7 +206,7 @@ CODE_D8BE9A:
 
 CODE_D8BE9B:
 	jsr	CODE_C30312
-	bcs.s	CODE_D8BEE1
+	bcs.w	CODE_D8BEE1
 	clr.b	$02(a5)
 	jsr	CODE_C3024A
 	move.b	$14(a5), d0
@@ -240,7 +240,7 @@ CODE_D8BEE1:
 
 CODE_D8BEE2:
 	move.b	$0C(a5), d0
-	beq.s	CODE_D8BF43
+	beq.w	CODE_D8BF43
 	move.b	$0D(a5), d0
 	bne.s	CODE_D8BEF7
 	clr.b	$0C(a5)
@@ -249,11 +249,11 @@ CODE_D8BEE2:
 	clr.b	$0C(a0,d1.w)
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
-	bra.s	CODE_D8BF43
+	bra.w	CODE_D8BF43
 
 CODE_D8BEF7:
 	move.b	$26(a5), d0
-	beq.s	CODE_D8BF43
+	beq.w	CODE_D8BF43
 	subq.b	#1, $0D(a5)
 	subq.b	#1, $26(a5)
 	LDWB	$18(a5), $19(a5), d0		; REP #$21 : LDA $18 : STA $0000
@@ -378,7 +378,7 @@ CODE_D8BFE8:
 	clr.b	$03(a5)
 	addq.b	#1, (W+$0BCA).w
 	jsr	CODE_C30C59
-	bra.s	CODE_D8C052
+	bra.w	CODE_D8C052
 
 CODE_D8BFFD:
 	bcs.s	CODE_D8C02E

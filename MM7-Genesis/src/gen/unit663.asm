@@ -146,7 +146,7 @@ CODE_C31167:
 	LDW	(W+$0010).w, d3			; DEC $10
 	subq.w	#1, d3
 	STW	d3, (W+$0010).w
-	bmi.s	CODE_C311CB
+	bmi.w	CODE_C311CB
 	LDW	(W+$0012).w, d1			; LDX $12
 	lea	(SRAM7F+$E000).l, a0
 	moveq	#0, d0				; LDA $7FE000,x : AND #$00FF (byte-safe)
@@ -204,7 +204,7 @@ CODE_C311C3:
 	LDW	(W+$0012).w, d3			; INC $12
 	addq.w	#1, d3
 	STW	d3, (W+$0012).w
-	bra.s	CODE_C31167
+	bra.w	CODE_C31167
 
 CODE_C311CB:
 	andi.w	#$00FF, d1			; SEP #$30
@@ -299,7 +299,7 @@ CODE_C31263:
 CODE_C31267:
 	move.b	$02(a5), d0
 	cmpi.b	#$0E, d0
-	beq.s	CODE_C312D6
+	beq.w	CODE_C312D6
 	move.b	$32(a5), d0
 	or.b	d0, $14(a5)			; TSB $14
 	move.b	$25(a5), d0
@@ -315,7 +315,7 @@ CODE_C31283:
 	jsr	CODE_C107BF
 	move.b	#$04, d0
 	move.b	d0, $01(a5)
-	bra.s	CODE_C312D3
+	bra.w	CODE_C312D3
 
 CODE_C31293:
 	move.b	$2E(a5), d0

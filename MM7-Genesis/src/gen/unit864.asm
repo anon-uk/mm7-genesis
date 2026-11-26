@@ -323,7 +323,7 @@ CODE_D8C779:
 
 CODE_D8C77A:
 	subq.b	#1, $34(a5)
-	bne.s	CODE_D8C7D3
+	bne.w	CODE_D8C7D3
 	moveq	#0, d1
 	move.b	$03(a5), d1
 	move.b	#$05, d0
@@ -401,11 +401,11 @@ CODE_D8C7F3:
 	cmpi.b	#$0A, d0
 	beq.s	CODE_D8C80A
 	cmpi.b	#$0C, d0
-	bne.s	CODE_D8C854
+	bne.w	CODE_D8C854
 CODE_D8C80A:
 	move.b	(W+$0C02).w, d0
 	cmpi.b	#$40, d0
-	beq.s	CODE_D8C854
+	beq.w	CODE_D8C854
 	jsr	CODE_C30BBE
 	move.b	$17(a5), d0
 	andi.b	#$07, d0

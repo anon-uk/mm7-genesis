@@ -158,7 +158,7 @@ CODE_C24A32:
 
 CODE_C24A42:
 	jsr	CODE_C10889			; returns A8 X16, Z=1 on success
-	bne.s	CODE_C24A85
+	bne.w	CODE_C24A85
 	lea	(W).w, a0
 	addq.b	#1, (a0,d1.w)			; INC $0000,x
 	addq.b	#1, $31(a5)
@@ -200,7 +200,7 @@ CODE_C24A42:
 	move.b	d0, $31(a5,d1.w)
 	ror.w	#8, d0
 	cmpi.w	#$0004, d1			; CPX #$0004 : BNE
-	bne.s	CODE_C24A42
+	bne.w	CODE_C24A42
 	lea	(DATA_80AD0B).l, a0
 	LDWB	(a0), 1(a0), d0
 	STWB	d0, $39(a5), $3A(a5)		; STA $39 (odd)
@@ -290,7 +290,7 @@ CODE_C24AD8:
 	andi.w	#$00FF, d1			; SEP #$30
 	andi.w	#$00FF, d2
 	jsr	CODE_C24D69
-	bra.s	CODE_C24B61
+	bra.w	CODE_C24B61
 
 CODE_C24B20:
 	jsr	CODE_C24D69

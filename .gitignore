@@ -1,0 +1,5 @@
+MM7-Genesis/tools/bin-linux/
+__pycache__/
+MM7-Genesis/build/run/*.ram
+MM7-Genesis/build/run/*.ramlog
+MM7-Genesis/build/run/*.png

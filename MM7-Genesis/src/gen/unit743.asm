@@ -352,7 +352,7 @@ CODE_C38486:
 	; REP #$21 : TXA : ADC #$0040 : TAX
 	addi.w	#$0040, d1
 	cmpi.w	#$1DC0, d1
-	bhs.s	CODE_C384F3
+	bhs.w	CODE_C384F3
 	tst.b	(a0,d1.w)
 	beq.s	CODE_C38486
 	cmpi.b	#$36, $0A(a0,d1.w)
@@ -401,7 +401,7 @@ CODE_C384DE:
 	clr.b	7(a0,d1.w)
 	ori.b	#$02, $26(a0,d1.w)
 	clr.b	$29(a0,d1.w)
-	bra.s	CODE_C38486
+	bra.w	CODE_C38486
 
 CODE_C384F3:
 	; SEP #$30

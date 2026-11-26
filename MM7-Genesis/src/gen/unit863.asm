@@ -182,7 +182,7 @@ CODE_D8C447:
 	subq.b	#1, $26(a5)
 	move.b	(W+$0BCA).w, d0
 	or.b	(W+$0C2F).w, d0
-	bne.s	CODE_D8C4C1
+	bne.w	CODE_D8C4C1
 	move.w	#$BF1B, d1			; REP #$10 : LDX #DATA_80BF1B : STX $23
 	STWB	d1, $23(a5), $24(a5)
 	move.w	#$0C00, d1			; LDX #$0C00
@@ -191,7 +191,7 @@ CODE_D8C447:
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
 	move	d7, ccr
-	bcc.s	CODE_D8C4C1
+	bcc.w	CODE_D8C4C1
 	jsr	CODE_C30BBE
 	move.b	#$0A, d0
 	move.b	d0, $03(a5)
@@ -249,7 +249,7 @@ CODE_D8C4C1:
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
 	jsr	CODE_D8CDEF
-	bra.s	CODE_D8C535
+	bra.w	CODE_D8C535
 
 CODE_D8C4E5:
 	rts

@@ -130,22 +130,22 @@ CODE_C30E44:
 CODE_C30F35:
 	move.b	#$0D, d0			; PHP : SEP #$30
 	jsr	CODE_C30FBA
-	bcs.s	CODE_C30FB5
+	bcs.w	CODE_C30FB5
 	LDWB	$05(a5), $06(a5), d0		; REP #$31 : LDA $05
 	addi.w	#$0015, d0			; ADC #$0015 (C=0)
 	LDWB	(W+$0C05).w, (W+$0C06).w, d3
 	sub.w	d3, d0				; SEC : SBC $0C05
 	cmpi.w	#$002A, d0			; CMP #$002A : BCS
-	bhs.s	CODE_C30FB5
+	bhs.w	CODE_C30FB5
 	LDW	$08(a5), d0			; LDA $08
 	addi.w	#$0028, d0			; CLC : ADC #$0028
 	LDW	(W+$0C08).w, d3
 	cmp.w	d3, d0				; CMP $0C08 : BCS
-	bhs.s	CODE_C30FB5
+	bhs.w	CODE_C30FB5
 	LDW	$08(a5), d0			; LDA $08 (C=0 from above)
 	addi.w	#$0044, d0			; ADC #$0044
 	cmp.w	d3, d0				; CMP $0C08 : BCC
-	blo.s	CODE_C30FB1
+	blo.w	CODE_C30FB1
 	LDW	$08(a5), d0			; LDA $08 (C=1 from CMP above!)
 	addi.w	#$0029, d0			; ADC #$0028 with C=1 -> +$0029
 	cmp.w	d3, d0				; CMP $0C08 : BCS

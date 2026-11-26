@@ -138,7 +138,8 @@ CODE_C158DA:
 	jsr	CODE_C02C9C
 	move.b	#$0C, $0C(a5)
 	move.b	$05(a5), d0
-	eor.b	$1F(a5), d0
+	move.b	$1F(a5), d3
+	eor.b	d3, d0
 	andi.b	#$10, d0
 	beq	CODE_C15917
 	jsr	CODE_C101F3

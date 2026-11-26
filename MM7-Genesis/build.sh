@@ -3,6 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build
+BIN=tools/bin; [ "$(uname -s)" = Linux ] && BIN=tools/bin-linux   # tools/setup_linux.sh builds it
 [ -f build/gfx/gfx.asm ] && [ build/gfx/gfx.asm -nt tools/gfxconv.py ] || python3 tools/gfxconv.py build/gfx
 [ -f build/mm7_patched.sfc ] && [ build/mm7_patched.sfc -nt tools/gfxconv.py ] || python3 tools/gfxconv.py build --patch-rom build/mm7_patched.sfc
 [ -f build/sfx/sfx.bin ] && [ build/sfx/sfx.bin -nt tools/sfxbuild.py ] || python3 tools/sfxbuild.py ref/sfx build/sfx
@@ -31,6 +32,6 @@ while read u; do
 done < src/gen/accepted.txt
 python3 tools/gen_stubs.py src build
 cd src
-../tools/bin/clownassembler_asm68k /p main.asm, ../build/mm7.bin, ../build/mm7.sym, ../build/mm7.lst
+../$BIN/clownassembler_asm68k /p main.asm, ../build/mm7.bin, ../build/mm7.sym, ../build/mm7.lst
 cd ..
 ls -l build/mm7.bin | awk '{print "ROM:", $5, "bytes"}'

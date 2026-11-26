@@ -116,7 +116,7 @@ CODE_C2442C:
 
 ; -- CODE_C2442D ------------------------------------------------------------
 CODE_C2442D:
-	bsr.s	CODE_C2448E
+	bsr.w	CODE_C2448E
 	rts
 
 ; -- CODE_C24431: spawn 6 debris/effect objects -----------------------------

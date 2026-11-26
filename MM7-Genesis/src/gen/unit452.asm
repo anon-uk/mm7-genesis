@@ -131,7 +131,7 @@ CODE_C11A0E:
 	bsr.s	CODE_C11A59
 CODE_C11A17:
 	jsr	CODE_C12226
-	bsr.s	CODE_C11A6F
+	bsr.w	CODE_C11A6F
 	jsr	CODE_C03C17
 	jsr	CODE_C12577
 	bcc.s	CODE_C11A36			; carry return

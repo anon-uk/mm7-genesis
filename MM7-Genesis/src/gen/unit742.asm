@@ -210,12 +210,12 @@ CODE_C380EC:
 	movea.l	(a0,d3.w), a0
 	jsr	(a0)
 	jsr	CODE_C10A4A
-	bcc.s	CODE_C38135
+	bcc.w	CODE_C38135
 	move.b	$01(a5), d0
 	cmpi.b	#$02, d0
-	bne.s	CODE_C38135
+	bne.w	CODE_C38135
 	subq.b	#1, $02(a5)
-	bne.s	CODE_C38135
+	bne.w	CODE_C38135
 	addq.b	#2, $01(a5)			; INC $01 : INC $01
 	; REP #$31 (A16, X16, CLC!)
 	move.b	#$04, $18(a5)
@@ -281,9 +281,9 @@ CODE_C38175:
 	jsr	CODE_C03C17
 	move.b	$16(a5), d0
 	subq.b	#1, d0
-	bne.s	CODE_C381D1
+	bne.w	CODE_C381D1
 	btst	#7, $17(a5)
-	beq.s	CODE_C381D1
+	beq.w	CODE_C381D1
 	; REP #$30
 	move.w	#$FFE8, d0
 	STW	d0, (W+$0000).w

@@ -170,7 +170,7 @@ CODE_C3CFBB:
 CODE_C3CFBC:
 	move.b	(W+$19C1).w, d0
 	cmpi.b	#$06, d0
-	beq.s	CODE_C3D038
+	beq.w	CODE_C3D038
 	rts
 
 CODE_C3CFC4:
@@ -308,7 +308,7 @@ CODE_C3D081:
 CODE_C3D08B:
 	LDW	(W+$00DA).w, d0			; REP #$20 : LDA $00DA
 	cmpi.w	#$FF00, d0			; CMP #$FF00 : SEP #$20 : BEQ
-	beq.s	CODE_C3D038
+	beq.w	CODE_C3D038
 	jsr	CODE_C102CD
 	move.b	$17(a5), d0
 	or.b	$16(a5), d0
@@ -325,7 +325,7 @@ CODE_C3D0AC:
 	move.b	$17(a5), d0
 	or.b	$16(a5), d0
 	cmpi.b	#$81, d0
-	beq.s	CODE_C3D038
+	beq.w	CODE_C3D038
 	rts
 
 ; CODE_C3D0B5..CODE_C3D217 already ported in unit146/219.

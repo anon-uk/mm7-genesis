@@ -122,7 +122,7 @@ CODE_C2D503:
 	bra.s	CODE_C2D526
 
 CODE_C2D513:
-	bsr.s	CODE_C2D58A
+	bsr.w	CODE_C2D58A
 	bne.s	CODE_C2D502
 	move.b	#$04, d0
 	move.b	d0, $03(a5)
@@ -229,7 +229,7 @@ CODE_C2D5BE:
 	andi.w	#$00FF, d1			; SEP #$30
 	andi.w	#$00FF, d2
 	subq.b	#1, (W+$0000).w
-	bpl.s	CODE_C2D597
+	bpl.w	CODE_C2D597
 	jsr	CODE_C1083B
 	bne.s	CODE_C2D607
 	lea	(W).w, a0
@@ -343,7 +343,7 @@ CODE_C2D6A3:
 	move.b	d0, (W+$0000).w
 	move.w	#$FFF5, d0			; REP #$20
 	STW	d0, (W+$0002).w
-	bsr.s	CODE_C2D670			; SEP #$20
+	bsr.w	CODE_C2D670			; SEP #$20
 	jsr	CODE_C102A9
 	moveq	#0, d0
 	rts

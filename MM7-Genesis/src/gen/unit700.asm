@@ -42,7 +42,7 @@ CODE_C3440B:
 
 CODE_C34420:
 	move.b	$33(a5), d0
-	bne.s	CODE_C34475
+	bne.w	CODE_C34475
 	LDW	$34(a5), d1			; REP #$10 : LDX $34
 	lea	(W+$002E).w, a0
 	move.b	(a0,d1.w), d0			; LDA $002E,x
@@ -294,7 +294,7 @@ CODE_C345C7:
 
 CODE_C345C8:
 	jsr	CODE_C10889			; returns Z=1, X16 = new slot
-	bne.s	CODE_C3461D
+	bne.w	CODE_C3461D
 	lea	(W).w, a0
 	move.b	$0A(a5), d0
 	move.b	d0, $0A(a0,d1.w)

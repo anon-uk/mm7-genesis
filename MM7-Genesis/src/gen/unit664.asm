@@ -52,7 +52,7 @@ CODE_C3139A:
 	jsr	CODE_C31897
 	jsr	CODE_C31859
 	subq.b	#1, $39(a5)
-	bpl.s	CODE_C313FB
+	bpl.w	CODE_C313FB
 	subq.b	#1, $1C(a5)
 	jsr	CODE_C319E4
 	moveq	#0, d0				; REP #$20 : LDA $1C : AND #$00FF

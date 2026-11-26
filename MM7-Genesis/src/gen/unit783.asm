@@ -277,7 +277,7 @@ CODE_C3CB20:
 	STW	d0, (W+$0000).w
 	jsr	CODE_C106C4			; SEP #$20
 	tst.b	d0
-	beq.s	CODE_C3CB7D
+	beq.w	CODE_C3CB7D
 	move.b	#$02, d0
 	move.b	d0, $02(a5)
 	andi.b	#$3F, $14(a5)			; LDA #$C0 : TRB $14
