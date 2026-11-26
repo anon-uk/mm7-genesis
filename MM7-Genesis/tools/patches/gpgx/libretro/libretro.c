@@ -3704,7 +3704,7 @@ bool retro_load_game_special(unsigned game_type, const struct retro_game_info *i
 unsigned int mm7_pchist[4096]; unsigned int mm7_pcpos; unsigned int *mm7_prof;
 void retro_unload_game(void)
 {
-   if (getenv("MM7_PROFILE") && mm7_prof) {   /* MM7 port: instruction counts per word address */
+   if (getenv("MM7_PROFILE") && mm7_prof) {   /* MM7 port: master clocks per word address */
       FILE *f = fopen(getenv("MM7_PROFILE"), "wb");
       if (f) { fwrite(mm7_prof, 4, 0x200000, f); fclose(f); }
    }

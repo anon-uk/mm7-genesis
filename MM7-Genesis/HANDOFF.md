@@ -175,7 +175,7 @@ the SNES address of the missing routine, plus registers. Use `MM7_PCHIST` and
 `tools/pcsym.py` to see how it got there.
 
 **Performance:** `tools/perf.sh [N]` prints game ticks per 300 video frames (target 300)
-and the top N routines by instruction count.
+and the top N routines by master clocks, including DMA stalls.
 
 ## 5. How to port more code
 
@@ -428,6 +428,11 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   priority-based SFX voice-stealing and seamless music channel restore.
 
 ## 7. Change log
+- 2026-11-26: Fixed `tools/perf.sh` to count the full 300-frame window, use
+  fresh temporary captures, and stop on emulator errors or incomplete data.
+  Corrected the profiler's units to master clocks. The stock-clock intro-stage
+  baseline is 147 ticks per 300 frames, with `GenSprites` at 16.4% and
+  `GenMetaWalk` at 10.6% of the measured clocks.
 - 2026-11-23: **Ladders, Stage Select, Weapons/Pause Menu, Cloud Man BG2 sky, Speed & Audio fidelity pass**:
   - **Ladders (`src/gen/unit226.asm`, `unit226.notes.md`, `accepted.txt`)**: Ported all 45 blocks from `ref/cov_ladder.bin` (`CODE_C11597` state `$10` climbing/shooting/jump-off, `CODE_C116BD` state `$12` climb off top, `CODE_C11724` state `$14` climb onto top, `CODE_C126F4`/`C12741` ladder weapons, `CODE_C132EC` top-exit transition -> **4,580 ported routines, 399 stubs**). Verified in Freeze Man (`$10`=87f, `$12`=12f, `$14`=12f, `TRAP=$00000000`).
   - **Visuals**:
