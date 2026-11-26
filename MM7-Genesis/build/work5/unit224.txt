@@ -1,0 +1,211 @@
+CODE_D8D338:
+	LDA.w $0BE8                                 ; $D8D338 A8 X8 DB=80 D=1A00
+	BIT.b #$02                                  ; $D8D33B A8 X8
+	BEQ.b CODE_D8D34D                           ; $D8D33D A8 X8
+	DEC.b $32                                   ; $D8D33F A8 X8
+	BNE.b CODE_D8D34D                           ; $D8D341 A8 X8
+	LDA.b #$08                                  ; $D8D343 A8 X8
+	STA.b $02                                   ; $D8D345 A8 X8
+	LDA.b #$09                                  ; $D8D347 A8 X8
+	JSL.l CODE_C03C3C                           ; $D8D349 A8 X8
+CODE_D8D34D:
+	RTS                                         ; $D8D34D A8 X8 DB=80 D=1A00
+
+CODE_D8D34E:
+	JSL.l CODE_C10257                           ; $D8D34E A8 X8 DB=80 D=1A00
+	JSL.l CODE_C03C17                           ; $D8D352 A8 X8
+	REP.b #$21                                  ; $D8D356 A8 X8
+	LDA.w $1DC5                                 ; $D8D358 A16 X8
+	ADC.w #$0080                                ; $D8D35B A16 X8
+	CMP.b $05                                   ; $D8D35E A16 X8
+	SEP.b #$20                                  ; $D8D360 A16 X8
+	BCC.b CODE_D8D372                           ; $D8D362 A8 X8
+	LDA.b #$0A                                  ; $D8D364 A8 X8
+	STA.b $02                                   ; $D8D366 A8 X8
+	LDA.b #$06                                  ; $D8D368 A8 X8
+	STA.b $0F                                   ; $D8D36A A8 X8
+	LDA.b #$00                                  ; $D8D36C A8 X8
+	JSL.l CODE_C03C3C                           ; $D8D36E A8 X8
+CODE_D8D372:
+	RTS                                         ; $D8D372 A8 X8 DB=80 D=1A00
+
+CODE_D8D373:
+	LDA.w $0BE8                                 ; $D8D373 A8 X8 DB=80 D=1A00
+	BIT.b #$04                                  ; $D8D376 A8 X8
+	BEQ.b CODE_D8D380                           ; $D8D378 A8 X8
+	JSL.l CODE_C108EF                           ; $D8D37A A8 X8
+	PLA                                         ; $D8D37E A8 X8
+	PLA                                         ; $D8D37F A8 X8
+CODE_D8D380:
+	RTS                                         ; $D8D380 A8 X8 DB=80 D=1A00
+
+CODE_D8D381:
+	LDA.b #$02                                  ; $D8D381 A8 X8 DB=80 D=????
+	STA.b $02                                   ; $D8D383 A8 X8
+	LDA.b #$20                                  ; $D8D385 A8 X8
+	STA.b $14                                   ; $D8D387 A8 X8
+	LDA.b #$04                                  ; $D8D389 A8 X8
+	STA.b $0F                                   ; $D8D38B A8 X8
+	STZ.b $12                                   ; $D8D38D A8 X8
+	STZ.b $15                                   ; $D8D38F A8 X8
+	LDA.b #$06                                  ; $D8D391 A8 X8
+	LDX.b #$00                                  ; $D8D393 A8 X8
+	JSL.l CODE_C008F4                           ; $D8D395 A8 X8
+	REP.b #$20                                  ; $D8D399 A8 X8
+	LDA.w #DATA_81B89B                          ; $D8D39B A16 X8
+	STA.b $2C                                   ; $D8D39E A16 X8
+	SEP.b #$20                                  ; $D8D3A0 A16 X8
+	RTS                                         ; $D8D3A2 A8 X8
+
+CODE_D8D3A3:
+	LDX.b $02                                   ; $D8D3A3 A8 X8 DB=80 D=19C0
+	JSR.w (DATA_D8D3B1,x)                       ; $D8D3A5 A8 X8
+	JSL.l CODE_C03A99                           ; $D8D3A8 A8 X8
+	JSL.l CODE_C03C9E                           ; $D8D3AC A8 X8
+	RTS                                         ; $D8D3B0 A8 X8
+
+CODE_D8D3BB:
+	JSR.w CODE_D8D381                           ; $D8D3BB A8 X8 DB=80 D=19C0
+	REP.b #$20                                  ; $D8D3BE A8 X8
+	LDA.w #$0090                                ; $D8D3C0 A16 X8
+	STA.b $05                                   ; $D8D3C3 A16 X8
+	LDA.w #$00A8                                ; $D8D3C5 A16 X8
+	STA.b $08                                   ; $D8D3C8 A16 X8
+	SEP.b #$20                                  ; $D8D3CA A16 X8
+CODE_D8D3CC:
+	LDA.b #$00                                  ; $D8D3CC A8 X8 DB=80 D=19C0
+	JSL.l CODE_C03C3C                           ; $D8D3CE A8 X8
+CODE_D8D3D2:
+	LDA.b #$40                                  ; $D8D3D2 A8 X8 DB=80 D=19C0
+	BIT.w $0BE8                                 ; $D8D3D4 A8 X8
+	BEQ.b CODE_D8D3E5                           ; $D8D3D7 A8 X8
+	TRB.w $0BE8                                 ; $D8D3D9 not run
+	LDA.b #$06                                  ; $D8D3DC not run
+	STA.b $02                                   ; $D8D3DE not run
+	LDA.b #$50                                  ; $D8D3E0 not run
+	STA.b $32                                   ; $D8D3E2 not run
+	RTS                                         ; $D8D3E4 not run
+
+CODE_D8D3E5:
+	LDA.b #$10                                  ; $D8D3E5 A8 X8 DB=80 D=19C0
+	BIT.w $0BEE                                 ; $D8D3E7 A8 X8
+	BEQ.b CODE_D8D3FD                           ; $D8D3EA A8 X8
+	TRB.w $0BEE                                 ; $D8D3EC not run
+	LDA.b #$04                                  ; $D8D3EF not run
+	STA.b $02                                   ; $D8D3F1 not run
+	LDA.b #$41                                  ; $D8D3F3 not run
+	JSL.l CODE_C03C3C                           ; $D8D3F5 not run
+	LDA.b #$40                                  ; $D8D3F9 not run
+	STA.b $32                                   ; $D8D3FB not run
+CODE_D8D3FD:
+	RTS                                         ; $D8D3FD A8 X8 DB=80 D=19C0
+
+CODE_D8D454:
+	LDX.b $02                                   ; $D8D454 A8 X8 DB=80 D=1A00
+	JSR.w (DATA_D8D462,x)                       ; $D8D456 A8 X8
+	JSL.l CODE_C03A99                           ; $D8D459 A8 X8
+	JSL.l CODE_C03C9E                           ; $D8D45D A8 X8
+	RTS                                         ; $D8D461 A8 X8
+
+CODE_D8D46C:
+	LDA.b #$02                                  ; $D8D46C A8 X8 DB=80 D=1A00
+	STA.b $02                                   ; $D8D46E A8 X8
+	STZ.b $03                                   ; $D8D470 A8 X8
+	STZ.b $33                                   ; $D8D472 A8 X8
+	LDA.b #$73                                  ; $D8D474 A8 X8
+	STA.b $12                                   ; $D8D476 A8 X8
+	LDA.b #$02                                  ; $D8D478 A8 X8
+	STA.b $0F                                   ; $D8D47A A8 X8
+	LDA.b #$40                                  ; $D8D47C A8 X8
+	STA.b $15                                   ; $D8D47E A8 X8
+	LDA.b #$78                                  ; $D8D480 A8 X8
+	STA.b $14                                   ; $D8D482 A8 X8
+	LDA.b #$FD                                  ; $D8D484 A8 X8
+	LDX.b #$40                                  ; $D8D486 A8 X8
+	JSL.l CODE_C008F4                           ; $D8D488 A8 X8
+	LDX.b #$00                                  ; $D8D48C A8 X8
+	JSR.w CODE_D8D9EC                           ; $D8D48E A8 X8
+	REP.b #$20                                  ; $D8D491 A8 X8
+	LDA.w #DATA_81D0B2                          ; $D8D493 A16 X8
+	STA.b $2C                                   ; $D8D496 A16 X8
+	LDA.w #$0044                                ; $D8D498 A16 X8
+	STA.b $05                                   ; $D8D49B A16 X8
+	LDA.w #$00A0                                ; $D8D49D A16 X8
+	STA.b $08                                   ; $D8D4A0 A16 X8
+	SEP.b #$20                                  ; $D8D4A2 A16 X8
+	RTS                                         ; $D8D4A4 A8 X8
+
+CODE_D8D4A5:
+	LDX.b $03                                   ; $D8D4A5 A8 X8 DB=80 D=1A00
+	BNE.b CODE_D8D4AF                           ; $D8D4A7 A8 X8
+	INC.b $03                                   ; $D8D4A9 A8 X8
+	LDA.b #$30                                  ; $D8D4AB A8 X8
+	STA.b $32                                   ; $D8D4AD A8 X8
+CODE_D8D4AF:
+	DEC.b $32                                   ; $D8D4AF A8 X8 DB=80 D=1A00
+	BNE.b CODE_D8D4C9                           ; $D8D4B1 A8 X8
+	LDX.b #$04                                  ; $D8D4B3 A8 X8
+	LDA.w $0B77                                 ; $D8D4B5 A8 X8
+	BIT.b #$01                                  ; $D8D4B8 A8 X8
+	BNE.b CODE_D8D4C5                           ; $D8D4BA A8 X8
+	LDA.w $0BA4                                 ; $D8D4BC A8 X8
+	BIT.b #$10                                  ; $D8D4BF A8 X8
+	BEQ.b CODE_D8D4C5                           ; $D8D4C1 A8 X8
+	LDX.b #$06                                  ; $D8D4C3 not run
+CODE_D8D4C5:
+	STX.b $02                                   ; $D8D4C5 A8 X8 DB=80 D=1A00
+	STZ.b $03                                   ; $D8D4C7 A8 X8
+CODE_D8D4C9:
+	RTS                                         ; $D8D4C9 A8 X8 DB=80 D=1A00
+
+CODE_D8D4CA:
+	LDX.b $03                                   ; $D8D4CA A8 X8 DB=80 D=1A00
+	JMP.w (DATA_D8D4CF,x)                       ; $D8D4CC A8 X8
+
+CODE_D8D4D5:
+	LDX.b #$02                                  ; $D8D4D5 A8 X8 DB=80 D=1A00
+	LDA.w $0B77                                 ; $D8D4D7 A8 X8
+	BIT.b #$81                                  ; $D8D4DA A8 X8
+	BEQ.b CODE_D8D4E0                           ; $D8D4DC A8 X8
+	LDX.b #$04                                  ; $D8D4DE not run
+CODE_D8D4E0:
+	STX.b $03                                   ; $D8D4E0 A8 X8 DB=80 D=1A00
+	RTS                                         ; $D8D4E2 A8 X8
+
+CODE_D8D4E3:
+	LDX.b $33                                   ; $D8D4E3 A8 X8 DB=80 D=1A00
+	BNE.b CODE_D8D4F9                           ; $D8D4E5 A8 X8
+	LDA.b #$80                                  ; $D8D4E7 A8 X8
+	TSB.w $0B77                                 ; $D8D4E9 A8 X8
+	INC.b $33                                   ; $D8D4EC A8 X8
+	LDX.b #$0C                                  ; $D8D4EE A8 X8
+	JSR.w CODE_D8D9EC                           ; $D8D4F0 A8 X8
+	LDA.b #$22                                  ; $D8D4F3 A8 X8
+	JSL.l CODE_C2CE03                           ; $D8D4F5 A8 X8
+CODE_D8D4F9:
+	JSL.l CODE_C03C17                           ; $D8D4F9 A8 X8 DB=80 D=1A00
+	LDA.w $00F2                                 ; $D8D4FD A8 X8
+	DEC                                         ; $D8D500 A8 X8
+	BNE.b CODE_D8D508                           ; $D8D501 A8 X8
+	LDX.b #$00                                  ; $D8D503 not run
+	JSR.w CODE_D8D9EC                           ; $D8D505 not run
+CODE_D8D508:
+	DEC                                         ; $D8D508 A8 X8 DB=80 D=1A00
+	BNE.b CODE_D8D513                           ; $D8D509 A8 X8
+	LDA.b #$08                                  ; $D8D50B not run
+	STA.b $02                                   ; $D8D50D not run
+	STZ.b $03                                   ; $D8D50F not run
+	STZ.b $33                                   ; $D8D511 not run
+CODE_D8D513:
+	RTS                                         ; $D8D513 A8 X8 DB=80 D=1A00
+
+CODE_D8D9EC:
+	LDA.w $0B77                                 ; $D8D9EC A8 X8 DB=80 D=1A00
+	BIT.b #$01                                  ; $D8D9EF A8 X8
+	BEQ.b CODE_D8D9F4                           ; $D8D9F1 A8 X8
+	INX                                         ; $D8D9F3 not run
+CODE_D8D9F4:
+	LDA.w DATA_80C036,x                         ; $D8D9F4 A8 X8 DB=80 D=1A00
+	JSL.l CODE_C03C3C                           ; $D8D9F7 A8 X8
+	RTS                                         ; $D8D9FB A8 X8
+

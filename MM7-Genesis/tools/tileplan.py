@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Per-tile, per-section palette planner.
+
+tileplan.py <snapshot dir> <stage> <plan number> <out dir>
+
+Genesis lines in a stage plan:
+  line 0  SNES OBJ palette 1 (Mega Man), exact. Background tiles may use it too.
+  line 1  switched at runtime by GenObjDyn to the biggest other sprite palette on
+          screen, so background tiles never use it.
+  line 2  the HUD's colors (OBJ palette HUD_PAL) pinned at their own indices, so the
+          health bar draws exactly on line 2; the other slots are free for the BG.
+  line 3  slots 1-3 BG3 text, 14 text-box white, 15 black (margins), 4-13 free.
+
+Every background tile picks the line (0, 2 or 3) that fits it, and each of its
+colors a slot on that line (baked into a recolored copy of the tiles). A slot shows
+the live color of a SNES CGRAM index (its "source"), and free slots on lines 2-3
+may use a different source in each stage section (SNES RAM $0B7E, which changes
+where the stage reloads its palettes): GenSection switches them at runtime.
+
+Snapshots (tools/snes.sh ... -every 60 dir) are weighted by distinct camera
+position, so places where the reference run idles don't dominate.
+
+Writes out/plan<N>.asm (plan record), out/plan<N>_sec.asm (PlanSections<N>: count,
+then per section 32 bytes of line 2-3 slot sources) and out/plan<N>.json (per-tile
+line + remap and solid-tile slots for gfxconv.py --variants).
+"""
+import glob, json, os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from planner import c9, dist, tile_px
+
+HUD_PAL = 3        # SNES OBJ palette of the health/weapon bars
+SECTION = 0xB7E    # SNES RAM byte that selects the stage section's palette set
+
+def main(snapdir, stage, plan_no, out):
+    snaps = []
+    for vf in sorted(glob.glob(os.path.join(snapdir, "*.vram"))):
+        v = open(vf, "rb").read(); r = open(vf[:-5] + ".ram", "rb").read()
+        if r[0xDF] == 6 and r[0xB73] == stage and r[0xAD] == 0x0F: snaps.append((v, r))
+    w16 = lambda r, a: struct.unpack_from("<H", r, a)[0]
+    # weight: 1 / snapshots at the same section + camera position (32 px buckets)
+    pos = [(r[SECTION], w16(r, 0xAE) >> 5, w16(r, 0xB0) >> 5, w16(r, 0xB2) >> 5) for _, r in snaps]
+    sw = [1.0 / pos.count(p) for p in pos]
+    # states: (section, BG CGRAM contents)
+    states, skey = [], []
+    for _, r in snaps:
+        key = (r[SECTION], tuple(c9(w16(r, 0x300 + i * 2)) for i in range(256)))
+        if key not in states: states.append(key)
+        skey.append(states.index(key))
+    secs = sorted({s for s, _ in states})
+    ssec = [secs.index(s) for s, _ in states]          # state -> section number
+    cgs = [cg for _, cg in states]
+    print(f"{len(snaps)} snapshots, {len(set(pos))} distinct positions, {len(states)} states, sections {secs}")
+
+    vis, pairw, objuse, hudidx, pxcache = {}, {}, {}, set(), {}
+    for si, (v, r) in enumerate(snaps):
+        k = skey[si]; W = sw[si]
+        for base, sx, sy in ((0x5000, 0xAE, 0xB0), (0x5800, 0xB2, 0xB4)):
+            X, Y = w16(r, sx), w16(r, sy)
+            cols = {((X >> 3) + c) & 63 for c in range(33)}
+            rows = {((Y >> 3) + c) & 31 for c in range(29)}
+            for i in range(0x800):
+                w = w16(v, (base + i) * 2)
+                t, p = w & 0x3FF, (w >> 10) & 7
+                x = (i >> 10) * 32 + (i & 31); y = (i >> 5) & 31
+                wt = W * (1.0 if (x in cols and y in rows) else 0.05)
+                key = ("s", p, t) if t < 16 else t       # tiles 0-15: solid color t (CODE_C03BDC)
+                if t == 0: continue
+                if t >= 16: pairw[(t, p)] = pairw.get((t, p), 0) + wt
+                vt = vis.setdefault(key, {}); vt[k] = vt.get(k, 0) + wt
+        for i in range(128):
+            x, y, t, a = r[0x700 + i * 4: 0x704 + i * 4]
+            if 224 <= y < 240: continue
+            objuse[(a >> 1) & 7] = objuse.get((a >> 1) & 7, 0) + 1
+            if (a >> 1) & 7 == HUD_PAL and x < 24:      # the bar at x = 8: which colors it draws
+                tt = t | (a & 1) << 8
+                big = (r[0x900 + i // 4] >> ((i & 3) * 2)) & 2
+                for dy in range(2 if big else 1):
+                    for dx in range(2 if big else 1):
+                        for q in tile_px(v, 0x500 + ((tt + dx + dy * 16) & 0x1FF)): hudidx.add(q)
+        for t in vis:
+            if not isinstance(t, tuple) and t not in pxcache: pxcache[t] = tile_px(v, t)
+    own = {}
+    for (t, p), n in pairw.items():
+        if not any(pxcache[t]): continue
+        if t not in own or n > pairw[(t, own[t])]: own[t] = p
+    hist = {}    # unit (tile or solid) -> {cgram index: {state: weight}}
+    for t, p in own.items():
+        cnt = {}
+        for q in pxcache[t]:
+            if q: cnt[p * 16 + q] = cnt.get(p * 16 + q, 0) + 1
+        hist[t] = {a: {k: n * w for k, w in vis[t].items()} for a, n in cnt.items()}
+    for key in vis:
+        if isinstance(key, tuple):
+            _, p, n = key
+            hist[key] = {p * 16 + n: {k: 64 * w for k, w in vis[key].items()}}
+    DS = [[[dist(cg[a], cg[b]) for b in range(256)] for a in range(256)] for cg in cgs]
+    NS = len(secs)
+
+    # ---- lines: each slot = one source per section
+    hud = sorted(i for i in hudidx if i)
+    print(f"HUD (OBJ palette {HUD_PAL}) colors used: {hud}")
+    o1 = max((p for p in objuse if p not in (1, HUD_PAL)), key=lambda p: objuse[p], default=4)
+    SLOTS = {0: list(range(1, 16)), 2: hud + [i for i in range(1, 16) if i not in hud], 3: list(range(4, 14))}   # 14 = text-box white, 15 = margin black
+    PIN = {0: [0x90 + i for i in range(1, 16)], 2: [0x80 + HUD_PAL * 16 + i for i in hud], 3: []}
+    CAP = {0: 15, 2: 15, 3: 10}
+    BGLINES = (0, 2, 3)
+    cand = [a for a in range(16, 128) if a & 15]      # BG CGRAM indices as sources
+
+    def scost(a, prof, src):          # src: tuple of sources per section
+        return sum(w * DS[k][a][src[ssec[k]]] for k, w in prof.items())
+    def ucost(h, line):               # unit cost on a line: each index to its best slot
+        if not line: return 1e18
+        return sum(min(scost(a, prof, s) for s in line) for a, prof in h.items())
+
+    def fit(H, L, init=None, lloyd=True):
+        """Lloyd iterations: assign indices to slots, then pick each slot's source
+        per section (pinned slots fixed). Returns list of per-section source tuples."""
+        pins = [tuple([b] * NS) for b in PIN[L]]
+        if not H: return pins
+        if init is None:              # greedy single-source start (candidates: H's own indices)
+            S = list(pins)
+            C = {a: {b: scost(a, prof, (b,) * NS) for b in list(H) + PIN[L]} for a, prof in H.items()}
+            cur = {a: min((C[a][b] for b in PIN[L]), default=1e18) for a in H}
+            while len(S) < CAP[L]:
+                left = [b for b in H if (b,) * NS not in S]
+                if not left: break
+                best = min(left, key=lambda b: sum(min(cur[a], C[a][b]) for a in H))
+                S.append((best,) * NS)
+                for a in H: cur[a] = min(cur[a], C[a][best])
+        else:
+            S = list(init)
+        for _ in range(8 if lloyd else 0):
+            groups = [[] for _ in S]
+            for a, prof in H.items():
+                groups[min(range(len(S)), key=lambda j: scost(a, prof, S[j]))].append(a)
+            new = list(S)
+            for j in range(len(pins), len(S)):
+                if not groups[j]: continue
+                src = []
+                for sec in range(NS):
+                    items = [(a, k, w) for a in groups[j] for k, w in H[a].items() if ssec[k] == sec]
+                    if not items: src.append(S[j][sec]); continue     # unused there: keep
+                    def c(b): return sum(w * DS[k][a][b] for a, k, w in items)
+                    src.append(min(cand, key=c))
+                new[j] = tuple(src)
+            if new == S: break
+            S = new
+        return S
+
+    def pool(units):
+        H = {}
+        for t in units:
+            for a, prof in hist[t].items():
+                ha = H.setdefault(a, {})
+                for k, w in prof.items(): ha[k] = ha.get(k, 0) + w
+        return H
+
+    def run(g2, lloyd):
+        lines = {0: fit({}, 0)}
+        for L, grp in ((2, g2), (3, set(range(8)) - g2)):
+            lines[L] = fit(pool(t for t, p in own.items() if p in grp), L, None, lloyd)
+        assign = {}
+        for it in range(10):
+            new = {t: min(BGLINES, key=lambda L: ucost(h, lines[L])) for t, h in hist.items()}
+            if new == assign: break
+            assign = new
+            for L in (2, 3):
+                lines[L] = fit(pool(t for t in hist if assign[t] == L), L, lines[L] if lloyd else None, lloyd)
+        tot = sum(ucost(h, lines[assign[t]]) for t, h in hist.items())
+        return tot, lines, assign
+
+    pals = sorted({p for p in own.values()})
+    best = None
+    for mask in range(1, 1 << len(pals)):
+        g2 = {p for i, p in enumerate(pals) if (mask >> i) & 1}
+        r = run(g2, False)
+        if best is None or r[0] < best[0]:
+            best = r + (g2,); print(f"split {sorted(g2)}: error {r[0]:.0f}")
+    # per-section sources: refine the best plan (Lloyd + tile reassignment)
+    _, lines, assign, _ = best
+    for it in range(6):
+        for L in (2, 3):
+            lines[L] = fit(pool(t for t in hist if assign[t] == L), L, lines[L], True)
+        new = {t: min(BGLINES, key=lambda L: ucost(h, lines[L])) for t, h in hist.items()}
+        tot = sum(ucost(h, lines[new[t]]) for t, h in hist.items())
+        print(f"per-section refinement {it}: error {tot:.0f}")
+        if new == assign: break
+        assign = new
+
+    # ---- outputs
+    def slot_for(L, a, prof): return SLOTS[L][min(range(len(lines[L])), key=lambda j: scost(a, prof, lines[L][j]))]
+    tiles, solid = {}, {}
+    for t, L in assign.items():
+        if isinstance(t, tuple):
+            _, p, n = t
+            solid[p * 16 + n] = [L, slot_for(L, p * 16 + n, vis[t])]
+            continue
+        p = own[t]
+        tiles[t] = [L, [0] + [slot_for(L, p * 16 + i, vis[t]) for i in range(1, 16)]]
+    linemap = [3] * 24; remap = {}
+    allp = {k: 1 for k in range(len(states))}
+    for p in range(8):
+        votes = {}
+        for t, q in own.items():
+            if q == p: votes[assign[t]] = votes.get(assign[t], 0) + 1
+        L = max(votes, key=votes.get) if votes else 3
+        linemap[p] = L
+        remap[p] = [0] + [slot_for(L, p * 16 + i, allp) for i in range(1, 16)]
+    for q in range(8): linemap[8 + q] = 3
+    for p in range(8): linemap[16 + p] = 1
+    linemap[16 + 1] = 0; linemap[16 + o1] = 1; linemap[16 + HUD_PAL] = 2
+    def slots_for(sec):
+        sl = [0] * 64
+        for L in (0, 2, 3):
+            for j, src in enumerate(lines[L]): sl[L * 16 + SLOTS[L][j]] = src[sec]
+        sl[16:32] = [0x80 + o1 * 16 + i for i in range(16)]
+        sl[16] = 0x80 + o1 * 16
+        sl[49:52] = [1, 2, 3]
+        return sl
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, f"plan{plan_no}.asm"), "w") as f:
+        f.write(f"; generated by tools/tileplan.py (stage {stage})\n")
+        f.write("\tdc.b\t" + ",".join(str(x) for x in linemap) + "\n")
+        sl = slots_for(0)
+        for k in range(0, 64, 16): f.write("\tdc.b\t" + ",".join(f"${x:02X}" for x in sl[k:k + 16]) + "\n")
+        f.write("\tdc.w\t$0000\n")
+    with open(os.path.join(out, f"plan{plan_no}_sec.asm"), "w") as f:
+        f.write(f"; generated by tools/tileplan.py: line 2-3 slot sources per value of SNES ${SECTION:04X}\n")
+        f.write(f"PlanSections{plan_no}:\n\tdc.w\t{max(secs) + 1}\n")
+        for s in range(max(secs) + 1):
+            sl = slots_for(secs.index(s) if s in secs else 0)
+            f.write(f"\tdc.b\t" + ",".join(f"${x:02X}" for x in sl[32:64]) + f"\t; section {s}\n")
+    json.dump({"stage": stage, "plan": plan_no, "remap": {str(p): remap[p] for p in remap},
+               "owner": {str(t): p for t, p in own.items()},
+               "tiles": {str(t): v for t, v in tiles.items()},
+               "solid": {str(k): v for k, v in solid.items()}}, open(os.path.join(out, f"plan{plan_no}.json"), "w"))
+    ex = tot = 0
+    for t, h in hist.items():
+        for a, prof in h.items():
+            for k, w in prof.items():
+                tot += w
+                if min(DS[k][a][s[ssec[k]]] for s in lines[assign[t]]) == 0: ex += w
+    print(f"OBJ palettes: 1 on line 0, {o1} on line 1 (dynamic), HUD {HUD_PAL} on line 2")
+    print(f"background pixels with exact color: {100 * ex / max(tot, 1):.1f}%  (units: {len(hist)})")
+
+if __name__ == "__main__":
+    main(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])

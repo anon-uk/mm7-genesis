@@ -1,0 +1,318 @@
+CODE_C2970C:
+	RTS                                         ; $C2970C A8 X8 DB=80 D=????
+
+CODE_C2970D:
+	JSR.w CODE_C29721                           ; $C2970D A8 X8 DB=80 D=????
+	BNE.b CODE_C29714                           ; $C29710 A8 X8
+	LDX.b #$06                                  ; $C29712 A8 X8
+CODE_C29714:
+	STX.b $0F                                   ; $C29714 A8 X8 DB=80 D=????
+	RTS                                         ; $C29716 A8 X8
+
+CODE_C29717:
+	JSR.w CODE_C29721                           ; $C29717 A8 X8 DB=80 D=????
+	BEQ.b CODE_C2971E                           ; $C2971A A8 X8
+	LDX.b #$06                                  ; $C2971C A8 X8
+CODE_C2971E:
+	STX.b $0F                                   ; $C2971E A8 X8 DB=80 D=????
+	RTS                                         ; $C29720 A8 X8
+
+CODE_C29721:
+	LDX.b #$04                                  ; $C29721 A8 X8 DB=80 D=????
+	REP.b #$21                                  ; $C29723 A8 X8
+	LDA.b $36                                   ; $C29725 A16 X8
+	ADC.w #$0080                                ; $C29727 A16 X8
+	AND.w #$0100                                ; $C2972A A16 X8
+	SEP.b #$20                                  ; $C2972D A16 X8
+	RTS                                         ; $C2972F A8 X8
+
+CODE_C29730:
+	REP.b #$21                                  ; $C29730 A8 X8 DB=80 D=????
+	LDA.b $36                                   ; $C29732 A16 X8
+	ADC.w #$0080                                ; $C29734 A16 X8
+	AND.w #$01FF                                ; $C29737 A16 X8
+	STA.w $0000                                 ; $C2973A A16 X8
+	SEC                                         ; $C2973D A16 X8
+	LDA.w #$0100                                ; $C2973E A16 X8
+	SBC.w $0000                                 ; $C29741 A16 X8
+	BPL.b CODE_C29751                           ; $C29744 A16 X8
+	EOR.w #$FFFF                                ; $C29746 A16 X8
+	INC                                         ; $C29749 A16 X8
+	ASL                                         ; $C2974A A16 X8
+	EOR.w #$FFFF                                ; $C2974B A16 X8
+	INC                                         ; $C2974E A16 X8
+	BRA.b CODE_C29752                           ; $C2974F A16 X8
+
+CODE_C29751:
+	ASL                                         ; $C29751 A16 X8 DB=80 D=????
+CODE_C29752:
+	CLC                                         ; $C29752 A16 X8 DB=80 D=????
+	ADC.w $0000                                 ; $C29753 A16 X8
+	AND.w #$01FF                                ; $C29756 A16 X8
+	SEC                                         ; $C29759 A16 X8
+	SBC.w #$0080                                ; $C2975A A16 X8
+	AND.w #$01FF                                ; $C2975D A16 X8
+	STA.b $36                                   ; $C29760 A16 X8
+	LDA.b $3A                                   ; $C29762 A16 X8
+	EOR.w #$FFFF                                ; $C29764 A16 X8
+	INC                                         ; $C29767 A16 X8
+	STA.b $3A                                   ; $C29768 A16 X8
+	SEP.b #$20                                  ; $C2976A A16 X8
+	RTS                                         ; $C2976C A8 X8
+
+CODE_C2976D:
+	REP.b #$20                                  ; $C2976D A8 X8 DB=80 D=????
+	SEC                                         ; $C2976F A16 X8
+	LDA.b $18                                   ; $C29770 A16 X8
+	SBC.b $1D                                   ; $C29772 A16 X8
+	STA.b $18                                   ; $C29774 A16 X8
+	XBA                                         ; $C29776 A16 X8
+	SEP.b #$20                                  ; $C29777 A16 X8
+	CLC                                         ; $C29779 A8 X8
+	ADC.b $38                                   ; $C2977A A8 X8
+	STA.b $38                                   ; $C2977C A8 X8
+	RTS                                         ; $C2977E A8 X8
+
+CODE_C2977F:
+	LDX.b $3D                                   ; $C2977F A8 X8 DB=80 D=????
+	LDA.w DATA_80B274,x                         ; $C29781 A8 X8
+	REP.b #$10                                  ; $C29784 A8 X8
+	LDX.b $0C                                   ; $C29786 A8 X16
+	CMP.w $003F,x                               ; $C29788 A8 X16
+	BCS.b CODE_C297A4                           ; $C2978B A8 X16
+	LDA.w $003F,x                               ; $C2978D A8 X16
+	SEP.b #$10                                  ; $C29790 A8 X16
+	TAX                                         ; $C29792 A8 X8
+	CMP.b $2E                                   ; $C29793 A8 X8
+	BEQ.b CODE_C2979B                           ; $C29795 A8 X8
+	LDA.b #$40                                  ; $C29797 A8 X8
+	STA.b $34                                   ; $C29799 A8 X8
+CODE_C2979B:
+	STX.b $2E                                   ; $C2979B A8 X8 DB=80 D=????
+	LDA.b $34                                   ; $C2979D A8 X8
+	BEQ.b CODE_C297A3                           ; $C2979F A8 X8
+	DEC.b $34                                   ; $C297A1 A8 X8
+CODE_C297A3:
+	RTS                                         ; $C297A3 A8 X8 DB=80 D=????
+
+CODE_C297A4:
+	SEP.b #$10                                  ; $C297A4 not run
+	LDA.b #$04                                  ; $C297A6 not run
+	STA.b $01                                   ; $C297A8 not run
+	STZ.b $02                                   ; $C297AA not run
+	RTS                                         ; $C297AC not run
+
+CODE_C297AD:
+	JSL.l CODE_C1083B                           ; $C297AD A8 X8 DB=80 D=1A00
+	BNE.b CODE_C297DA                           ; $C297B1 A8 X16
+	LDA.b #$01                                  ; $C297B3 A8 X16
+	STA.w $0000,x                               ; $C297B5 A8 X16
+	LDA.b #$14                                  ; $C297B8 A8 X16
+	STA.w $000A,x                               ; $C297BA A8 X16
+	LDA.b #$10                                  ; $C297BD A8 X16
+	STA.w $000B,x                               ; $C297BF A8 X16
+	LDA.b $19                                   ; $C297C2 A8 X16
+	LSR                                         ; $C297C4 A8 X16
+	EOR.b #$40                                  ; $C297C5 A8 X16
+	STA.w $0014,x                               ; $C297C7 A8 X16
+	REP.b #$20                                  ; $C297CA A8 X16
+	LDA.b $05                                   ; $C297CC A16 X16
+	STA.w $0005,x                               ; $C297CE A16 X16
+	LDA.b $08                                   ; $C297D1 A16 X16
+	STA.w $0008,x                               ; $C297D3 A16 X16
+	TDC                                         ; $C297D6 A16 X16
+	STA.w $000C,x                               ; $C297D7 A16 X16
+CODE_C297DA:
+	SEP.b #$30                                  ; $C297DA A16 X16 DB=80 D=1A00
+	RTS                                         ; $C297DC A8 X8
+
+CODE_C2AA48:
+	LDA.b $32                                   ; $C2AA48 A8 X8 DB=80 D=????
+	TSB.b $14                                   ; $C2AA4A A8 X8
+	BIT.b $0B                                   ; $C2AA4C A8 X8
+	BPL.b CODE_C2AA53                           ; $C2AA4E A8 X8
+	BRL.w CODE_C2AA90                           ; $C2AA50 not run
+
+CODE_C2AA53:
+	LDX.b $01                                   ; $C2AA53 A8 X8 DB=80 D=????
+	JSR.w (DATA_C2AB03,x)                       ; $C2AA55 A8 X8
+	JSL.l CODE_C10301                           ; $C2AA58 A8 X8
+	JSL.l CODE_C30450                           ; $C2AA5C A8 X8
+	BEQ.b CODE_C2AA74                           ; $C2AA60 A8 X8
+	BPL.b CODE_C2AA70                           ; $C2AA62 not run
+	JSL.l CODE_C10165                           ; $C2AA64 not run
+	LDA.b #$03                                  ; $C2AA68 not run
+	JSL.l CODE_C107BF                           ; $C2AA6A not run
+	BRA.b CODE_C2AA82                           ; $C2AA6E not run
+
+CODE_C2AA70:
+	LDA.b #$0E                                  ; $C2AA70 not run
+	TRB.b $14                                   ; $C2AA72 not run
+CODE_C2AA74:
+	JSL.l CODE_C3054F                           ; $C2AA74 A8 X8 DB=80 D=????
+	JSL.l CODE_C03C9E                           ; $C2AA78 A8 X8
+	JSL.l CODE_C100F0                           ; $C2AA7C A8 X8
+	BCC.b CODE_C2AA8A                           ; $C2AA80 A8 X8
+CODE_C2AA82:
+	BIT.b $0B                                   ; $C2AA82 not run
+	BVS.b CODE_C2AA8B                           ; $C2AA84 not run
+	JSL.l CODE_C108DE                           ; $C2AA86 not run
+CODE_C2AA8A:
+	RTS                                         ; $C2AA8A A8 X8 DB=80 D=????
+
+CODE_C2AA8B:
+	JSL.l CODE_C108EF                           ; $C2AA8B not run
+	RTS                                         ; $C2AA8F not run
+
+CODE_C2AA90:
+	LDA.b $01                                   ; $C2AA90 not run
+	BEQ.b CODE_C2AAC1                           ; $C2AA92 not run
+	LDA.b $39                                   ; $C2AA94 not run
+	BEQ.b CODE_C2AAC1                           ; $C2AA96 not run
+	DEC.b $38                                   ; $C2AA98 not run
+	BNE.b CODE_C2AAA2                           ; $C2AA9A not run
+	LDA.b #$80                                  ; $C2AA9C not run
+	STA.b $39                                   ; $C2AA9E not run
+	BRA.b CODE_C2AAFA                           ; $C2AAA0 not run
+
+CODE_C2AAA2:
+	LDA.b $38                                   ; $C2AAA2 not run
+	AND.b #$03                                  ; $C2AAA4 not run
+	BNE.b CODE_C2AAB8                           ; $C2AAA6 not run
+	REP.b #$20                                  ; $C2AAA8 not run
+	LDA.w #$001F                                ; $C2AAAA not run
+	STA.w $000C                                 ; $C2AAAD not run
+	STA.w $000E                                 ; $C2AAB0 not run
+	SEP.b #$20                                  ; $C2AAB3 not run
+	JSR.w CODE_C2ABC3                           ; $C2AAB5 not run
+CODE_C2AAB8:
+	LDA.w $00D2                                 ; $C2AAB8 not run
+	AND.b #$01                                  ; $C2AABB not run
+	BEQ.b CODE_C2AAF0                           ; $C2AABD not run
+	BRA.b CODE_C2AAF4                           ; $C2AABF not run
+
+CODE_C2AAC1:
+	LDX.b $01                                   ; $C2AAC1 not run
+	JSR.w (DATA_C2AAFF,x)                       ; $C2AAC3 not run
+	JSL.l CODE_C30450                           ; $C2AAC6 not run
+	BEQ.b CODE_C2AAF0                           ; $C2AACA not run
+	BPL.b CODE_C2AAEC                           ; $C2AACC not run
+	JSL.l CODE_C1023D                           ; $C2AACE not run
+	AND.b #$01                                  ; $C2AAD2 not run
+	JSR.w CODE_C2AB54                           ; $C2AAD4 not run
+	LDA.b #$38                                  ; $C2AAD7 not run
+	JSL.l CODE_C031DA                           ; $C2AAD9 not run
+	LDA.b #$1E                                  ; $C2AADD not run
+	STA.b $38                                   ; $C2AADF not run
+	LDA.b #$01                                  ; $C2AAE1 not run
+	STA.b $39                                   ; $C2AAE3 not run
+	LDA.b #$01                                  ; $C2AAE5 not run
+	JSL.l CODE_C107BF                           ; $C2AAE7 not run
+	RTS                                         ; $C2AAEB not run
+
+CODE_C2AAEC:
+	LDA.b #$0E                                  ; $C2AAEC not run
+	TRB.b $14                                   ; $C2AAEE not run
+CODE_C2AAF0:
+	JSL.l CODE_C03C9E                           ; $C2AAF0 not run
+CODE_C2AAF4:
+	JSL.l CODE_C100F0                           ; $C2AAF4 not run
+	BCC.b CODE_C2AAFE                           ; $C2AAF8 not run
+CODE_C2AAFA:
+	JSL.l CODE_C108DE                           ; $C2AAFA not run
+CODE_C2AAFE:
+	RTS                                         ; $C2AAFE not run
+
+CODE_C2AC09:
+	JSL.l CODE_C3024A                           ; $C2AC09 A8 X8 DB=80 D=????
+	STZ.b $3B                                   ; $C2AC0D A8 X8
+	LDA.b $14                                   ; $C2AC0F A8 X8
+	STA.b $32                                   ; $C2AC11 A8 X8
+	LDA.b $0B                                   ; $C2AC13 A8 X8
+	BIT.b #$40                                  ; $C2AC15 A8 X8
+	BNE.b CODE_C2AC25                           ; $C2AC17 A8 X8
+	AND.b #$03                                  ; $C2AC19 A8 X8
+	TAX                                         ; $C2AC1B A8 X8
+	LDA.w DATA_80B53D,x                         ; $C2AC1C A8 X8
+	TSB.b $14                                   ; $C2AC1F A8 X8
+	JSR.w CODE_C2B143                           ; $C2AC21 A8 X8
+	RTS                                         ; $C2AC24 A8 X8
+
+CODE_C2AC25:
+	BIT.b #$20                                  ; $C2AC25 not run
+	BNE.b CODE_C2AC49                           ; $C2AC27 not run
+	REP.b #$20                                  ; $C2AC29 not run
+	LDA.w #DATA_80B56D                          ; $C2AC2B not run
+	STA.b $23                                   ; $C2AC2E not run
+	SEP.b #$20                                  ; $C2AC30 not run
+	LDA.b #$0E                                  ; $C2AC32 not run
+	STA.b $01                                   ; $C2AC34 not run
+	LDA.b #$0B                                  ; $C2AC36 not run
+	JSL.l CODE_C03C3C                           ; $C2AC38 not run
+	LDA.b #$C0                                  ; $C2AC3C not run
+	TRB.b $14                                   ; $C2AC3E not run
+	LDA.b #$14                                  ; $C2AC40 not run
+	STA.b $33                                   ; $C2AC42 not run
+	LDA.b #$03                                  ; $C2AC44 not run
+	TRB.b $0B                                   ; $C2AC46 not run
+	RTS                                         ; $C2AC48 not run
+
+CODE_C2AC49:
+	PHA                                         ; $C2AC49 not run
+	LDA.b #$01                                  ; $C2AC4A not run
+	STA.b $29                                   ; $C2AC4C not run
+	REP.b #$20                                  ; $C2AC4E not run
+	LDA.w #DATA_80B55B                          ; $C2AC50 not run
+	STA.b $23                                   ; $C2AC53 not run
+	LDA.b $08                                   ; $C2AC55 not run
+	CLC                                         ; $C2AC57 not run
+	ADC.w #$0016                                ; $C2AC58 not run
+	STA.b $08                                   ; $C2AC5B not run
+	SEP.b #$20                                  ; $C2AC5D not run
+	PLA                                         ; $C2AC5F not run
+	BIT.b #$02                                  ; $C2AC60 not run
+	BNE.b CODE_C2AC9A                           ; $C2AC62 not run
+	LDA.b #$10                                  ; $C2AC64 not run
+	STA.b $01                                   ; $C2AC66 not run
+	LDA.b #$04                                  ; $C2AC68 not run
+	JSL.l CODE_C03C3C                           ; $C2AC6A not run
+	LDA.b #$C0                                  ; $C2AC6E not run
+	TRB.b $14                                   ; $C2AC70 not run
+	REP.b #$20                                  ; $C2AC72 not run
+	LDA.w #$0428                                ; $C2AC74 not run
+	STA.b $1A                                   ; $C2AC77 not run
+	LDA.w #$FF00                                ; $C2AC79 not run
+	STA.b $18                                   ; $C2AC7C not run
+	LDA.b $0B                                   ; $C2AC7E not run
+	AND.w #$0001                                ; $C2AC80 not run
+	BEQ.b CODE_C2AC8F                           ; $C2AC83 not run
+	LDA.w #$0100                                ; $C2AC85 not run
+	STA.b $18                                   ; $C2AC88 not run
+	LDA.w #$0040                                ; $C2AC8A not run
+	TSB.b $14                                   ; $C2AC8D not run
+CODE_C2AC8F:
+	SEP.b #$20                                  ; $C2AC8F not run
+	LDA.b #$40                                  ; $C2AC91 not run
+	STA.b $1C                                   ; $C2AC93 not run
+	LDA.b #$03                                  ; $C2AC95 not run
+	TRB.b $0B                                   ; $C2AC97 not run
+	RTS                                         ; $C2AC99 not run
+
+CODE_C2AC9A:
+	LDA.b #$12                                  ; $C2AC9A not run
+	STA.b $01                                   ; $C2AC9C not run
+	LDA.b #$04                                  ; $C2AC9E not run
+	JSL.l CODE_C03C3C                           ; $C2ACA0 not run
+	LDA.b #$20                                  ; $C2ACA4 not run
+	STA.b $33                                   ; $C2ACA6 not run
+	REP.b #$20                                  ; $C2ACA8 not run
+	LDA.w #$00B4                                ; $C2ACAA not run
+	STA.b $1A                                   ; $C2ACAD not run
+	LDA.b $0B                                   ; $C2ACAF not run
+	AND.w #$0001                                ; $C2ACB1 not run
+	BNE.b CODE_C2ACC0                           ; $C2ACB4 not run
+	LDA.w #$0040                                ; $C2ACB6 not run
+	TSB.b $14                                   ; $C2ACB9 not run
+	LDA.w #$00B4                                ; $C2ACBB not run
+	BRA.b CODE_C2ACC3                           ; $C2ACBE not run
+

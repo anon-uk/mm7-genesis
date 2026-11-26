@@ -1,0 +1,20 @@
+CODE_D8ED78:
+	LDA.b #$00                                  ; $D8ED78 A8 X8 DB=80 D=1AC0
+CODE_D8ED7A:
+	JSL.l CODE_C03C3C                           ; $D8ED7A A8 X8 DB=80 D=1AC0
+CODE_D8ED7E:
+	RTS                                         ; $D8ED7E A8 X8 DB=80 D=1AC0
+
+CODE_D8ED7F:
+	STA.w $00F1                                 ; $D8ED7F A8 X8 DB=80 D=1AC0
+	JSL.l CODE_C1083B                           ; $D8ED82 A8 X8
+	BNE.b CODE_D8ED90                           ; $D8ED86 A8 X16
+	INC.w $0000,x                               ; $D8ED88 A8 X16
+	LDA.b #$1A                                  ; $D8ED8B A8 X16
+	STA.w $000A,x                               ; $D8ED8D A8 X16
+CODE_D8ED90:
+	SEP.b #$10                                  ; $D8ED90 A8 X16 DB=80 D=1AC0
+	STZ.w $00F2                                 ; $D8ED92 A8 X8
+	STZ.b $33                                   ; $D8ED95 A8 X8
+	RTS                                         ; $D8ED97 A8 X8
+

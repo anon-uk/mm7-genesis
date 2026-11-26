@@ -1,0 +1,18 @@
+# unit020 notes (CODE_C102A9 .. CODE_C1052A)
+
+- tools/check_unit.sh fails for every unit at the moment: its temp tree doesn't link `build/mm7_patched.sfc`, so `incbin "../build/mm7_patched.sfc"` (main.asm line 55) can't be opened. A copy of the script that adds that one symlink prints "OK: assembles" for this unit. The script needs `ln -s "$P/build/mm7_patched.sfc" "$T/MM7-Genesis/build/mm7_patched.sfc"`.
+- CODE_C102A9/C102BD/C102CD: D=???? -> a5. The 16-bit fields at $04/$07/$1A/$18 are accessed with byte moves because D's alignment is unknown. The 24-bit add and subtract carry from the low word into the top byte through the 68k X flag (`addx.b`/`subx.b`). Every instruction between them was chosen so X is left alone (move/clr/tst/ror, and `move.b #$FF` in place of DEC).
+- CODE_C102D0: `STZ.w $0000` / `DEC.w $0000` is absolute low RAM `$0000` (W+$00), not D-relative.
+- CODE_C10301: X = old D (`TDC/TAX`) and D becomes 0, so all `$xx,x` accesses go through a4 = W plus d1.w. On exit, PLP restores X8, so I clear the high bytes of d1 and d2.
+- `$0004-$0008,y` operands: Y comes from `$23,x` (a hitbox-data pointer, DB=$80). The local helper CODE_C10301_ypt maps Y < $8000 to low RAM and Y >= $8000 to bank $80 ROM. If Y can ever be in $2000-$7FFF (hardware), this is wrong.
+- CODE_C1044D / CODE_C1052A: `JSR (table,x)` / `PHP / LDX $2C / PLP` -> 68k tables DATA_C10473_68k / DATA_C10545_68k (64 entries each, copied from the disassembly). The handler's Z flag is preserved with `move.w sr,-(sp)` / `move.w (sp)+,ccr`, which assumes supervisor mode (the port already writes SR in sched.asm).
+- Callers branch on the Z flag (BNE) returned by CODE_C1044D, CODE_C1052A and CODE_C105F0 (another unit). The translations of CODE_C105F0, CODE_C105C8, CODE_C105DC, CODE_C104F8 and CODE_C10506 must return Z the same way (Z clear = hit). CODE_C104F8 and CODE_C10506 branch into CODE_C1051B, which is in this unit.
+- (superseded, see Review) CODE_C104F3 and CODE_C103D3 were first referenced as externals.
+- CODE_C10514 is `not run` (INC $0BE7), translated as an 8-bit increment (A8 at that point).
+- CODE_C1044D's PHA/PLA is around a JSL to CODE_C106CE. If that routine reads the stack (stack-relative), the 2-byte 68k push would differ. Not checked.
+
+## Review
+- Checked every instruction against unit020.txt: flags (X flag carried through ror/clr/move/tst between add.w/addx.b and sub.w/subx.b in CODE_C102D0), CMP/BPL/BEQ, BIT/BVC via btst #6, widths, PHA/PLA, PHP/PLP around the jump-table handlers, 68k jump tables (diffed against DATA_C10473/DATA_C10545 in the disassembly: identical). No faults found in the translated blocks.
+- Missing labels (real bug): CODE_C103D3 (ceiling hit: `$25,x |= 1`), CODE_C104F3 (infinite loop), CODE_C104F8 and CODE_C10506 (tile-table entries 54/55, which fall into CODE_C1051B) are not in ANY build/work unit, so they would have stayed trap stubs forever. CODE_C103D3 is hit whenever an upward probe in CODE_C10392 finds a solid tile. All four are now translated here (from the disassembly, widths: A16 X16 after REP #$20 in C104F8/C10506; `INC/DEC.b $05,x` is a 16-bit read-modify-write done byte-wise). CODE_C10392 now branches with plain `bne CODE_C103D3`. If a later gap-filling pass also emits these labels, delete one copy.
+- Still outside: CODE_C105C8 and CODE_C105DC (DATA_C10545 entries) are also in no work unit (unit021 jumps from C105C5 to C105F0). They will stay stubs until someone adds them; they must return Z clear on a hit.
+- check_unit.sh still fails with the missing mm7_patched.sfc symlink (infrastructure); a scratch copy with the extra `ln -s` prints "OK: assembles".

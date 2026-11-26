@@ -1,0 +1,287 @@
+CODE_C027B6:
+	REP.b #$30                                  ; $C027B6 A8/16 X8 DB=80 D=????
+	LDA.b $05                                   ; $C027B8 A16 X16
+	CMP.b $1F                                   ; $C027BA A16 X16
+	BEQ.b CODE_C027C8                           ; $C027BC A16 X16
+	BMI.b CODE_C027C5                           ; $C027BE A16 X16
+	JSR.w CODE_C028BC                           ; $C027C0 A16 X16
+	BRA.b CODE_C027C8                           ; $C027C3 A16 X16
+
+CODE_C027C5:
+	JSR.w CODE_C028EC                           ; $C027C5 A16 X16 DB=80 D=????
+CODE_C027C8:
+	LDA.b $08                                   ; $C027C8 A16 X16 DB=80 D=????
+	CMP.b $21                                   ; $C027CA A16 X16
+	BEQ.b CODE_C027D8                           ; $C027CC A16 X16
+	BMI.b CODE_C027D5                           ; $C027CE A16 X16
+	JSR.w CODE_C029DC                           ; $C027D0 A16 X16
+	BRA.b CODE_C027D8                           ; $C027D3 A16 X16
+
+CODE_C027D5:
+	JSR.w CODE_C02A0C                           ; $C027D5 A16 X16 DB=80 D=????
+CODE_C027D8:
+	SEP.b #$30                                  ; $C027D8 A16 X16 DB=80 D=????
+	RTS                                         ; $C027DA A8 X8
+
+CODE_C02800:
+	PHP                                         ; $C02800 A8 X8 DB=80 D=0000
+	PHD                                         ; $C02801 A8 X8
+	REP.b #$30                                  ; $C02802 A8 X8
+	LDA.w #$1DC0                                ; $C02804 A16 X16
+	TCD                                         ; $C02807 A16 X16
+	LDA.w #$0080                                ; $C02808 A16 X16 DB=80 D=1DC0
+	STA.b $18                                   ; $C0280B A16 X16
+	LDA.w #$0080                                ; $C0280D A16 X16
+	STA.b $16                                   ; $C02810 A16 X16
+	LDA.w #$0040                                ; $C02812 A16 X16
+	STA.b $1A                                   ; $C02815 A16 X16
+	LDA.w #$008C                                ; $C02817 A16 X16
+	STA.b $1C                                   ; $C0281A A16 X16
+	LDA.b $05                                   ; $C0281C A16 X16
+	STA.b $0E                                   ; $C0281E A16 X16
+	LDA.b $08                                   ; $C02820 A16 X16
+	STA.b $10                                   ; $C02822 A16 X16
+	LDA.b $05                                   ; $C02824 A16 X16
+	SEC                                         ; $C02826 A16 X16
+	SBC.w #$0100                                ; $C02827 A16 X16
+	STA.b $05                                   ; $C0282A A16 X16
+	SEC                                         ; $C0282C A16 X16
+	SBC.w #$0010                                ; $C0282D A16 X16
+	STA.b $1F                                   ; $C02830 A16 X16
+	LDY.w #$0004                                ; $C02832 A16 X16
+CODE_C02835:
+	LDX.w #$0004                                ; $C02835 A16 X16 DB=80 D=1DC0
+CODE_C02838:
+	PHX                                         ; $C02838 A16 X16 DB=80 D=1DC0
+	PHY                                         ; $C02839 A16 X16
+	JSR.w CODE_C028BC                           ; $C0283A A16 X16
+	PLY                                         ; $C0283D A16 X16
+	PLX                                         ; $C0283E A16 X16
+	LDA.b $05                                   ; $C0283F A16 X16
+	CLC                                         ; $C02841 A16 X16
+	ADC.w #$0010                                ; $C02842 A16 X16
+	STA.b $05                                   ; $C02845 A16 X16
+	DEX                                         ; $C02847 A16 X16
+	BPL.b CODE_C02838                           ; $C02848 A16 X16
+	JSR.w CODE_C00114                           ; $C0284A A16 X16
+	DEY                                         ; $C0284D A16 X16
+	BNE.b CODE_C02835                           ; $C0284E A16 X16
+	JSR.w CODE_C028BC                           ; $C02850 A16 X16
+	LDA.b $0E                                   ; $C02853 A16 X16
+	STA.b $05                                   ; $C02855 A16 X16
+	STA.b $1F                                   ; $C02857 A16 X16
+	STA.w $00AE                                 ; $C02859 A16 X16
+	LDA.b $10                                   ; $C0285C A16 X16
+	STA.b $08                                   ; $C0285E A16 X16
+	STA.b $21                                   ; $C02860 A16 X16
+	STA.w $00B0                                 ; $C02862 A16 X16
+	PLD                                         ; $C02865 A16 X16
+	PLP                                         ; $C02866 A16 X16 DB=80 D=0000
+	RTS                                         ; $C02867 A8 X8
+
+CODE_C028BC:
+	LDA.b $1F                                   ; $C028BC A16 X16 DB=80 D=????
+	AND.w #$FFF0                                ; $C028BE A16 X16
+	STA.w $0000                                 ; $C028C1 A16 X16
+	LDA.b $05                                   ; $C028C4 A16 X16
+	AND.w #$FFF0                                ; $C028C6 A16 X16
+	CMP.w $0000                                 ; $C028C9 A16 X16
+	BEQ.b CODE_C028EB                           ; $C028CC A16 X16
+	LDA.b $05                                   ; $C028CE A16 X16
+	CLC                                         ; $C028D0 A16 X16
+	ADC.w #$0100                                ; $C028D1 A16 X16
+	AND.w #$FFF0                                ; $C028D4 A16 X16
+	STA.w $0000                                 ; $C028D7 A16 X16
+	LDA.b $08                                   ; $C028DA A16 X16
+	AND.w #$FFF0                                ; $C028DC A16 X16
+	STA.w $0002                                 ; $C028DF A16 X16
+	LDA.w #$000F                                ; $C028E2 A16 X16
+	STA.w $0004                                 ; $C028E5 A16 X16
+	JSR.w CODE_C02A38                           ; $C028E8 A16 X16
+CODE_C028EB:
+	RTS                                         ; $C028EB A16 X16 DB=80 D=????
+
+CODE_C028EC:
+	LDA.b $1F                                   ; $C028EC A16 X16 DB=80 D=????
+	AND.w #$FFF0                                ; $C028EE A16 X16
+	STA.w $0000                                 ; $C028F1 A16 X16
+	LDA.b $05                                   ; $C028F4 A16 X16
+	AND.w #$FFF0                                ; $C028F6 A16 X16
+	CMP.w $0000                                 ; $C028F9 A16 X16
+	BEQ.b CODE_C02917                           ; $C028FC A16 X16
+	LDA.b $05                                   ; $C028FE A16 X16
+	AND.w #$FFF0                                ; $C02900 A16 X16
+	STA.w $0000                                 ; $C02903 A16 X16
+	LDA.b $08                                   ; $C02906 A16 X16
+	AND.w #$FFF0                                ; $C02908 A16 X16
+	STA.w $0002                                 ; $C0290B A16 X16
+	LDA.w #$000F                                ; $C0290E A16 X16
+	STA.w $0004                                 ; $C02911 A16 X16
+	JSR.w CODE_C02A38                           ; $C02914 A16 X16
+CODE_C02917:
+	RTS                                         ; $C02917 A16 X16 DB=80 D=????
+
+CODE_C029DC:
+	LDA.b $21                                   ; $C029DC A16 X16 DB=80 D=????
+	AND.w #$FFF0                                ; $C029DE A16 X16
+	STA.w $0000                                 ; $C029E1 A16 X16
+	LDA.b $08                                   ; $C029E4 A16 X16
+	AND.w #$FFF0                                ; $C029E6 A16 X16
+	CMP.w $0000                                 ; $C029E9 A16 X16
+	BEQ.b CODE_C02A0B                           ; $C029EC A16 X16
+	LDA.b $05                                   ; $C029EE A16 X16 DB=80 D=1E10
+	AND.w #$FFF0                                ; $C029F0 A16 X16
+	STA.w $0000                                 ; $C029F3 A16 X16
+	LDA.b $08                                   ; $C029F6 A16 X16
+	CLC                                         ; $C029F8 A16 X16
+	ADC.w #$00E0                                ; $C029F9 A16 X16
+	AND.w #$FFF0                                ; $C029FC A16 X16
+	STA.w $0002                                 ; $C029FF A16 X16
+	LDA.w #$0011                                ; $C02A02 A16 X16
+	STA.w $0004                                 ; $C02A05 A16 X16
+	JSR.w CODE_C02B00                           ; $C02A08 A16 X16
+CODE_C02A0B:
+	RTS                                         ; $C02A0B A16 X16 DB=80 D=????
+
+CODE_C02A0C:
+	LDA.b $21                                   ; $C02A0C A16 X16 DB=80 D=????
+	AND.w #$FFF0                                ; $C02A0E A16 X16
+	STA.w $0000                                 ; $C02A11 A16 X16
+	LDA.b $08                                   ; $C02A14 A16 X16
+	AND.w #$FFF0                                ; $C02A16 A16 X16
+	CMP.w $0000                                 ; $C02A19 A16 X16
+	BEQ.b CODE_C02A37                           ; $C02A1C A16 X16
+	LDA.b $05                                   ; $C02A1E A16 X16 DB=80 D=1E10
+	AND.w #$FFF0                                ; $C02A20 A16 X16
+	STA.w $0000                                 ; $C02A23 A16 X16
+	LDA.b $08                                   ; $C02A26 A16 X16
+	AND.w #$FFF0                                ; $C02A28 A16 X16
+	STA.w $0002                                 ; $C02A2B A16 X16
+	LDA.w #$0011                                ; $C02A2E A16 X16
+	STA.w $0004                                 ; $C02A31 A16 X16
+	JSR.w CODE_C02B00                           ; $C02A34 A16 X16
+CODE_C02A37:
+	RTS                                         ; $C02A37 A16 X16 DB=80 D=????
+
+CODE_C02A38:
+	LDA.b $0A                                   ; $C02A38 A16 X16 DB=80 D=????
+	STA.w $0010                                 ; $C02A3A A16 X16
+	LDA.b $0C                                   ; $C02A3D A16 X16
+	STA.w $0014                                 ; $C02A3F A16 X16
+CODE_C02A42:
+	PHD                                         ; $C02A42 A16 X16 DB=80 D=????
+	LDA.w #$0000                                ; $C02A43 A16 X16
+	TCD                                         ; $C02A46 A16 X16
+	SEP.b #$20                                  ; $C02A47 A16 X16 DB=80 D=0000
+	PHB                                         ; $C02A49 A8 X16
+	LDA.b #$7EE000>>16                          ; $C02A4A A8 X16
+	PHA                                         ; $C02A4C A8 X16
+	PLB                                         ; $C02A4D A8 X16
+CODE_C02A4E:
+	REP.b #$21                                  ; $C02A4E A8/16 X16 DB=7E D=0000
+	LDA.b $02                                   ; $C02A50 A16 X16
+	ADC.w #$0100                                ; $C02A52 A16 X16
+	AND.w #$FF00                                ; $C02A55 A16 X16
+	STA.b $0E                                   ; $C02A58 A16 X16
+	SEC                                         ; $C02A5A A16 X16
+	SBC.b $02                                   ; $C02A5B A16 X16
+	LSR                                         ; $C02A5D A16 X16
+	LSR                                         ; $C02A5E A16 X16
+	LSR                                         ; $C02A5F A16 X16
+	LSR                                         ; $C02A60 A16 X16
+	CMP.b $04                                   ; $C02A61 A16 X16
+	BCS.b CODE_C02A79                           ; $C02A63 A16 X16
+	STA.b $0E                                   ; $C02A65 A16 X16
+	LDA.b $04                                   ; $C02A67 A16 X16
+	SEC                                         ; $C02A69 A16 X16
+	SBC.b $0E                                   ; $C02A6A A16 X16
+	PHA                                         ; $C02A6C A16 X16
+	LDA.b $0E                                   ; $C02A6D A16 X16
+	STA.b $04                                   ; $C02A6F A16 X16
+	JSR.w CODE_C02A7F                           ; $C02A71 A16 X16
+	PLA                                         ; $C02A74 A16 X16
+	STA.b $04                                   ; $C02A75 A16 X16
+	BRA.b CODE_C02A4E                           ; $C02A77 A16 X16
+
+CODE_C02A79:
+	JSR.w CODE_C02A7F                           ; $C02A79 A16 X16 DB=7E D=0000
+	PLB                                         ; $C02A7C A16 X16
+	PLD                                         ; $C02A7D A16 X16 DB=80 D=0000
+	RTS                                         ; $C02A7E A16 X16 DB=80 D=????
+
+CODE_C02A7F:
+	LDA.b $CD                                   ; $C02A7F A16 X16 DB=7E D=0000
+	CLC                                         ; $C02A81 A16 X16
+	ADC.w #$7EE000                              ; $C02A82 A16 X16
+	STA.b $18                                   ; $C02A85 A16 X16
+	LDA.b $04                                   ; $C02A87 A16 X16
+	TAX                                         ; $C02A89 A16 X16
+	ASL                                         ; $C02A8A A16 X16
+	ASL                                         ; $C02A8B A16 X16
+	ADC.w #$0004                                ; $C02A8C A16 X16
+	ADC.b $18                                   ; $C02A8F A16 X16
+	STA.b $1C                                   ; $C02A91 A16 X16
+	LDA.w #$0081                                ; $C02A93 A16 X16
+	STA.b ($18)                                 ; $C02A96 A16 X16
+	STA.b ($1C)                                 ; $C02A98 A16 X16
+	INC.b $18                                   ; $C02A9A A16 X16
+	INC.b $1C                                   ; $C02A9C A16 X16
+	LDA.w #$0001                                ; $C02A9E A16 X16
+	STA.w $0006                                 ; $C02AA1 A16 X16
+	JSR.w CODE_C02C20                           ; $C02AA4 A16 X16
+CODE_C02AA7:
+	LDA.b $00                                   ; $C02AA7 A16 X16 DB=7E D=0000
+	AND.w #$00F0                                ; $C02AA9 A16 X16
+	LSR                                         ; $C02AAC A16 X16
+	LSR                                         ; $C02AAD A16 X16
+	LSR                                         ; $C02AAE A16 X16
+	LSR                                         ; $C02AAF A16 X16
+	STA.b $0E                                   ; $C02AB0 A16 X16
+	LDA.b $02                                   ; $C02AB2 A16 X16
+	AND.w #$00F0                                ; $C02AB4 A16 X16
+	CLC                                         ; $C02AB7 A16 X16
+	ADC.b $0E                                   ; $C02AB8 A16 X16
+	ASL                                         ; $C02ABA A16 X16
+	TAY                                         ; $C02ABB A16 X16
+	LDA.b ($20),y                               ; $C02ABC A16 X16
+	ASL                                         ; $C02ABE A16 X16
+	ASL                                         ; $C02ABF A16 X16
+	ASL                                         ; $C02AC0 A16 X16
+	TAY                                         ; $C02AC1 A16 X16
+	LDA.b [$E7],y                               ; $C02AC2 A16 X16
+	STA.b ($18)                                 ; $C02AC4 A16 X16
+	INC.b $18                                   ; $C02AC6 A16 X16
+	INC.b $18                                   ; $C02AC8 A16 X16
+	INY                                         ; $C02ACA A16 X16
+	INY                                         ; $C02ACB A16 X16
+	LDA.b [$E7],y                               ; $C02ACC A16 X16
+	STA.b ($1C)                                 ; $C02ACE A16 X16
+	INC.b $1C                                   ; $C02AD0 A16 X16
+	INC.b $1C                                   ; $C02AD2 A16 X16
+	INY                                         ; $C02AD4 A16 X16
+	INY                                         ; $C02AD5 A16 X16
+	LDA.b [$E7],y                               ; $C02AD6 A16 X16
+	STA.b ($18)                                 ; $C02AD8 A16 X16
+	INC.b $18                                   ; $C02ADA A16 X16
+	INC.b $18                                   ; $C02ADC A16 X16
+	INY                                         ; $C02ADE A16 X16
+	INY                                         ; $C02ADF A16 X16
+	LDA.b [$E7],y                               ; $C02AE0 A16 X16
+	STA.b ($1C)                                 ; $C02AE2 A16 X16
+	INC.b $1C                                   ; $C02AE4 A16 X16
+	INC.b $1C                                   ; $C02AE6 A16 X16
+	LDA.b $02                                   ; $C02AE8 A16 X16
+	CLC                                         ; $C02AEA A16 X16
+	ADC.w #$0010                                ; $C02AEB A16 X16
+	STA.b $02                                   ; $C02AEE A16 X16
+	DEX                                         ; $C02AF0 A16 X16
+	BNE.b CODE_C02AA7                           ; $C02AF1 A16 X16
+	LDA.b $04                                   ; $C02AF3 A16 X16
+	ASL                                         ; $C02AF5 A16 X16
+	ASL                                         ; $C02AF6 A16 X16
+	ASL                                         ; $C02AF7 A16 X16
+	ADC.b $CD                                   ; $C02AF8 A16 X16
+	ADC.w #$0008                                ; $C02AFA A16 X16
+	STA.b $CD                                   ; $C02AFD A16 X16
+	RTS                                         ; $C02AFF A16 X16
+

@@ -1,0 +1,10 @@
+Blocks whose computed addresses (and so width annotations) may be off:
+CODE_C164C5
+CODE_C300C3
+CODE_C394E8
+CODE_C394FE
+CODE_C39A11
+CODE_C3A847
+CODE_D88BEC
+CODE_D88EFB
+CODE_D8B711
