@@ -1,0 +1,315 @@
+CODE_C045A7:
+	LDA.b #$02                                  ; $C045A7 A8 X8 DB=80 D=1F60
+	STA.b $03                                   ; $C045A9 A8 X8
+	STZ.b $34                                   ; $C045AB A8 X8
+	RTS                                         ; $C045AD A8 X8
+
+CODE_C045AE:
+	LDA.w $0C45                                 ; $C045AE A8 X8 DB=80 D=1F60
+	BIT.b #$40                                  ; $C045B1 A8 X8
+	BEQ.b CODE_C045BB                           ; $C045B3 A8 X8
+	LDA.b $30                                   ; $C045B5 not run
+	CMP.b #$0F                                  ; $C045B7 not run
+	BNE.b CODE_C045C2                           ; $C045B9 not run
+CODE_C045BB:
+	LDA.w $0C45                                 ; $C045BB A8 X8 DB=80 D=1F60
+	BIT.b #$90                                  ; $C045BE A8 X8
+	BEQ.b CODE_C045CE                           ; $C045C0 A8 X8
+CODE_C045C2:
+	LDA.b #$01                                  ; $C045C2 A8 X8 DB=80 D=1F60
+	STA.b $38                                   ; $C045C4 A8 X8
+	LDX.b #$01                                  ; $C045C6 A8 X8
+	LDY.b #$01                                  ; $C045C8 A8 X8
+	JSR.w CODE_C03969                           ; $C045CA A8 X8
+	RTS                                         ; $C045CD A8 X8
+
+CODE_C045CE:
+	LDA.w $0C40                                 ; $C045CE A8 X8 DB=80 D=1F60
+	BIT.b #$10                                  ; $C045D1 A8 X8
+	BEQ.b CODE_C045DB                           ; $C045D3 A8 X8
+	LDA.b #$0F                                  ; $C045D5 not run
+	STA.b $30                                   ; $C045D7 not run
+	BRA.b CODE_C045E8                           ; $C045D9 not run
+
+CODE_C045DB:
+	LDA.w $0C45                                 ; $C045DB A8 X8 DB=80 D=1F60
+	BIT.b #$40                                  ; $C045DE A8 X8
+	BEQ.b CODE_C045F1                           ; $C045E0 A8 X8
+	LDA.b $30                                   ; $C045E2 not run
+	CMP.b #$0F                                  ; $C045E4 not run
+	BNE.b CODE_C045F1                           ; $C045E6 not run
+CODE_C045E8:
+	LDA.b #$04                                  ; $C045E8 not run
+	STA.b $03                                   ; $C045EA not run
+	LDA.b #$83                                  ; $C045EC not run
+	STA.b $34                                   ; $C045EE not run
+	RTS                                         ; $C045F0 not run
+
+CODE_C045F1:
+	LDX.b $30                                   ; $C045F1 A8 X8 DB=80 D=1F60
+	CPX.b #$08                                  ; $C045F3 A8 X8
+	BCS.b CODE_C04644                           ; $C045F5 A8 X8
+	LDA.w $0C45                                 ; $C045F7 A8 X8
+	BIT.b #$0F                                  ; $C045FA A8 X8
+	BEQ.b CODE_C04604                           ; $C045FC A8 X8
+	LDA.b #$14                                  ; $C045FE A8 X8
+	JSL.l CODE_C03205                           ; $C04600 A8 X8
+CODE_C04604:
+	LDA.w $0C45                                 ; $C04604 A8 X8 DB=80 D=1F60
+	BIT.b #$08                                  ; $C04607 A8 X8
+	BEQ.b CODE_C0461E                           ; $C04609 A8 X8
+CODE_C0460B:
+	LDX.b $30                                   ; $C0460B not run
+	DEX                                         ; $C0460D not run
+	BPL.b CODE_C04612                           ; $C0460E not run
+	LDX.b #$07                                  ; $C04610 not run
+CODE_C04612:
+	STX.b $30                                   ; $C04612 not run
+	LDY.w DATA_80966C,x                         ; $C04614 not run
+	LDA.w $0B83,y                               ; $C04617 not run
+	BPL.b CODE_C0460B                           ; $C0461A not run
+	BRA.b CODE_C04643                           ; $C0461C not run
+
+CODE_C0461E:
+	BIT.b #$04                                  ; $C0461E A8 X8 DB=80 D=1F60
+	BEQ.b CODE_C04637                           ; $C04620 A8 X8
+CODE_C04622:
+	LDX.b $30                                   ; $C04622 A8 X8 DB=80 D=1F60
+	INX                                         ; $C04624 A8 X8
+	CPX.b #$08                                  ; $C04625 A8 X8
+	BCC.b CODE_C0462B                           ; $C04627 A8 X8
+	LDX.b #$00                                  ; $C04629 A8 X8
+CODE_C0462B:
+	STX.b $30                                   ; $C0462B A8 X8 DB=80 D=1F60
+	LDY.w DATA_80966C,x                         ; $C0462D A8 X8
+	LDA.w $0B83,y                               ; $C04630 A8 X8
+	BPL.b CODE_C04622                           ; $C04633 A8 X8
+	BRA.b CODE_C04643                           ; $C04635 A8 X8
+
+CODE_C04637:
+	BIT.b #$03                                  ; $C04637 A8 X8 DB=80 D=1F60
+	BEQ.b CODE_C04643                           ; $C04639 A8 X8
+	LDA.b $30                                   ; $C0463B not run
+	CLC                                         ; $C0463D not run
+	ADC.b #$08                                  ; $C0463E not run
+	JSR.w CODE_C046CA                           ; $C04640 not run
+CODE_C04643:
+	RTS                                         ; $C04643 A8 X8 DB=80 D=1F60
+
+CODE_C04644:
+	LDA.w $0C45                                 ; $C04644 not run
+	BIT.b #$0F                                  ; $C04647 not run
+	BEQ.b CODE_C04651                           ; $C04649 not run
+	LDA.b #$14                                  ; $C0464B not run
+	JSL.l CODE_C03205                           ; $C0464D not run
+CODE_C04651:
+	LDA.w $0C45                                 ; $C04651 not run
+	BIT.b #$08                                  ; $C04654 not run
+	BEQ.b CODE_C04671                           ; $C04656 not run
+CODE_C04658:
+	LDX.b $30                                   ; $C04658 not run
+	DEX                                         ; $C0465A not run
+	CPX.b #$08                                  ; $C0465B not run
+	BCS.b CODE_C04661                           ; $C0465D not run
+	LDX.b #$0F                                  ; $C0465F not run
+CODE_C04661:
+	STX.b $30                                   ; $C04661 not run
+	CPX.b #$0F                                  ; $C04663 not run
+	BEQ.b CODE_C04643                           ; $C04665 not run
+	LDY.w DATA_80966C,x                         ; $C04667 not run
+	LDA.w $0B83,y                               ; $C0466A not run
+	BPL.b CODE_C04658                           ; $C0466D not run
+	BRA.b CODE_C04643                           ; $C0466F not run
+
+CODE_C04671:
+	BIT.b #$04                                  ; $C04671 not run
+	BEQ.b CODE_C0468E                           ; $C04673 not run
+CODE_C04675:
+	LDX.b $30                                   ; $C04675 not run
+	INX                                         ; $C04677 not run
+	CPX.b #$10                                  ; $C04678 not run
+	BCC.b CODE_C0467E                           ; $C0467A not run
+	LDX.b #$08                                  ; $C0467C not run
+CODE_C0467E:
+	STX.b $30                                   ; $C0467E not run
+	CPX.b #$0F                                  ; $C04680 not run
+	BEQ.b CODE_C04643                           ; $C04682 not run
+	LDY.w DATA_80966C,x                         ; $C04684 not run
+	LDA.w $0B83,y                               ; $C04687 not run
+	BPL.b CODE_C04675                           ; $C0468A not run
+	BRA.b CODE_C04643                           ; $C0468C not run
+
+CODE_C0468E:
+	BIT.b #$03                                  ; $C0468E not run
+	BEQ.b CODE_C04643                           ; $C04690 not run
+	LDA.b $30                                   ; $C04692 not run
+	SEC                                         ; $C04694 not run
+	SBC.b #$08                                  ; $C04695 not run
+	TAX                                         ; $C04697 not run
+	INC                                         ; $C04698 not run
+	STA.b $2A                                   ; $C04699 not run
+	DEC                                         ; $C0469B not run
+	DEC                                         ; $C0469C not run
+	STA.b $2B                                   ; $C0469D not run
+	LDY.w DATA_80966C,x                         ; $C0469F not run
+	LDA.w $0B83,y                               ; $C046A2 not run
+	BMI.b CODE_C046C7                           ; $C046A5 not run
+CODE_C046A7:
+	LDX.b $2A                                   ; $C046A7 not run
+	CPX.w #$B008                                ; $C046A9 not run
+	PHP                                         ; $C046AC not run
+	LDY.w DATA_80966C,x                         ; $C046AD not run
+	LDA.w $0B83,y                               ; $C046B0 not run
+	BMI.b CODE_C046C7                           ; $C046B3 not run
+	LDX.b $2B                                   ; $C046B5 not run
+	BMI.b CODE_C046C1                           ; $C046B7 not run
+	LDY.w DATA_80966C,x                         ; $C046B9 not run
+	LDA.w $0B83,y                               ; $C046BC not run
+	BMI.b CODE_C046C7                           ; $C046BF not run
+CODE_C046C1:
+	INC.b $2A                                   ; $C046C1 not run
+	DEC.b $2B                                   ; $C046C3 not run
+	BRA.b CODE_C046A7                           ; $C046C5 not run
+
+CODE_C046C7:
+	STX.b $30                                   ; $C046C7 not run
+	RTS                                         ; $C046C9 not run
+
+CODE_C04950:
+	LDX.b $30                                   ; $C04950 A8 X8 DB=80 D=1F60
+	CPX.b #$0F                                  ; $C04952 A8 X8
+	BEQ.b CODE_C04969                           ; $C04954 A8 X8
+	LDA.w DATA_80966C,x                         ; $C04956 A8 X8
+	LSR                                         ; $C04959 A8 X8
+	CMP.w $0BC7                                 ; $C0495A A8 X8
+	BEQ.b CODE_C04969                           ; $C0495D A8 X8
+	JSL.l CODE_C12D08                           ; $C0495F A8 X8
+	JSL.l CODE_C04BA3                           ; $C04963 A8 X8
+	BRA.b CODE_C049A0                           ; $C04967 A8 X8
+
+CODE_C04969:
+	LDA.w $0BC7                                 ; $C04969 A8 X8 DB=80 D=1F60
+	BNE.b CODE_C04977                           ; $C0496C A8 X8
+	LDA.w $0C5F                                 ; $C0496E A8 X8
+	CMP.b #$BC                                  ; $C04971 A8 X8
+	BCC.b CODE_C049A0                           ; $C04973 A8 X8
+	BRA.b CODE_C0499A                           ; $C04975 not run
+
+CODE_C04977:
+	CMP.b #$0E                                  ; $C04977 A8 X8 DB=80 D=1F60
+	BNE.b CODE_C04984                           ; $C04979 A8 X8
+	LDA.w $0C5F                                 ; $C0497B not run
+	CMP.b #$88                                  ; $C0497E not run
+	BCC.b CODE_C049A0                           ; $C04980 not run
+	BRA.b CODE_C0499A                           ; $C04982 not run
+
+CODE_C04984:
+	CMP.b #$06                                  ; $C04984 A8 X8 DB=80 D=1F60
+	BNE.b CODE_C0498F                           ; $C04986 A8 X8
+	LDA.w $0C5F                                 ; $C04988 not run
+	BEQ.b CODE_C049A0                           ; $C0498B not run
+	BRA.b CODE_C0499A                           ; $C0498D not run
+
+CODE_C0498F:
+	CMP.b #$08                                  ; $C0498F A8 X8 DB=80 D=1F60
+	BNE.b CODE_C049A0                           ; $C04991 A8 X8
+	LDA.w $0C5F                                 ; $C04993 not run
+	CMP.b #$BC                                  ; $C04996 not run
+	BCC.b CODE_C049A0                           ; $C04998 not run
+CODE_C0499A:
+	LDA.b #$2A                                  ; $C0499A not run
+	JSL.l CODE_C03205                           ; $C0499C not run
+CODE_C049A0:
+	REP.b #$30                                  ; $C049A0 A8 X8 DB=80 D=1F60
+	LDX.w #$7FA100                              ; $C049A2 A16 X16
+	LDY.w #$000300                              ; $C049A5 A16 X16
+	LDA.w #$01FF                                ; $C049A8 A16 X16
+	PHB                                         ; $C049AB A16 X16
+	MVN $000300>>16,$7FA100>>16                 ; $C049AC A16 X16 DB=?? D=1F60
+	PLB                                         ; $C049AF A16 X16 DB=00 D=1F60
+	LDA.l $7FB3E0                               ; $C049B0 A16 X16 DB=80 D=1F60
+	STA.w $0300                                 ; $C049B4 A16 X16
+	SEP.b #$30                                  ; $C049B7 A16 X16
+	LDA.b #$01                                  ; $C049B9 A8 X8
+	TSB.w $00C9                                 ; $C049BB A8 X8
+	LDX.b $30                                   ; $C049BE A8 X8
+	CPX.b #$0F                                  ; $C049C0 A8 X8
+	BEQ.b CODE_C049F2                           ; $C049C2 A8 X8
+	LDA.w DATA_80966C,x                         ; $C049C4 A8 X8
+	CMP.b #$1C                                  ; $C049C7 A8 X8
+	BEQ.b CODE_C049E0                           ; $C049C9 A8 X8
+	LDA.w $0BC7                                 ; $C049CB A8 X8
+	CMP.b #$0E                                  ; $C049CE A8 X8
+	BNE.b CODE_C049E0                           ; $C049D0 A8 X8
+	LDA.w $0C0A                                 ; $C049D2 not run
+	BEQ.b CODE_C049E0                           ; $C049D5 not run
+	LDA.b #$06                                  ; $C049D7 not run
+	STA.w $0C01                                 ; $C049D9 not run
+	JSL.l CODE_C10CA5                           ; $C049DC not run
+CODE_C049E0:
+	LDX.b $30                                   ; $C049E0 A8 X8 DB=80 D=1F60
+	LDA.w DATA_80966C,x                         ; $C049E2 A8 X8
+	LSR                                         ; $C049E5 A8 X8
+	CMP.w $0BC7                                 ; $C049E6 A8 X8
+	BEQ.b CODE_C049F2                           ; $C049E9 A8 X8
+	STA.w $0BC7                                 ; $C049EB A8 X8
+	JSL.l CODE_C12C9B                           ; $C049EE A8 X8
+CODE_C049F2:
+	PEA.w $0000                                 ; $C049F2 A8 X8 DB=80 D=1F60
+	PLD                                         ; $C049F5 A8 X8
+CODE_C049F6:
+	LDA.w $0090                                 ; $C049F6 A8 X8 DB=80 D=0000
+	BEQ.b CODE_C04A00                           ; $C049F9 A8 X8
+	JSR.w CODE_C00114                           ; $C049FB not run
+	BRA.b CODE_C049F6                           ; $C049FE not run
+
+CODE_C04A00:
+	LDY.b #$02                                  ; $C04A00 A8 X8 DB=80 D=0000
+	LDA.w $0B73                                 ; $C04A02 A8 X8
+	CMP.b #$08                                  ; $C04A05 A8 X8
+	BNE.b CODE_C04A0B                           ; $C04A07 A8 X8
+	LDY.b #$9E                                  ; $C04A09 not run
+CODE_C04A0B:
+	JSR.w CODE_C03A3E                           ; $C04A0B A8 X8 DB=80 D=0000
+	LDA.b #$03                                  ; $C04A0E A8 X8
+	TSB.b $CA                                   ; $C04A10 A8 X8
+	JSR.w CODE_C03D7B                           ; $C04A12 A8 X8
+	JSR.w CODE_C00114                           ; $C04A15 A8 X8
+	JSR.w CODE_C04A6C                           ; $C04A18 A8 X8
+	PEA.w $1F60                                 ; $C04A1B A8 X8
+	PLD                                         ; $C04A1E A8 X8
+	JSR.w CODE_C04B18                           ; $C04A1F A8 X8 DB=80 D=1F60
+	JSR.w CODE_C04B81                           ; $C04A22 A8 X8
+	PEA.w $0000                                 ; $C04A25 A8 X8
+	PLD                                         ; $C04A28 A8 X8
+	LDX.b #$01                                  ; $C04A29 A8 X8 DB=80 D=0000
+	TXY                                         ; $C04A2B A8 X8
+	JSR.w CODE_C03984                           ; $C04A2C A8 X8
+	PEA.w $1F60                                 ; $C04A2F A8 X8
+	PLD                                         ; $C04A32 A8 X8
+	STZ.b $01                                   ; $C04A33 A8 X8 DB=80 D=1F60
+	STZ.w $0BD9                                 ; $C04A35 A8 X8
+	RTS                                         ; $C04A38 A8 X8
+
+CODE_C04A39:
+	LDA.b #$80                                  ; $C04A39 A8 X8 DB=80 D=0000
+	STA.w !REGISTER_VRAMAddressIncrementValue   ; $C04A3B A8 X8
+	LDA.b #!REGISTER_ReadFromVRAMPortLo         ; $C04A3E A8 X8
+	STA.w DMA[$00].Destination                  ; $C04A40 A8 X8
+	LDA.b #$7F8100>>16                          ; $C04A43 A8 X8
+	STA.w DMA[$00].SourceBank                   ; $C04A45 A8 X8
+	LDA.b #$81                                  ; $C04A48 A8 X8
+	STA.w DMA[$00].Parameters                   ; $C04A4A A8 X8
+	REP.b #$20                                  ; $C04A4D A8 X8
+	LDA.w #$7F8100                              ; $C04A4F A16 X8
+	STA.w DMA[$00].SourceLo                     ; $C04A52 A16 X8
+	LDA.w #$2000                                ; $C04A55 A16 X8
+	STA.w DMA[$00].SizeLo                       ; $C04A58 A16 X8
+	LDA.w #$5000                                ; $C04A5B A16 X8
+	STA.w !REGISTER_VRAMAddressLo               ; $C04A5E A16 X8
+	SEP.b #$20                                  ; $C04A61 A16 X8
+	LDA.w !REGISTER_ReadFromVRAMPortHi          ; $C04A63 A8 X8
+	LDA.b #$01                                  ; $C04A66 A8 X8
+	STA.w !REGISTER_DMAEnable                   ; $C04A68 A8 X8
+	RTS                                         ; $C04A6B A8 X8
+

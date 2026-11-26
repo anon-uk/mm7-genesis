@@ -1,0 +1,2 @@
+1872 ported routines, 354 stubs
+ROM: 3976590 bytes

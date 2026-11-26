@@ -1,0 +1,61 @@
+[
+ {
+  "unit": 226,
+  "labels": [
+   "CODE_C11597",
+   "CODE_C115B3",
+   "CODE_C115B7",
+   "CODE_C115BF",
+   "CODE_C115D0",
+   "CODE_C115D2",
+   "CODE_C11602",
+   "CODE_C1162A",
+   "CODE_C1162D",
+   "CODE_C11666",
+   "CODE_C1167B",
+   "CODE_C11689",
+   "CODE_C1168C",
+   "CODE_C11695",
+   "CODE_C116AF",
+   "CODE_C116B8",
+   "CODE_C116BD",
+   "CODE_C116C8",
+   "CODE_C116D7",
+   "CODE_C116E9",
+   "CODE_C116EC",
+   "CODE_C116F6",
+   "CODE_C1170D",
+   "CODE_C11710",
+   "CODE_C11724",
+   "CODE_C1172F",
+   "CODE_C1173E",
+   "CODE_C11750",
+   "CODE_C11764",
+   "CODE_C11768",
+   "CODE_C11769",
+   "CODE_C11773",
+   "CODE_C1178A",
+   "CODE_C126F4",
+   "CODE_C12707",
+   "CODE_C1272E",
+   "CODE_C12739",
+   "CODE_C1273D"
+  ],
+  "instructions": 261,
+  "covered_instructions": 212
+ },
+ {
+  "unit": 227,
+  "labels": [
+   "CODE_C1273F",
+   "CODE_C12741",
+   "CODE_C12768",
+   "CODE_C12773",
+   "CODE_C12777",
+   "CODE_C12779",
+   "CODE_C132EC"
+  ],
+  "instructions": 34,
+  "covered_instructions": 14
+ }
+]

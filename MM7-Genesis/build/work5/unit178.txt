@@ -1,0 +1,307 @@
+CODE_C207F7:
+	LDX.b $34                                   ; $C207F7 A8 X8 DB=80 D=19C0
+	LDA.w DATA_80A76C,x                         ; $C207F9 A8 X8
+	JSL.l CODE_C03C3C                           ; $C207FC A8 X8
+	BIT.b $14                                   ; $C20800 A8 X8
+	LDX.b $34                                   ; $C20802 A8 X8
+	LDA.w DATA_80A76F,x                         ; $C20804 A8 X8
+	BVC.b CODE_C2080C                           ; $C20807 A8 X8
+	LDA.w DATA_80A772,x                         ; $C20809 A8 X8
+CODE_C2080C:
+	ASL                                         ; $C2080C A8 X8 DB=80 D=19C0
+	ASL                                         ; $C2080D A8 X8
+	STA.w $0004                                 ; $C2080E A8 X8
+	TXA                                         ; $C20811 A8 X8
+	ASL                                         ; $C20812 A8 X8
+	TAX                                         ; $C20813 A8 X8
+	REP.b #$20                                  ; $C20814 A8 X8
+	LDA.w DATA_80A7C1,x                         ; $C20816 A16 X8
+	STA.w $0000                                 ; $C20819 A16 X8
+	LDA.w DATA_80A7B5,x                         ; $C2081C A16 X8
+	BVC.b CODE_C20824                           ; $C2081F A16 X8
+	LDA.w DATA_80A7BB,x                         ; $C20821 A16 X8
+CODE_C20824:
+	STA.w $0002                                 ; $C20824 A16 X8 DB=80 D=19C0
+	SEP.b #$20                                  ; $C20827 A16 X8
+	JSL.l CODE_C108C5                           ; $C20829 A8 X8
+	BNE.b CODE_C208AC                           ; $C2082D A8 X16
+	LDA.b #$01                                  ; $C2082F A8 X16
+	STA.w $0000,x                               ; $C20831 A8 X16
+	LDA.b #$02                                  ; $C20834 A8 X16
+	STA.w $000A,x                               ; $C20836 A8 X16
+	LDA.b #$02                                  ; $C20839 A8 X16
+	STA.w $000B,x                               ; $C2083B A8 X16
+	LDA.b $14                                   ; $C2083E A8 X16
+	STA.w $0014,x                               ; $C20840 A8 X16
+	LDA.w $0004                                 ; $C20843 A8 X16
+	STA.w $0033,x                               ; $C20846 A8 X16
+	REP.b #$21                                  ; $C20849 A8 X16
+	LDA.b $05                                   ; $C2084B A16 X16
+	ADC.w $0002                                 ; $C2084D A16 X16
+	STA.w $0005,x                               ; $C20850 A16 X16
+	CLC                                         ; $C20853 A16 X16
+	LDA.b $08                                   ; $C20854 A16 X16
+	ADC.w $0000                                 ; $C20856 A16 X16
+	STA.w $0008,x                               ; $C20859 A16 X16
+	SEP.b #$30                                  ; $C2085C A16 X16
+	LDA.b #$28                                  ; $C2085E A8 X8
+	JSL.l CODE_C031DA                           ; $C20860 A8 X8
+	LDA.b $34                                   ; $C20864 A8 X8
+	ASL                                         ; $C20866 A8 X8
+	TAX                                         ; $C20867 A8 X8
+	BIT.b $14                                   ; $C20868 A8 X8
+	REP.b #$20                                  ; $C2086A A8 X8
+	LDA.w DATA_80A7D3,x                         ; $C2086C A16 X8
+	STA.w $0000                                 ; $C2086F A16 X8
+	LDA.w DATA_80A7C7,x                         ; $C20872 A16 X8
+	BVC.b CODE_C2087A                           ; $C20875 A16 X8
+	LDA.w DATA_80A7CD,x                         ; $C20877 A16 X8
+CODE_C2087A:
+	STA.w $0002                                 ; $C2087A A16 X8 DB=80 D=19C0
+	SEP.b #$20                                  ; $C2087D A16 X8
+	JSL.l CODE_C1083B                           ; $C2087F A8 X8
+	BNE.b CODE_C208AC                           ; $C20883 A8 X16
+	LDA.b #$01                                  ; $C20885 A8 X16
+	STA.w $0000,x                               ; $C20887 A8 X16
+	LDA.b #$03                                  ; $C2088A A8 X16
+	STA.w $000A,x                               ; $C2088C A8 X16
+	LDA.b #$02                                  ; $C2088F A8 X16
+	STA.w $000B,x                               ; $C20891 A8 X16
+	LDA.b $14                                   ; $C20894 A8 X16
+	STA.w $0014,x                               ; $C20896 A8 X16
+	REP.b #$21                                  ; $C20899 A8 X16
+	LDA.b $05                                   ; $C2089B A16 X16
+	ADC.w $0002                                 ; $C2089D A16 X16
+	STA.w $0005,x                               ; $C208A0 A16 X16
+	CLC                                         ; $C208A3 A16 X16
+	LDA.b $08                                   ; $C208A4 A16 X16
+	ADC.w $0000                                 ; $C208A6 A16 X16
+	STA.w $0008,x                               ; $C208A9 A16 X16
+CODE_C208AC:
+	SEP.b #$30                                  ; $C208AC A16 X16 DB=80 D=19C0
+	LDA.b #$06                                  ; $C208AE A8 X8
+	STA.b $03                                   ; $C208B0 A8 X8
+	LDA.b #$10                                  ; $C208B2 A8 X8
+	STA.b $32                                   ; $C208B4 A8 X8
+	RTS                                         ; $C208B6 A8 X8
+
+CODE_C208B7:
+	DEC.b $32                                   ; $C208B7 A8 X8 DB=80 D=19C0
+	BNE.b CODE_C208F5                           ; $C208B9 A8 X8
+	LDA.b #$0C                                  ; $C208BB A8 X8
+	JSL.l CODE_C03C3C                           ; $C208BD A8 X8
+	LDA.b $3B                                   ; $C208C1 A8 X8
+	CMP.b #$02                                  ; $C208C3 A8 X8
+	BEQ.b CODE_C208EB                           ; $C208C5 A8 X8
+	INC.b $3B                                   ; $C208C7 A8 X8
+	REP.b #$20                                  ; $C208C9 A8 X8
+	SEC                                         ; $C208CB A16 X8
+	LDA.b $05                                   ; $C208CC A16 X8
+	SBC.w $0C05                                 ; $C208CE A16 X8
+	BPL.b CODE_C208D7                           ; $C208D1 A16 X8
+	EOR.w #$FFFF                                ; $C208D3 A16 X8
+	INC                                         ; $C208D6 A16 X8
+CODE_C208D7:
+	CMP.w #$0018                                ; $C208D7 A16 X8 DB=80 D=19C0
+	SEP.b #$20                                  ; $C208DA A16 X8
+	BCS.b CODE_C208E8                           ; $C208DC A8 X8
+	STZ.b $3B                                   ; $C208DE not run
+	LDA.b #$60                                  ; $C208E0 not run
+	STA.b $33                                   ; $C208E2 not run
+	LDA.b #$04                                  ; $C208E4 not run
+	STA.b $02                                   ; $C208E6 not run
+CODE_C208E8:
+	STZ.b $03                                   ; $C208E8 A8 X8 DB=80 D=19C0
+	RTS                                         ; $C208EA A8 X8
+
+CODE_C208EB:
+	STZ.b $3B                                   ; $C208EB not run
+	LDA.b #$60                                  ; $C208ED not run
+	STA.b $33                                   ; $C208EF not run
+	STZ.b $02                                   ; $C208F1 not run
+	STZ.b $03                                   ; $C208F3 not run
+CODE_C208F5:
+	RTS                                         ; $C208F5 A8 X8 DB=80 D=19C0
+
+CODE_C208F6:
+	LDX.b $03                                   ; $C208F6 A8 X8 DB=80 D=19C0
+	JMP.w (DATA_C208FB,x)                       ; $C208F8 A8 X8
+
+CODE_C20905:
+	LDA.b $38                                   ; $C20905 A8 X8 DB=80 D=19C0
+	BEQ.b CODE_C2090C                           ; $C20907 A8 X8
+	STZ.b $02                                   ; $C20909 not run
+	RTS                                         ; $C2090B not run
+
+CODE_C2090C:
+	LDA.b #$02                                  ; $C2090C A8 X8 DB=80 D=19C0
+	STA.b $03                                   ; $C2090E A8 X8
+	LDA.b #$04                                  ; $C20910 A8 X8
+	JSL.l CODE_C03C3C                           ; $C20912 A8 X8
+	LDA.b #$18                                  ; $C20916 A8 X8
+	STA.b $32                                   ; $C20918 A8 X8
+CODE_C2091A:
+	DEC.b $32                                   ; $C2091A A8 X8 DB=80 D=19C0
+	BNE.b CODE_C2095A                           ; $C2091C A8 X8
+	LDA.b #$04                                  ; $C2091E A8 X8
+	STA.b $03                                   ; $C20920 A8 X8
+	JSL.l CODE_C108C5                           ; $C20922 A8 X8
+	BNE.b CODE_C20954                           ; $C20926 A8 X16
+	LDA.b #$01                                  ; $C20928 A8 X16
+	STA.w $0000,x                               ; $C2092A A8 X16
+	LDA.b #$02                                  ; $C2092D A8 X16
+	STA.w $000A,x                               ; $C2092F A8 X16
+	STZ.w $000B,x                               ; $C20932 A8 X16
+	LDA.b $14                                   ; $C20935 A8 X16
+	STA.w $0014,x                               ; $C20937 A8 X16
+	BIT.b $14                                   ; $C2093A A8 X16
+	REP.b #$21                                  ; $C2093C A8 X16
+	LDA.w #$000A                                ; $C2093E A16 X16
+	BVC.b CODE_C20946                           ; $C20941 A16 X16
+	LDA.w #$FFF6                                ; $C20943 not run
+CODE_C20946:
+	ADC.b $05                                   ; $C20946 A16 X16 DB=80 D=19C0
+	STA.w $0005,x                               ; $C20948 A16 X16
+	CLC                                         ; $C2094B A16 X16
+	LDA.b $08                                   ; $C2094C A16 X16
+	ADC.w #$0012                                ; $C2094E A16 X16
+	STA.w $0008,x                               ; $C20951 A16 X16
+CODE_C20954:
+	SEP.b #$30                                  ; $C20954 A16 X16 DB=80 D=19C0
+	LDA.b #$08                                  ; $C20956 A8 X8
+	STA.b $32                                   ; $C20958 A8 X8
+CODE_C2095A:
+	RTS                                         ; $C2095A A8 X8 DB=80 D=19C0
+
+CODE_C2095B:
+	DEC.b $32                                   ; $C2095B A8 X8 DB=80 D=19C0
+	BNE.b CODE_C2099D                           ; $C2095D A8 X8
+	LDA.b #$06                                  ; $C2095F A8 X8
+	STA.b $03                                   ; $C20961 A8 X8
+	JSL.l CODE_C108C5                           ; $C20963 A8 X8
+	BNE.b CODE_C20997                           ; $C20967 A8 X16
+	LDA.b #$01                                  ; $C20969 A8 X16
+	STA.w $0000,x                               ; $C2096B A8 X16
+	LDA.b #$02                                  ; $C2096E A8 X16
+	STA.w $000A,x                               ; $C20970 A8 X16
+	LDA.b #$80                                  ; $C20973 A8 X16
+	STA.w $000B,x                               ; $C20975 A8 X16
+	LDA.b $14                                   ; $C20978 A8 X16
+	STA.w $0014,x                               ; $C2097A A8 X16
+	BIT.b $14                                   ; $C2097D A8 X16
+	REP.b #$21                                  ; $C2097F A8 X16
+	LDA.w #$000C                                ; $C20981 A16 X16
+	BVS.b CODE_C20989                           ; $C20984 A16 X16
+	LDA.w #$FFF4                                ; $C20986 A16 X16
+CODE_C20989:
+	ADC.b $05                                   ; $C20989 A16 X16 DB=80 D=19C0
+	STA.w $0005,x                               ; $C2098B A16 X16
+	CLC                                         ; $C2098E A16 X16
+	LDA.b $08                                   ; $C2098F A16 X16
+	ADC.w #$000A                                ; $C20991 A16 X16
+	STA.w $0008,x                               ; $C20994 A16 X16
+CODE_C20997:
+	SEP.b #$30                                  ; $C20997 A16 X16 DB=80 D=19C0
+	LDA.b #$14                                  ; $C20999 A8 X8
+	STA.b $32                                   ; $C2099B A8 X8
+CODE_C2099D:
+	RTS                                         ; $C2099D A8 X8 DB=80 D=19C0
+
+CODE_C2099E:
+	DEC.b $32                                   ; $C2099E A8 X8 DB=80 D=19C0
+	BNE.b CODE_C209B0                           ; $C209A0 A8 X8
+	LDA.b #$08                                  ; $C209A2 A8 X8
+	STA.b $03                                   ; $C209A4 A8 X8
+	LDA.b #$0D                                  ; $C209A6 A8 X8
+	JSL.l CODE_C03C3C                           ; $C209A8 A8 X8
+	LDA.b #$14                                  ; $C209AC A8 X8
+	STA.b $32                                   ; $C209AE A8 X8
+CODE_C209B0:
+	RTS                                         ; $C209B0 A8 X8 DB=80 D=19C0
+
+CODE_C209B1:
+	DEC.b $32                                   ; $C209B1 A8 X8 DB=80 D=19C0
+	BNE.b CODE_C209C3                           ; $C209B3 A8 X8
+	STZ.b $02                                   ; $C209B5 A8 X8
+	STZ.b $03                                   ; $C209B7 A8 X8
+	LDA.b #$20                                  ; $C209B9 A8 X8
+	STA.b $38                                   ; $C209BB A8 X8
+	LDA.b #$0C                                  ; $C209BD A8 X8
+	JSL.l CODE_C03C3C                           ; $C209BF A8 X8
+CODE_C209C3:
+	RTS                                         ; $C209C3 A8 X8 DB=80 D=19C0
+
+CODE_C209C4:
+	LDX.b $01                                   ; $C209C4 A8 X8 DB=80 D=19C0
+	JMP.w (DATA_C209C9,x)                       ; $C209C6 A8 X8
+
+CODE_C209D1:
+	LDX.b $02                                   ; $C209D1 A8 X8 DB=80 D=19C0
+	JMP.w (DATA_C209D6,x)                       ; $C209D3 A8 X8
+
+CODE_C209DC:
+	LDA.b #$F6                                  ; $C209DC A8 X8 DB=80 D=19C0
+	LDY.b #$03                                  ; $C209DE A8 X8
+	JSL.l CODE_C031B7                           ; $C209E0 A8 X8
+	LDA.b #$02                                  ; $C209E4 A8 X8
+	STA.b $02                                   ; $C209E6 A8 X8
+	LDA.b #$40                                  ; $C209E8 A8 X8
+	STA.b $34                                   ; $C209EA A8 X8
+	JSL.l CODE_C30353                           ; $C209EC A8 X8
+	BCS.b CODE_C209F8                           ; $C209F0 A8 X8
+	LDA.b #$F0                                  ; $C209F2 A8 X8
+	JSL.l CODE_C30EB0                           ; $C209F4 A8 X8
+CODE_C209F8:
+	RTS                                         ; $C209F8 A8 X8 DB=80 D=19C0
+
+CODE_C209F9:
+	DEC.b $34                                   ; $C209F9 A8 X8 DB=80 D=19C0
+	BNE.b CODE_C20A01                           ; $C209FB A8 X8
+	LDA.b #$04                                  ; $C209FD A8 X8
+	STA.b $02                                   ; $C209FF A8 X8
+CODE_C20A01:
+	RTS                                         ; $C20A01 A8 X8 DB=80 D=19C0
+
+CODE_C20A02:
+	JSL.l CODE_C302EB                           ; $C20A02 A8 X8 DB=80 D=19C0
+	BCS.b CODE_C20A58                           ; $C20A06 A8 X8
+	STZ.b $02                                   ; $C20A08 A8 X8
+	LDA.b #$40                                  ; $C20A0A A8 X8
+	STA.b $15                                   ; $C20A0C A8 X8
+	LDA.b #$0A                                  ; $C20A0E A8 X8
+	STA.b $38                                   ; $C20A10 A8 X8
+	ORA.b #$20                                  ; $C20A12 A8 X8
+	STA.b $14                                   ; $C20A14 A8 X8
+	LDA.b #$08                                  ; $C20A16 A8 X8
+	STA.b $0F                                   ; $C20A18 A8 X8
+	LDA.b #$0C                                  ; $C20A1A A8 X8
+	STA.b $12                                   ; $C20A1C A8 X8
+	LDA.b #$1C                                  ; $C20A1E A8 X8
+	STA.b $2E                                   ; $C20A20 A8 X8
+	LDA.b #$04                                  ; $C20A22 A8 X8
+	STA.b $31                                   ; $C20A24 A8 X8
+	LDA.b #$0A                                  ; $C20A26 A8 X8
+	STA.b $30                                   ; $C20A28 A8 X8
+	STZ.b $32                                   ; $C20A2A A8 X8
+	STZ.b $35                                   ; $C20A2C A8 X8
+	STZ.b $36                                   ; $C20A2E A8 X8
+	STZ.b $2F                                   ; $C20A30 A8 X8
+	STZ.b $37                                   ; $C20A32 A8 X8
+	STZ.b $29                                   ; $C20A34 A8 X8
+	STZ.b $3C                                   ; $C20A36 A8 X8
+	STZ.b $3D                                   ; $C20A38 A8 X8
+	LDA.b #DATA_81C318                          ; $C20A3A A8 X8
+	STA.b $2C                                   ; $C20A3C A8 X8
+	LDA.b #DATA_81C318>>8                       ; $C20A3E A8 X8
+	STA.b $2D                                   ; $C20A40 A8 X8
+	LDA.b #$14                                  ; $C20A42 A8 X8
+	LDX.b #$50                                  ; $C20A44 A8 X8
+	JSL.l CODE_C008F4                           ; $C20A46 A8 X8
+	LDA.b #$0B                                  ; $C20A4A A8 X8
+	JSL.l CODE_C03C3C                           ; $C20A4C A8 X8
+	JSL.l CODE_C03A99                           ; $C20A50 A8 X8
+	LDA.b #$02                                  ; $C20A54 A8 X8
+	STA.b $01                                   ; $C20A56 A8 X8
+CODE_C20A58:
+	RTS                                         ; $C20A58 A8 X8 DB=80 D=19C0
+

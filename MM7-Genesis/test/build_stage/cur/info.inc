@@ -1,0 +1,5 @@
+BG1H	equ	256
+BG1V	equ	1024
+BG2H	equ	256
+BG2V	equ	1024
+BG_TILES	equ	125

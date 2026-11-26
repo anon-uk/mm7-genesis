@@ -1,0 +1,45 @@
+CODE_C1273F:
+	CLC                                         ; $C1273F A8 X8 DB=80 D=0C00
+	RTS                                         ; $C12740 A8 X8
+
+CODE_C12741:
+	LDA.b $74                                   ; $C12741 A8 X8 DB=80 D=0C00
+	BNE.b CODE_C12779                           ; $C12743 A8 X8
+	LDA.w $0BC7                                 ; $C12745 A8 X8
+	CMP.b #$05                                  ; $C12748 A8 X8
+	BNE.b CODE_C12779                           ; $C1274A A8 X8
+	LDA.b $75                                   ; $C1274C not run
+	BNE.b CODE_C12768                           ; $C1274E not run
+	LDA.b $45                                   ; $C12750 not run
+	BIT.b #$40                                  ; $C12752 not run
+	BEQ.b CODE_C12777                           ; $C12754 not run
+	JSR.w CODE_C13063                           ; $C12756 not run
+	JSR.w CODE_C12EF7                           ; $C12759 not run
+	BMI.b CODE_C12777                           ; $C1275C not run
+	LDA.b #$12                                  ; $C1275E not run
+	STA.b $75                                   ; $C12760 not run
+	LDA.b #$2C                                  ; $C12762 not run
+	JSL.l CODE_C03C3C                           ; $C12764 not run
+CODE_C12768:
+	LDA.b $17                                   ; $C12768 not run
+	AND.b #$70                                  ; $C1276A not run
+	CMP.b #$10                                  ; $C1276C not run
+	BNE.b CODE_C12773                           ; $C1276E not run
+	JSR.w CODE_C12F41                           ; $C12770 not run
+CODE_C12773:
+	JSL.l CODE_C03C17                           ; $C12773 not run
+CODE_C12777:
+	SEC                                         ; $C12777 not run
+	RTS                                         ; $C12778 not run
+
+CODE_C12779:
+	CLC                                         ; $C12779 A8 X8 DB=80 D=0C00
+	RTS                                         ; $C1277A A8 X8
+
+CODE_C132EC:
+	LDA.b #$12                                  ; $C132EC A8 X8 DB=80 D=0C00
+	STA.b $02                                   ; $C132EE A8 X8
+	STZ.b $03                                   ; $C132F0 A8 X8
+	STZ.b $29                                   ; $C132F2 A8 X8
+	RTS                                         ; $C132F4 A8 X8
+
