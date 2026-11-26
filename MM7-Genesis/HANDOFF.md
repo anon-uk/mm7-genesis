@@ -8,6 +8,7 @@ The project: a hand port of Mega Man 7 (SNES, from Yoshifanatic1's disassembly i
 frame-exact with the SNES original and checked against Snes9x.
 
 Deeper references:
+- [Project map and subsystem guides](docs/project/README.md)
 - [Review quick reference](docs/REVIEW_QUICK_REFERENCE.md) and [stub review packet](docs/STUB_REVIEW.md)
 - `PORTING.md`: conventions (memory map, registers, scheduler, video, controls, stubs, sound)
 - `docs/TRANSLATION_GUIDE.md`: 65816 → 68000 rules (flags, carry, widths, pitfalls)
@@ -429,6 +430,9 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   priority-based SFX voice-stealing and seamless music channel restore.
 
 ## 7. Change log
+- 2026-11-26: Added the project map and short guides to the build, runtime,
+  graphics, audio, SNES reference, and verification workflows. Linked them
+  from the repository entry points.
 - 2026-11-26: Added a review quick reference and indexed all 420 active stubs by
   shard. Checked the existing D8 candidate in isolation and recorded its
   pending integration and runtime checks in the stub review packet.
