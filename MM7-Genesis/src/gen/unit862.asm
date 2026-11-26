@@ -358,7 +358,7 @@ CODE_D8C2BA:
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
 	move	d7, ccr
-	bcc.s	CODE_D8C338
+	bcc.w	CODE_D8C338
 	move.b	#$08, d0
 	move.b	d0, $03(a5)
 	move.b	#$04, d0

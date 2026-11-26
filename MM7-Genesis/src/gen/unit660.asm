@@ -133,7 +133,7 @@ CODE_C30156:
 	clr.b	$19(a5)
 CODE_C3015E:
 	btst	#1, d0				; BIT #$02
-	beq.s	CODE_C30162
+	beq.w	CODE_C30162
 CODE_C30162:
 	rts
 

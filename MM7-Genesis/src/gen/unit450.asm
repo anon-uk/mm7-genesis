@@ -139,7 +139,7 @@ CODE_C101F3:
 	move.b	d0, (W+$0006).w			; STA $0006
 	andi.w	#$00FF, d1			; SEP #$10
 	andi.w	#$00FF, d2
-	bra.s	CODE_C101CE
+	bra.w	CODE_C101CE
 
 ; -- CODE_C108FC: Clear enemy object pool $19C0..$1D80 (step $40) ------------
 CODE_C108FC:

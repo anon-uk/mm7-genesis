@@ -266,7 +266,8 @@ CODE_C2213B:
 	move.b	d0, $1D(a5)
 	jsr	CODE_C30163
 	move.b	$1D(a5), d0
-	eor.b	$14(a5), d0
+	move.b	$14(a5), d3
+	eor.b	d3, d0
 	bne	CODE_C22152
 	move.b	$1D(a5), d0
 	move.b	d0, $14(a5)

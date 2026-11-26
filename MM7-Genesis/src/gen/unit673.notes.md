@@ -1,0 +1,12 @@
+# unit673 notes (c3a)
+- CODE_C36AE6: BIT $14 followed by REP/LDA/BVC: V = bit 6 of $14, translated as btst + branch before loads.
+- CODE_C36BC9: XBA kept as ror.w #8,d0; `LDX.b $0B` in X16 is a 16-bit read ($0B,$0C); PHY/PLY as word push/pop; returns A16 X16.
+- CODE_C36FA0: `PLA ; PLA` in A8 drops the 2-byte JSR return address -> addq.l #4,sp before rts. X16 on this exit.
+- CODE_C36D53: `LDX.b $32,y` word at $32+y (even), loop ends when y < 0.
+- CODE_C36F45 / C36F90: INC.b $02 in A16 = 16-bit increment of $02/$03. Returns A16 X16.
+- CODE_C37077: `REP #$21` clears carry (no ADC used).
+- CODE_C376D2: SEP #$21 sets carry, never used afterwards.
+- Odd-offset ROM tables DATA_80E893/E913 read byte-wise.
+- Tables: DATA_C36C96, C370C8, C37154, C37760, C37807 (_68k).
+- CODE_C37B86/C37BCA/C37BB8 etc. are jsr to unported code (stubs).
+- No ADC/SBC without CLC/SEC.

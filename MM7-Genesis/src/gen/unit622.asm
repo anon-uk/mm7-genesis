@@ -357,7 +357,7 @@ CODE_C2D371:
 	move.b	$39(a5), d0
 	beq.s	CODE_C2D3A5
 	move.b	$1B(a5), d0
-	bpl.s	CODE_C2D3A5
+	bpl.w	CODE_C2D3A5
 CODE_C2D3A5:
 	jsr	CODE_C10301
 	move.b	$25(a5), d0

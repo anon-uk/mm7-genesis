@@ -101,7 +101,7 @@ CODE_C2A0FD:
 	STW	d3, $34(a5)
 	jsr	CODE_C10270
 	LDW	$0E(a5), d0			; LDA $0E (16-bit)
-	beq.s	CODE_C2A14F
+	beq.w	CODE_C2A14F
 	jsr	CODE_C10A4A
 	bcs.s	CODE_C2A132
 	LDW	$32(a5), d1			; LDX $32
@@ -343,7 +343,7 @@ CODE_C2A2AE:
 	addi.w	#$0050, d0
 	LDWB	$05(a5), $06(a5), d3
 	cmp.w	d3, d0				; CMP $05 : BCS
-	bhs.s	CODE_C2A315
+	bhs.w	CODE_C2A315
 	STWB	d0, $05(a5), $06(a5)
 	LDW	$18(a5), d0
 	neg.w	d0
@@ -404,7 +404,7 @@ CODE_C2A317:
 	moveq	#0, d0
 	move.b	$0B(a5), d0
 	andi.w	#$007F, d0
-	bne.s	CODE_C2A2E6
+	bne.w	CODE_C2A2E6
 CODE_C2A34B:
 	andi.w	#$00FF, d1			; SEP #$30
 	andi.w	#$00FF, d2

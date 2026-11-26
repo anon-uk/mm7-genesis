@@ -161,11 +161,11 @@ CODE_C13B1C:
 CODE_C13B25:
 	move.b	(W+$0BC9).w, d0
 	or.b	$75(a5), d0
-	bne.s	CODE_C13B82
+	bne.w	CODE_C13B82
 	move.b	$41(a5), d0
 	move.b	d0, d3
 	andi.b	#$0C, d3			; BIT #$0C : BEQ
-	beq.s	CODE_C13B82
+	beq.w	CODE_C13B82
 	clr.b	$27(a5)
 	btst	#3, d0				; BIT #$08 : BEQ
 	beq.s	CODE_C13B53

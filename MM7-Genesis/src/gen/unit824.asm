@@ -130,11 +130,11 @@ CODE_D89B8C:
 	STWB	d0, $23(a5), $24(a5)
 	move.w	#$0500, d0			; LDA #$0500 : JSL CODE_C15046
 	jsr	CODE_C15046
-	bsr.s	CODE_D89B37
+	bsr.w	CODE_D89B37
 	move.b	#$01, d0			; SEP #$20 : LDA #$01
 	jsr	CODE_C03C3C
 	move.b	#$3C, d0
-	bra.s	CODE_D89C34
+	bra.w	CODE_D89C34
 
 CODE_D89BC2:
 	move.b	$36(a5), d0

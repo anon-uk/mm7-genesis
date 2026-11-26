@@ -305,7 +305,7 @@ DATA_C3CDEB_68k:
 	dc.l	CODE_C3CDF2
 
 CODE_C3CDEF:
-	bsr.s	CODE_C3CD8D
+	bsr.w	CODE_C3CD8D
 CODE_C3CDF2:
 	andi.b	#$BF, $14(a5)			; LDA #$40 : TRB $14
 	LDWB	$1D(a5), $1E(a5), d1		; REP #$30 : LDX $1D (odd)

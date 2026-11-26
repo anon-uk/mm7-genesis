@@ -409,9 +409,9 @@ CODE_D8989E:
 CODE_D898A9:
 	move.b	$40(a5), d0
 	andi.b	#$01, d0
-	bne.s	CODE_D89908
+	bne.w	CODE_D89908
 	jsr	CODE_C1083B			; returns d1.w = 16-bit slot, Z=1 if found
-	bne.s	CODE_D89906
+	bne.w	CODE_D89906
 	lea	(W).w, a0
 	addq.b	#1, (a0,d1.w)			; INC $0000,x
 	move.b	#$31, d0
@@ -525,7 +525,7 @@ CODE_D89973:
 	move.b	#$1B, d0
 	move.b	d0, $0A(a0,d1.w)
 CODE_D89983:
-	bra.s	CODE_D89943
+	bra.w	CODE_D89943
 
 CODE_D89986:
 	andi.w	#$00FF, d1			; SEP #$30
@@ -583,7 +583,7 @@ CODE_D899CA:
 	bne.s	CODE_D899D7
 	clr.b	$1A(a5)
 	clr.b	$1B(a5)
-	bra.s	CODE_D89A8F
+	bra.w	CODE_D89A8F
 
 CODE_D899D7:
 	rts
@@ -596,7 +596,7 @@ CODE_D899D8:
 	move.b	#$10, d0
 	move.b	d0, $35(a5)
 	move.b	d1, d0				; TXA
-	bsr.s	CODE_D89A5C
+	bsr.w	CODE_D89A5C
 	bra	CODE_D89969
 
 CODE_D899EB:
@@ -611,7 +611,7 @@ CODE_D899EC:
 	move.b	#$10, d0
 	move.b	d0, $35(a5)
 	move.b	d1, d0				; TXA
-	bsr.s	CODE_D89A5C
+	bsr.w	CODE_D89A5C
 	bra	CODE_D89929
 
 CODE_D89A01:
@@ -623,7 +623,7 @@ CODE_D89A02:
 	subq.b	#1, $35(a5)
 	bne.s	CODE_D89A0E
 	move.b	d1, d0				; TXA
-	bra.s	CODE_D89A5C
+	bra.w	CODE_D89A5C
 
 CODE_D89A0E:
 	jsr	CODE_C03C17

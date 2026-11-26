@@ -1,0 +1,11 @@
+# unit670 notes (c3a)
+- Assumed entry A8 X8, D = object. CODE_C3331B entered A16 X16 (REP #$30 at start).
+- INC/DEC on memory in A16 (CODE_C3331B: INC.b $02 x2, INC.w $00F2; CODE_C32EEB: INC.w $00F2) are 16-bit LE increments done via LDW/addq/STW.
+- CODE_C32159: `REP #$21` clears carry, so ADC.w $0C08 is add.w with C=0. LDX.b $0C stays X8.
+- CODE_C321FB: `LDX.w $0BDF` (X16, odd address) via byte loads; `BIT.w $0014,x` + BVS translated as btst #6 + two-path load (flag-safe).
+- CODE_C322D5 path via C30371 jsr leaves X16 value in d1 (X16 exit on that path), as original.
+- CODE_C32EF9/EFD jump to CODE_C32F21, CODE_C33316/C33331/C33338/C33342 jump to CODE_C33347, CODE_C33338 -> CODE_C3312D: not ported, jmp (stubs).
+- CODE_C32F0C: x returned by CODE_C1083B used as d1.w (X width unknown at that call).
+- CODE_C332F0: BIT $17 : BPL / BVC split into tst.b / btst #6 (V = bit 6).
+- Dispatch tables (DATA_xxxx_68k) generated for C31E10, C32088, C322DE, C32913, C33357 (named DATA_C33357_c3a_68k, unit666 also defines DATA_C33357_68k), C33398, C33469, C335BC, C33E22, C34375.
+- No ADC/SBC without CLC/SEC.

@@ -47,7 +47,7 @@ CODE_C27891:
 	andi.w	#$00FF, d1			; SEP #$30
 	andi.w	#$00FF, d2
 	subq.b	#1, $32(a5)
-	bne.s	CODE_C27836
+	bne.w	CODE_C27836
 	jsr	CODE_C108EF
 	rts
 

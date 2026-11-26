@@ -202,7 +202,7 @@ CODE_C37A37:
 	jsr	CODE_C37B86
 	jsr	CODE_C03C17
 	btst	#7, $17(a5)
-	beq.s	CODE_C37A9F
+	beq.w	CODE_C37A9F
 	; REP #$30
 	move.b	#$80, $18(a5)
 	clr.b	$19(a5)

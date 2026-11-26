@@ -56,7 +56,7 @@ CODE_C2CE7E:
 
 CODE_C2CE7F:
 	jsr	CODE_C302EB
-	bcs.s	CODE_C2CEDA
+	bcs.w	CODE_C2CEDA
 	clr.b	$02(a5)
 	move.b	#$40, d0
 	move.b	d0, $15(a5)
@@ -151,15 +151,15 @@ CODE_C2CF29:
 	cmpi.b	#$0E, d0
 	beq.s	CODE_C2CF3B
 	cmpi.b	#$06, d0
-	bpl.s	CODE_C2CFA3
+	bpl.w	CODE_C2CFA3
 CODE_C2CF3B:
 	move.b	(W+$0C2E).w, d0
-	beq.s	CODE_C2CFA6
+	beq.w	CODE_C2CFA6
 	jsr	CODE_C30450
-	beq.s	CODE_C2CFA6
+	beq.w	CODE_C2CFA6
 	bpl.s	CODE_C2CF55
 	move.b	$32(a5), d0
-	bne.s	CODE_C2CFA6
+	bne.w	CODE_C2CFA6
 	move.b	#$04, d0
 	move.b	d0, $01(a5)
 	clr.b	$02(a5)
@@ -238,13 +238,13 @@ CODE_C2CFCA:
 	cmpi.b	#$0C, d0
 	beq.s	CODE_C2CFDA
 	cmpi.b	#$08, d0
-	bne.s	CODE_C2D01E
+	bne.w	CODE_C2D01E
 	move.b	$03(a5), d0
 	cmpi.b	#$02, d0
-	bne.s	CODE_C2D022
+	bne.w	CODE_C2D022
 CODE_C2CFDA:
 	move.b	(W+$0C2E).w, d0
-	beq.s	CODE_C2D01E
+	beq.w	CODE_C2D01E
 	move.b	(W+$0C2F).w, d0
 	or.b	(W+$0BCA).w, d0
 	bne.s	CODE_C2D01E

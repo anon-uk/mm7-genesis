@@ -59,7 +59,7 @@ CODE_C2A3DB:
 CODE_C2A3DC:
 	move.b	(W+$1E11).w, d0
 	cmpi.b	#$0A, d0
-	bne.s	CODE_C2A43A
+	bne.w	CODE_C2A43A
 CODE_C2A3E3:
 	jsr	CODE_C10889
 	beq.s	CODE_C2A3EA

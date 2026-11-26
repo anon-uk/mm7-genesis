@@ -29,7 +29,8 @@ if os.environ.get("TICKS"): extra += ["-ticks", os.environ["TICKS"]]   # inputs 
 import re as _re
 gextra = [to_gen(a) if i > 0 and extra[i - 1] in ("-i", "-i2") else a for i, a in enumerate(extra)]
 if os.environ.get("OC"): gextra += ["-opt", f"genesis_plus_gx_overclock={os.environ['OC']}"]   # remove port lag for logic checks
-rg = subprocess.run([os.path.join(T, "bin/mdrun"), os.path.join(T, "bin/genesis_plus_gx_libretro.dylib"),
+BIN = os.path.join(T, "bin-linux" if sys.platform.startswith("linux") else "bin")
+rg = subprocess.run([os.path.join(BIN, "mdrun"), os.path.join(BIN, "genesis_plus_gx_libretro.dylib"),
                 os.path.join(P, "build/mm7.bin"), "-f", frames, "-ramlog", gl] + gextra, capture_output=True, text=True)
 rs = subprocess.run([os.path.join(T, "snes.sh"), "-f", frames, "-ramlog", sl] + extra, capture_output=True, text=True)
 tg = _re.search(r"trigger at frame (\d+)", rg.stderr); ts = _re.search(r"trigger at frame (\d+)", rs.stderr)

@@ -93,11 +93,11 @@ CODE_D88BEC:
 	LDW	(W+$0020).w, d0			; LDA $20 : CMP $24 : BEQ
 	LDW	(W+$0024).w, d3
 	cmp.w	d3, d0
-	beq.s	CODE_D88C99
+	beq.w	CODE_D88C99
 	LDW	(W+$002A).w, d0			; LDA $2A : CMP $2E : BNE
 	LDW	(W+$002E).w, d3
 	cmp.w	d3, d0
-	bne.s	CODE_D88CD1
+	bne.w	CODE_D88CD1
 	LDW	(W+$0028).w, d0			; LDA $28 : SEC : SBC $1DC5 (odd)
 	LDWB	(W+$1DC5).w, (W+$1DC6).w, d3
 	sub.w	d3, d0
@@ -122,7 +122,7 @@ CODE_D88C86:
 	STW	d3, (W+$001C).w
 	tst.w	d3
 	bne.s	CODE_D88C86
-	bra.s	CODE_D88CC3
+	bra.w	CODE_D88CC3
 
 CODE_D88C99:
 	LDW	(W+$0024).w, d0			; LDA $24 : SEC : SBC $1DC5 (odd)

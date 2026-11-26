@@ -63,7 +63,7 @@ CODE_C38A08:
 	bsr.w	CODE_C38B4A
 CODE_C38A65:
 	subq.b	#1, $19(a5)
-	bne.s	CODE_C38ABF
+	bne.w	CODE_C38ABF
 	addq.b	#2, $18(a5)
 CODE_C38A6F:
 	moveq	#0, d1
@@ -149,7 +149,7 @@ CODE_C38ABF:
 	; SEP #$20
 	btst	#7, $1A(a5)
 	beq.s	CODE_C38B10
-	bsr.s	CODE_C38B3C
+	bsr.w	CODE_C38B3C
 	jsr	CODE_C10A4A
 	bcc.s	CODE_C38B10
 	btst	#1, (W+$0C26).w

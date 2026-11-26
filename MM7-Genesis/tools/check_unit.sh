@@ -4,6 +4,7 @@
 # (safe to run in parallel). Prints assembler errors; exit 0 if it assembles.
 set -e
 P="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$P/tools/bin"; [ "$(uname -s)" = Linux ] && BIN="$P/tools/bin-linux"
 T="$(mktemp -d "${TMPDIR:-/tmp}/mm7chk.XXXXXX")"
 mkdir -p "$T/MM7-Genesis/src/gen" "$T/MM7-Genesis/build"
 cp "$P"/src/*.asm "$T/MM7-Genesis/src/"
@@ -22,7 +23,7 @@ for u in "$@"; do
 done
 python3 "$P/tools/gen_stubs.py" "$T/MM7-Genesis/src" "$T/MM7-Genesis/build" >/dev/null
 cd "$T/MM7-Genesis/src"
-if "$P/tools/bin/clownassembler_asm68k" /p main.asm, ../build/mm7.bin > "$T/log.txt" 2>&1; then
+if "$BIN/clownassembler_asm68k" /p main.asm, ../build/mm7.bin > "$T/log.txt" 2>&1; then
   echo "OK: assembles"; rm -rf "$T"; exit 0
 else
   grep -a -A4 '^Error' "$T/log.txt" | head -60; rm -rf "$T"; exit 1

@@ -207,7 +207,7 @@ CODE_C3890E:
 CODE_C38912:
 	move.b	#$02, $01(a5)
 CODE_C38916:
-	bra.s	CODE_C388A6
+	bra.w	CODE_C388A6
 
 CODE_C38919:
 	moveq	#0, d1

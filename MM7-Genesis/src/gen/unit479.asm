@@ -305,7 +305,8 @@ CODE_C16351:
 CODE_C16365_ge:
 	move.b	#$08, d0
 CODE_C16365:
-	eor.b	$02(a5), d0
+	move.b	$02(a5), d3
+	eor.b	d3, d0
 	andi.b	#$7F, d0
 	move.b	d0, $0F(a5)
 	jsr	CODE_C16384

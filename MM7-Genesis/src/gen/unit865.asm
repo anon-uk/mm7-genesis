@@ -226,14 +226,14 @@ CODE_D8C9B7:
 	movea.l	(a0,d3.w), a0
 	jsr	(a0)
 	jsr	CODE_C30450
-	beq.s	CODE_D8CA30
+	beq.w	CODE_D8CA30
 	move.b	(W+$0BDE).w, d0
 	cmpi.b	#$13, d0
 	beq.s	CODE_D8C9F0
 	cmpi.b	#$0F, d0
 	beq.s	CODE_D8C9F0
 	cmpi.b	#$02, d0
-	bne.s	CODE_D8CA30
+	bne.w	CODE_D8CA30
 	LDWB	(W+$0BDF).w, (W+$0BE0).w, d1	; REP #$10 : LDX $0BDF (odd)
 	lea	(W).w, a0
 	move.w	#$0002, d0			; BIT $0014,x : REP #$20 : LDA #$0002 : BVS

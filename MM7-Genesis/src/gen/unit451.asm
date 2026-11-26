@@ -126,7 +126,7 @@ CODE_C10DFC:
 	move.b	d0, $02(a5)
 	clr.b	$03(a5)
 	clr.b	$29(a5)
-	bra.s	CODE_C10D96
+	bra.w	CODE_C10D96
 
 CODE_C10E07:
 	moveq	#0, d1

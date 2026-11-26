@@ -5,7 +5,7 @@
 ; ---------------------------------------------------------------------------
 
 CODE_C11B85:
-	bsr.s	CODE_C11BF6
+	bsr.w	CODE_C11BF6
 	LDW	$1A(a5), d0			; REP #$20 : LDA $1A
 	beq.s	CODE_C11BA3
 	bpl.s	CODE_C11B98

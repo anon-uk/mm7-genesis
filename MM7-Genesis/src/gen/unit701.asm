@@ -49,7 +49,7 @@ CODE_C3465E:
 
 CODE_C34698:
 	move.b	$36(a5), d0
-	bne.s	CODE_C346E5
+	bne.w	CODE_C346E5
 	addq.b	#1, $3D(a5)
 	move.b	#$0E, d0			; LDA #$0E / TRB $14
 	andi.b	#$F1, $14(a5)
@@ -105,7 +105,7 @@ CODE_C346E5:
 	andi.b	#$F1, $14(a5)
 CODE_C346F5:
 	jsr	CODE_C3054F
-	beq.s	CODE_C346FB
+	beq.w	CODE_C346FB
 CODE_C346FB:
 	rts
 
