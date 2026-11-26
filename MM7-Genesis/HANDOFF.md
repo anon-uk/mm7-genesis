@@ -1,0 +1,522 @@
+# MM7 Genesis port — handoff
+
+Read this first. Keep it current: **every change to the port updates this file**
+(status, decisions, todo). Last updated: 2026-11-24 (Stage screen transitions, Freeze Man end-to-end completion, Weapon Get / Password / Title / Cloud Man parallax visuals, 68k speed B1+B2, Wave 2 units `unit227..277` + `unit330..331`).
+
+The project: a hand port of Mega Man 7 (SNES, from Yoshifanatic1's disassembly in
+`../MM7-Disasm`) to the Sega Genesis in 68000 assembly. Core game logic is kept
+frame-exact with the SNES original and checked against Snes9x.
+
+Deeper references:
+- `PORTING.md`: conventions (memory map, registers, scheduler, video, controls, stubs, sound)
+- `docs/TRANSLATION_GUIDE.md`: 65816 → 68000 rules (flags, carry, widths, pitfalls)
+- `src/gen/unitNNN.notes.md`: per-unit caveats from translation
+
+---
+
+## 1. Decisions (do not reopen without asking the owner)
+
+| Topic | Decision |
+|---|---|
+| Method | Hand rewrite in pure 68000 asm (clownassembler, asm68k syntax). No C, no recompiler. |
+| Hardware target | Emulator + 64 KB SRAM cart at `$200000` (stands in for SNES bank `$7F`). Test emulator: Genesis Plus GX. |
+| Video | H40 mode, 256 px playfield centred. **Side margins are plain black for now.** Per-stage animated borders were designed (`tools/make_border.py`, `tools/border_anim.py`, `test/`) and may come back later. |
+| Sprite overflow | **Flicker**: when more than 80 Genesis sprites are needed, the starting OAM entry rotates each frame so dropped sprites change (`GenSprites`, `GEN_FLICK`). |
+| Graphics | Pre-converted at build time (`tools/gfxconv.py`), recompressed in MM7's own LZ format. |
+| Audio | Full Z80-driven YM2612 FM (5 ch) + Ch6 DAC (MM7 BRR-decoded 8-bit PCM drums) + SN76489 PSG (3 tone + 1 noise) driver (`tools/z80drv.py`, `tools/musicconv.py`, `src/sound.asm`, `src/apu.asm`) playing all 37 MM7 songs and 121 SFX converted directly from `MM7.sfc`. |
+| Text | "LICENCED BY NINTENDO" replaced with "ALL RIGHTS RESERVED" (`GenText1E`, `src/c0_misc.asm`). Capcom lines kept. |
+| Work order | Player code first, then SFX (done), then the intro stage. Current focus: **stage visuals**, then speed. |
+| ROM | User-supplied US ROM (headerless, MD5 `301d8c4f1b5de2cd10b68686b17b281a`). Not in this folder; the disassembly build is at `../MM7-Disasm/MM7/AsarScripts/MM7.sfc`. |
+
+## 2. Current status
+
+- Boots through copyright → intro cutscene → title → intro stage → stage select → normal stages.
+  Mega Man runs, jumps, slides, climbs ladders, shoots; stage screen transitions (UP/DOWN/LEFT/RIGHT/Boss doors) work; full FM+PSG+DAC music and stereo SFX play.
+- **Logic parity:** with the emulator overclocked (`OC=400`), intro-stage RAM matches
+  Snes9x exactly (`tools/syncdiff.py`: 2,200f, `0` unmatched SNES frames, "no divergence").
+- **Normal stage end-to-end completion verified (Freeze Man):**
+  - Fixed stage screen transitions by porting `CODE_C3D9A3` (UP/LEFT scroll), `CODE_C3DA84` (DOWN/RIGHT scroll), `CODE_C02918`/`CODE_C0297E` (split-band BG2 streaming), and 6 BG2 scroll handlers (`CODE_C024F8`..`CODE_C027DB`) in `src/gen/unit330.asm`.
+  - Ported Robot Master defeat & stage-clear chain (`CODE_C21090`, `CODE_C30C59`, `CODE_C3B18B..C3B309`, `CODE_C28EE5`, `CODE_C2F6E8..C2F843`, `CODE_C120C5`/`CODE_C120D3` in `unit330.asm`) and the full Weapon Get / Dr. Light's Lab cutscene (`CODE_D8E7B1..CODE_D8EB0D` in `unit331.asm`).
+  - Verified Freeze Man start (`cp0`) → ladder UP/DOWN transitions → Shirokumachine GTV (`unit262` + `CODE_C26283`) → `cp1` → `cp2` → Boss Shutter Door → Freeze Man fight & defeat → Weapon Get (`Freeze Cracker`, `wpn=$80`) → Post-Stage-Clear Password → Stage Select with `TRAP_ADDR = $000000`.
+- **Visuals (verified vs live Snes9x):**
+  - Dedicated palette plans: `PLAN_TITLE` (11, diff 7.3 vs SNES), `PLAN_PASSWORD` (10, shared in `CODE_C06782` for both Title→Password and Post-Stage-Clear Password with warm `OBJ3` character portraits), `PLAN_STAGESEL` (9, 97.0% exact Wave 1 px), `PLAN_LAB` (12, Dr. Light's Lab / Weapon Get with weapon-colored giant portrait, grey lab walls, and crisp black-on-white bottom dialogue box).
+  - Cloud Man 6-band per-8px-cell BG2 H-scroll parallax (`$8B02` in `GenScroll`), zero-conflict VRAM layout (`MARGIN_TILE` at `$DE00`, `GenWindowMargin` capped to 28 visible rows).
+  - Crisp rounded dialogue text box border (`src/textbox.asm`) and SNES fixed-color colour-math (`$BD..$C0` in `GenPaletteSlots`).
+- **Speed (owner's target: SNES frame rate, 300 ticks per 300 frames, no flicker):**
+  147 ticks per 300 video frames at stock clock (batches B1+B2: fused `GenSprChooseH` histogram, 128-word `GEN_OBJATTR`, `GEN_CRAMSRC` dirty cache, `GEN_OAMEND`, `fastmeta` & slot-walk optimizations; idle `CODE_C000A8` rose 25.6% → 28.3%).
+  `SPR_MULTIPLEX equ 0` in src/genvram.asm turns sprite multiplexing off.
+- **Ported coverage:** **6,580 ported routines** (`unit001`, `unit020`, `unit100..unit277`, `unit330`, `unit331` in `src/gen/accepted.txt`; Wave 2+ units placed in `src/gen/units_w2.asm` after `SfxData` at `$316000+`); 479 `CODE_` labels remain auto-stubbed.
+  `TRAP_ADDR..TASK_SP68` relocated to `GENRAM+$1190..$11BB` (WRAM `0x4D90`) so Shade Man's `DATA_809179[6]` (`$7E:BC00..$BC1B`) never collides with Genesis RAM.
+
+
+### Sprites (read before touching GenSprites)
+- 16x16 SNES sprites are one Genesis 2x2 sprite unless the tile is on an odd row or
+  in column 15 (`GenObjPermTab` stores each pair of tile rows column-major).
+- Margins: left 32 px = window plane columns 0-3 (black tiles, `GenWindowMargin`,
+  VDP reg $9102 always); right 32 px = 7 sprites (`GenMarginSat`). Tiles: 16 solid
+  colour-15 tiles at VRAM $FDA0; CRAM line 3 slot 15 forced black.
+- `GenSprites` builds all sprites into `GEN_SPRLIST`; `GenSprPartition` either
+  makes one table or picks a split line H (`GenSprChooseH`, 8-line band
+  histograms) and writes table 1 (margin, sprites reaching [H, H+40), sprites ending
+  above H) and phase 2 (sprites starting at/below H+40) into a double buffer
+  (`GEN_SATBUF0/1`, `GEN_SATCUR`). V-blank uploads table 1 every frame and arms the
+  H-int (reg $8A = H-1, reg 0 = $8014); `HInt` DMAs phase 2 over the entries
+  from s0. The H-int only acts on display lines >= H-2 (a pending interrupt can be
+  taken right when v-blank enables it).
+- Interrupts run on their own stacks (`GEN_VSTACK`, `GEN_HSTACK`): task stacks are
+  256 bytes. VInt ends with its own `rte` (it used to fall into HInt).
+- Main code runs at SR $2300 (level 4 = H-int allowed). Main-thread VDP access
+  (`CODE_C03BDC`) disables interrupts around it.
+- Recoloring (src/objrecolor.asm): line 0 = Mega Man, line 1 = biggest other OBJ
+  palette (`GenObjDyn`), line 2 HUD; every other OBJ palette gets a nearest-colour
+  table onto line 0 or 1 (`GenObjLuts`, rebuilt only when colours change) and its
+  tiles are recoloured: on upload (`GenObjTileUp`) or via `GenTilePass` (every 4th
+  game frame) + `GenRecolorQueue` (v-blank). Originals of recoloured tiles are read
+  back from VRAM into a 32-slot pool. Palettes equal to a line owner index-by-index
+  are exact (no recolouring).
+- **RAM rule:** Genesis-only data must be below `GENRAM+$2400` (SNES $7E:E000);
+  MM7's $7E:E000 tilemap queue uses the memory above (it corrupted the background
+  when the tile-state table sat at $7E:E040). Other free SNES RAM used: $7E:EB28
+  (tile palette/slot tables, recolour queue) and $7E:F8A0 (pool). The port's $7F
+  (SRAM) is NOT free where the SNES leaves it unused: it holds converted graphics.
+
+## 3. Build
+
+```sh
+./build.sh            # → build/mm7.bin, build/mm7.sym, build/mm7.lst
+```
+
+What it does: gfxconv (graphics + patched SNES ROM image), sfxbuild (SFX + Z80 driver),
+tileplan (palette plan 3, ~3 min) if missing, tile variants, `src/gen/units.asm` from
+`accepted.txt`, `tools/gen_stubs.py` (stubs/labels/codemap), then assembles `src/main.asm`.
+To force regeneration of a generated input, delete it (e.g. `rm build/plans/plan3.asm`).
+
+### How stage colours work (read before touching palettes)
+- SNES: 8 BG + 8 OBJ palettes × 15 colours (104 distinct BG colours in the intro
+  stage). Genesis: 4 lines × 15. Stage plans use the lines like this:
+  - line 0: SNES OBJ palette 1 (Mega Man), exact; BG tiles may use it too.
+  - line 1: **dynamic** — `GenObjDyn` (src/genvram.asm, called by `GenSprites`) gives
+    it to the OBJ palette with the most on-screen area last frame (switches when the
+    new one is >2× the current); other OBJ palettes go to line 0 or 1, whichever has
+    closer colours index by index (recomputed every 8 frames). Not used by BG.
+  - line 2: the HUD bar's colours (OBJ palette 3, indices used at x<24) pinned at
+    their own indices, so the bar is exact; remaining slots free for BG. Palettes with
+    plan line ≥ 2 are left alone by `GenObjDyn`.
+  - line 3: slots 1–3 BG3 text, 14 forced white (text box, stage plans), 15 forced
+    black (margins), 4–13 BG.
+- `tools/tileplan.py <snapdir> <stage> <plan#> build/plans` (~1 min) assigns **each BG
+  tile** to line 0, 2 or 3 and each of its colours to a slot. Plans by SNES CGRAM
+  *index* (a slot shows the live colour of one index). Snapshots weighted by distinct
+  camera position (so idle stretches don't dominate). Free line 2–3 slots may show a
+  different source per stage section (SNES `$0B7E`): `plan<N>_sec.asm` →
+  `PlanSections<N>`, switched by `GenSection` (`GEN_SECTAB`/`GEN_SECKEY`).
+- Snapshots: `tools/snes.sh -load ref/st_title.bin -f 24000 -i ref/in_intro.txt -poke 600-24000:C2E:1C -every 60 ref/plan0d`
+  (`-every N dir` is a new mdrun option). `tools/cmpshot.py out.png snes.png gen.png ...`
+  makes aligned side-by-sides (SNES frame = port frame − 582 + 743 with the section-4
+  inputs and OC=400) and prints the mean colour difference.
+- `gfxconv.py --variants` bakes the recoloured copy of the stage's BG set (set 19,
+  tiles 16–1023) and writes `GenPlanTiles` → `TileLines<plan>` (1024 bytes tile →
+  line, `$FF` = palette's line; then 128 bytes for solid tiles 0–15:
+  `[pal*16+n] = line<<4 | slot`). Tiles 0–15 are solid fills made at runtime by
+  `CODE_C03BDC`; `GenMapWord` (src/c0_gfxload.asm) swaps them for Genesis solid tile
+  `slot` on the planned line.
+- `GenSetPlan` sets `GEN_TILELINE` (GENRAM+$104) to the plan's table.
+- A new stage needs its own snapshot dir and input
+  script, a new plan number in `GenPlans`/`GenPlanSections`/`GenStagePlanTab`, a `VARIANTS` line in `gfxconv.py`
+  (find which set feeds the BG tiles by matching snapshot VRAM against decompressed
+  sets, as done for set 19), and a `build.sh` line.
+- **Stage palette plans integrated:**
+  - `plan3` (Intro Stage, `$0B73=0`, BG set 19 @ `$1100`): ~60% exact BG px (weighted across stage).
+  - `plan4` (Freeze Man, `$0B73=1`, BG set 20 @ `$1100`, `ref/plan_freeze`): 77.6% exact BG px, `cmpshot.py` diff 14.0.
+  - `plan5` (Cloud Man, `$0B73=2`, BG set 2 @ `$1100`, `ref/plan_cloud`): 84.9% exact BG px (foreground; BG2 sky layer still missing on Genesis).
+  - `plan6` (Junk Man, `$0B73=3`, BG set 3 @ `$1100`, `ref/plan_junk`): 81.4% exact BG px, `cmpshot.py` diff 12.1.
+  - `plan7` (Burst Man, `$0B73=7`, BG set 23 @ `$1100`, `ref/plan_burst`): 71.0% exact BG px, `cmpshot.py` diff 16.2.
+  - `GenSetStagePlan` (`src/genvram.asm`, called at `CODE_C0212A` in `src/gen/unit104.asm` and `CODE_C0174E` in `src/gen/unit103.asm`) activates each stage's plan before the initial BG1/BG2 tilemap build.
+- `tools/planner.py` is the older per-palette planner (kept for reference).
+
+## 4. Run and test
+
+All binaries are in `tools/bin` (`mdrun` = headless libretro frontend, source `tools/mdrun.c`;
+GPGX and Snes9x cores; assembler).
+
+Screenshot / RAM dump of the port:
+```sh
+tools/bin/mdrun tools/bin/genesis_plus_gx_libretro.dylib build/mm7.bin -f 1400 \
+  -i build/run/in_start.txt.gen -trigger DF:6,AD:F -i2 build/run/in_play_t.txt.gen -ticks D1 \
+  -opt genesis_plus_gx_overclock=400 -shot 1300:build/run/a.png -p build/run/b.png -r build/run/gr.bin
+```
+Same for the SNES original: `tools/snes.sh <same options>` (input scripts are in SNES
+buttons; `.gen` files are the Genesis translation that `syncdiff.py` writes).
+
+mdrun options: `-f N` frames, `-p png`, `-shot N:png`, `-r` RAM dump, `-s` SRAM dump,
+`-v` VRAM dump, `-i script` (lines `first-last BUTTONS`; `UDLR`, lowercase libretro
+`b a y x l r s e`), `-trigger ADDR:VAL,...` (SNES-RAM condition), `-i2 script` (frames
+relative to the trigger), `-ticks ADDR` (count script frames in game ticks of that RAM
+byte), `-poke a-b:ADDR:VAL`, `-opt key=val`, `-load/-save state`, `-ramlog file`
+(SNES low RAM every frame), `-ramstat`, `-wav`, `-wavfrom N`.
+Env: `MM7_PCHIST=file` (PC history, read with `tools/pcsym.py`), `MM7_PROFILE=file`.
+
+**Parity check (run after every code change):**
+```sh
+OC=400 TRIGGER=DF:6,AD:F PLAY=build/run/in_play_t.txt TICKS=D1 \
+  python3 tools/syncdiff.py 2200 build/run/in_start.txt
+```
+Expected: `SNES frames with no exact Genesis match: 0` and `no divergence`. If it
+reports a divergence, it prints the frame and differing addresses; dump both RAMs at
+that frame (`-r`) and compare with `python3 tools/ramcmp.py gen.bin snes.bin`.
+
+**When the port traps** (unported stub, bad opcode, address error): the screen stops;
+`python3 tools/ramcmp.py build/run/gr.bin <snes ram>` prints `TRAP_ADDR` (GENRAM+0) =
+the SNES address of the missing routine, plus registers. Use `MM7_PCHIST` and
+`tools/pcsym.py` to see how it got there.
+
+**Performance:** `tools/perf.sh [N]` prints game ticks per 300 video frames (target 300)
+and the top N routines by instruction count.
+
+## 5. How to port more code
+
+1. Record SNES coverage for the new content: add a line to
+   `tools/record_coverage.sh` (or run it with a new input script in `ref/`) so
+   Snes9x writes executed flags + widths + DB/D into a coverage file.
+2. `python3 tools/annotate.py ref/<coverage>.bin` → `build/work/unitNNN.txt`
+   (annotated 65816 source per unit, with A/X widths and executed marks) and
+   `units.json`. Already-ported labels are listed in `build/work/already_ported.txt`
+   (adjust the unit numbering so you don't overwrite existing `unit1xx` files).
+3. Translate the unit by hand into `src/gen/unitNNN.asm` following
+   `docs/TRANSLATION_GUIDE.md`; write caveats into `unitNNN.notes.md`.
+4. `tools/check_unit.sh src/gen/unitNNN.asm` until it assembles.
+5. Add `unitNNN` to `src/gen/accepted.txt`, `./build.sh`, run the parity check over a
+   script that reaches the new code. Fix until no divergence.
+
+Key conventions (details in PORTING.md): SNES `$7E:xxxx` = 68k `$FF0000+((xxxx+$8000)&$FFFF)`
+(low RAM via `(W+$xx).w`, `W = $FFFF8000`); `$7F` = SRAM `$200000`; RAM keeps SNES
+little-endian layout (use `LDW/STW` macros); SNES ROM data is the embedded image at
+`SNESROM = $100000` (`DATA_` labels are equates); 68k C = X = SNES carry on returns.
+Genesis-only variables live at `GENRAM = $FF3C00` (SNES `$7E:BC00-E3FF`, unused by MM7).
+
+## 6. Todo (in priority order) with exact steps
+
+### 6.0 Sprite follow-ups
+- Speed: multiplexing + recolouring cost ~20%; `GenSprites` (builder) is ~11% of CPU.
+- Recolour pool is 32 tiles; tiles that get no slot stay unrecoloured.
+- Tile palettes are learned from OAM; a sprite whose tiles are first drawn with an
+  approximated palette shows original colours for up to 4 game frames.
+
+### 6.1 Dialogue text box (owner chose a bottom box over the bubble)
+src/textbox.asm. Stage plans + BG3 dialogue layout: window plane from row 20 down
+(full width). BG3 map rows 0-19 are written unchanged to window rows 0-19, which the
+window doesn't display in this mode (a hidden copy); `GenBoxCompose` copies 8 rows
+starting at the bubble's top row (`GenBubbleTop`: first non-empty line of the SNES
+window HDMA table at $7F:C000) plus the BG3 vertical scroll ($B8, whole rows) into
+rows 20-27, blanks -> white (solid tile 14, line 3 slot 14 forced white). Recomposed
+when the source row changes or BG3 rows were written (`GEN_BOXDIRTY`). Text lands on
+rows 22/24/26 and scrolls up a line like the SNES when a 4th line arrives. Font
+background turns white while the box is open (`GenFontStep`/`GenFontUp`).
+Non-stage screens keep the old top window ($920A). Possible polish: a border.
+
+### 6.2 Palette accuracy
+Current scheme above. Next ideas: per-section *tile* recolouring (re-upload set 19
+recoloured per section when `$0B7E` changes, spread over frames) would let each
+section use all free slots for its own tiles; the dialogue/HUD pins cost line 2 most of
+its slots, so moving the HUD to sprite line 1 when no big object is on screen is
+another option.
+
+### 6.2b Black side margins (done 2026-11-21)
+H40 shows 320 px but the playfield is 256, so the 32 px margins on each side would
+show plane content past the SNES screen edge. Now covered by 14 black 32×32 sprites
+(`GenMarginSat` in src/genvram.asm, copied first into the SAT by `GenSprites`, so
+they draw over planes and game sprites). Details:
+- Tiles: 16 solid colour-15 tiles at VRAM `$FDA0-$FF9F` (`MARGIN_TILE`, written by
+  `VdpInit`). To make room, BG3 font tiles that were at `$7E1-$7F8` were moved to
+  `$7D4-$7DF` (`$FA80-$FBFF`) and `$7E1-$7EC` (`$FC20-$FD9F`) in `src/bg3lut.asm`.
+- Colour: CRAM line 3 slot 15 is forced to black after every palette upload
+  (`GenPaletteSlots_black`). `tileplan.py` gives line 3 only 11 colours (slots 4–14).
+  On non-stage plans that slot's SNES colour is lost (minor).
+- Cost: the game now gets 66 of 80 sprites and 18 of 20 per scanline, so flicker is
+  a bit more frequent.
+- Pitfall: the `VRAM_W`/`CRAM_W` macros mis-assemble when given an expression
+  (e.g. `MARGIN_TILE*32`); pass a literal address.
+
+### 6.2c Decorative borders (later)
+Per-stage animated borders were designed (`tools/make_border.py`,
+`tools/border_anim.py`, `test/`). If revived, replace the black tiles with border
+art in the same 14 sprites (needs 16 tiles per sprite instead of 16 shared ones:
+find VRAM, e.g. by moving more of the BG3 font).
+
+### 6.3 Speed to 60 fps (in progress; the owner's top priority with flicker)
+Per game tick at stock clock (from `tools/perf.sh`, units are master clocks; /7 =
+68k cycles; a frame is ~128k cycles): translated game code ~150k, port code ~110k,
+rest idle. Target: everything under ~125k per tick.
+Done so far (2026-11-21): sprite table re-uploaded on lag frames too (fixed the
+flicker); `GenDma` debug counters removed; sprite builder walks OAM in groups of 4;
+`src/fastmeta.asm` replaces the four SNES sprite-map walkers + `CODE_C04106`
+(identical RAM results, verified with syncdiff; was ~90k cycles/tick); sprite colour
+tables only rebuilt for on-screen palettes. 94 -> 128 ticks/300 frames.
+Next, biggest first (profile: `tools/perf.sh 30`):
+- `GenMetaWalk` (~15%): keep $16/$17/$18 in registers, avoid per-piece stack
+  writes; skip the walk entirely for objects fully off screen.
+- `GenSprites` (~11%) + `GenSprChooseH`/`GenSprWrite` (~10%): compute band
+  histograms inside the builder; consider building Genesis sprites directly in
+  `GenMetaWalk` (it already has screen X/Y, tile, attr) and skipping the OAM decode.
+- `GenDma` (~6%): the H-int DMA halts the CPU (~18 bytes/line); choose H so phase 2
+  is as small as possible (largest H with table 1 <= 80).
+- Hot translated routines next: `CODE_C1070E`, `C106EB`, `C10703`, `GenSnesPtr`
+  callers (cache pointers), `GenPaletteSlots` (only changed slots).
+- Verify every step with the parity check.
+
+### 6.3a Real-hardware efficiency findings (measured 2026-11-22; V-blank fixed 2026-11-23)
+- **V-blank overrun (FIXED 2026-11-23):** previously, with display on, V-blank ran as
+  deep as display line 218 (519 active-display overruns and 33 late entries over 3,000
+  frames). Now eliminated via a main-loop V-blank DMA pipeline (`GenVblPrepare` /
+  `GenVblExec`, `GEN_VBLQ` at `$7E:FF00`):
+  - `GenPalUpload`: CRAM DMA of `GEN_CRAMBUF` (prepared in `GenPalPrepare`).
+  - `GenTilemapClears`: VDP DMA fill (`GenDmaFillStart` / `GenDmaFillWait`), overlapping
+    the 640-byte `GenBg3ShadowClr` RAM clear with the BG3 fill; forced-blank requests
+    (`$AD` bit 7) blank VDP at `VInt_frame` entry before clears/uploads.
+  - `$0500` / `$0600` / `$7E:E000`: prepared in main loop into `GEN_MAPBUF` (512B,
+    coalescing horizontal runs and `$8F80` vertical column DMAs via `GenDmaCol`) and
+    `GEN_OBJBUF` (1024B) + unused `GEN_SATBACK` overflow (`GenObjAlloc` /
+    `GenObjAllocPart`, 640B below `SATB_T2` when H-int targets `SATBACK` or full 1240B
+    otherwise), with 2-row OBJ batching, adjacent even+odd row pairing
+    (`GenPrep0500Pair`), and tail-append safety (`GEN_PREPCB`/`CC`/`CD`).
+  - Dialogue text box: 640-byte `GEN_BG3SHADOW` + `GenBoxPrepare` (zero VRAM reads;
+    stages dirty 64-byte box rows into `GEN_OBJBUF`/`GEN_SATBACK`/`GEN_MAPBUF` so
+    `GenWindow` takes 0 scanlines in V-blank).
+  - `GenRecolorQueue` (V-counter cutoff `$EC`) and `GenFontStep` (256-byte LUT + cutoff
+    `$F2`) defer cleanly across V-blanks; `GenHdmaTable` unrolled to 16× `move.l`.
+  - **Measured (VMARK scanline probes, stock clock, 12,000 frames total):**
+    - `in_play_t.txt.gen` (3,000 frames): **0** active-display overruns (was 519), **0**
+      late entries (was 33); worst exit **+34/38 V-blank lines (`V = $FC`)**, 4 full
+      scanlines before active display (even with 10 VMARK probes active).
+    - `in_cov1_r.txt.gen` (6,000 frames) & `in_cov2_r.txt.gen` (3,000 frames): **0**
+      active-display overruns, **0** late entries `> $E1`, worst exit **`+34/38` (`V = $FC`)**.
+    - Per-stage peaks (out of 38 V-blank lines): `SatDma` +5 (`$E5`), `PalUpload` +6
+      (`$E6`), `TilemapClears` +7 (`$E7`), `VblExec` +30 (`$F8`), `Window` +30 (`$F8`),
+      `RecolorQueue` +30 (`$F8`), `FontStep` +31 (`$F9`), `HdmaTable` +32 (`$FA`),
+      `exit` +34 (`$FC`).
+    - Parity (`syncdiff.py` 2,200 frames): `no divergence`. Speed (`perf.sh 20`):
+      **140 ticks / 300 frames** (up from 127 baseline, +10.2%).
+- **SRAM:** the port uses the 64 KB SRAM as 16-bit word memory and DMAs from it
+  (decompressed graphics in $7F). Real carts usually have 8-bit SRAM on odd bytes
+  only; the target cart must provide 16-bit SRAM plus the $A130F1 SRAM/ROM switch for
+  ROMs over 2 MB. While SRAM is on, ROM $200000-$20FFFF (SNES bank $D0: graphics sets
+  21-23) is hidden; the port reads those sets from its converted copies, so it is safe
+  as long as nothing reads raw bank $D0.
+- CPU per tick still ~2x over budget (see 6.3). Next: build Genesis sprites directly
+  in `GenMetaWalk` (skip the OAM decode in `GenSprites`), cache pointers instead of
+  calling `GenSnesPtr`, keep hot little-endian variables in registers inside loops
+  (each LDW/STW costs two 22-cycle rotates).
+
+### 6.3c Sprite colours (2026-11-23)
+- **Runtime Shared Line 1 (`GenObjSharedL1` in `src/objrecolor.asm`, driven by `GenObjDyn` in `src/genvram.asm`)**:
+  - Instead of dedicating Genesis palette line 1 to one SNES OBJ palette, Line 1's 15 slots are shared dynamically across all active non-Mega-Man, non-HUD OBJ palettes on screen (palettes other than pal 1 and `GEN_OBJPIN`).
+  - Tile-usage bitmasks (`OBJ_TILEMASK`, 16-bit used-colour mask per OBJ tile via 256-word `NibbleMaskTab`, 8 diagonal bytes per tile) filter out unused CGRAM entries (e.g. Dr. Light pal 7 has 4 unused entries, Rush pal 2 and Auto's car pal 6 have 2 each).
+  - Active OAM tiles weight each palette's used colours, merging exact Genesis-9-bit (`0BBB0GGG0RRR`) duplicates across palettes. The dominant palette (`GEN_OBJL1`, with 2x hysteresis) anchors its used colours at their original indices so its tiles require zero recolouring (`OBJ_KEY = 0` identity). Remaining Line 1 slots are filled greedily by highest tile-weighted unused colours (skipping colours already exact on Lines 0/2/3).
+  - `GenObjLutLW` maps each active palette's used colours to the best Genesis line (0..3) and remaps indices via `GenObjLuts`; `OBJ_LUTDIFF` skips recolouring any tile whose used colours are all identity-mapped. `OBJ_DIRTY` triggers `GenTilePass` immediately on palette/slot updates (eliminating the previous up-to-4-frame colour flash).
+  - **128-tile recolour pool in verified unused SRAM (`$7F:E000-$FB9F`)**: measured untouched (`$FF`) across all 14 stages in `ref/ramstat.bin` and live 4,200-frame Genesis `-s` dumps. Expands the pool from 32 to 128 tiles (`OBJ_POOL` 4,096 B + metadata) and doubles the recolour queue (`OBJ_RQ_MAX = 64`), eliminating pool exhaustion in 4-palette cutscenes (Wily + Saucer + Dr. Light + Rush + Mega Man). `GenSetPlan` resets shared state via `GenObjPlanReset`.
+  - Offline fixed-Line-1 per-section plans were tested on `ref/plan0d/` and rejected (regressed accuracy from 97.98% to 95.12% because Stage 0 section 0 spans 3 incompatible multi-palette scenes totaling 49 used colours); runtime tile-mask-weighted sharing works automatically across all 14 stages and bosses with zero per-stage OBJ tile variants.
+  - **Measured results**: 4-palette cutscene whole-frame `cmpshot.py` mean channel error `14.6 -> 13.5`; Rush + Dr. Light exact pixels `85.0% -> 99.5%`, Roll blonde/green/red alongside exact green Auto's car, Wily/Saucer/Light/Rush all clean simultaneously. Parity: `no divergence` (0 unmatched frames). Speed: `130 ticks/300 frames` (`perf.sh 20`). Coverage: `0` traps across 30,000 frames (`in_cov1_r.txt.gen`). Preserves all `vblank` V-blank staging and `$EC` budget guards.
+
+### 6.3b Open divergence (pre-existing, found 2026-11-21; narrowed 2026-11-22)
+The text engine: $78/$79 is the dialogue script pointer. At this point the SNES waits
+at $8C while the port's text task already runs the next command (`CODE_C015A9`, which
+matches the disassembly). Suspect: the wait condition before it (button edge in
+$0C41 via `CODE_C01611`/`C0161B`, or the per-character delay), i.e. input/lag timing.
+Found with the new GPGX RAM watch: `MM7_WATCH=<work-RAM offset hex>
+MM7_WATCHLOG=file` logs "PC value" for every change of that byte (offset = SNES
+address + $8000 for low RAM).
+With `PLAY=build/run/in_ps_t.txt` (play + slides) syncdiff diverges at relative SNES
+frame 2335 (player state $36 = cutscene): $10/$11 (last sprite-map pointer), $70/$71,
+$78 differ; same with the original (non-fast) walkers, so it predates today's work.
+Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that cutscene.
+
+### 6.4 Rest of the intro stage and beyond (porting)
+- 2026-11-22: broader SNES coverage `ref/cov_m2.bin` (Milestone-1 runs + six random
+  move scripts `ref/in_cov1-6.txt` + play/slide). `python3 tools/annotate.py
+  ref/cov_m2.bin build/work2 151` found 624 new instructions; ported in `unit151`
+  (player state $0E, C11895/C118AA, C12A95, object C1624C (entry C162B9 still a stub),
+  C254E9, C256F6/C2571A, C30F12, C39290, C06845, C132DD). Colour-math placeholder
+  traps in `unit136`/`unit137` (`$2131-$2134` writes) now skipped.
+- All six scripts run 30,000 frames on the port without a trap (through the Mad
+  Grinder fight into the green-building section). Genesis versions:
+  `build/run/in_covN_r.txt.gen` (trigger-relative); hold health with
+  `-poke 0-40000:8C2F:1C`. In zsh pass optional args as `${=P}`.
+- Snes9x filters Left+Right, GPGX doesn't: parity scripts must not press both
+  (`build/run/in_cov1_p.txt` drops the L lines).
+- 2026-11-23: broader SNES coverage `ref/cov_m3.bin` (Milestone-1 runs + `in_cov1-6` +
+  Pause Menu + Rush Coil + death tests; 13,334 covered addresses; `build/work3/unit152..158.txt`,
+  190 blocks / 1,655 instructions). Translated and integrated `unit152`..`unit158` (+187
+  ported routines -> 2,131 total, 351 stubs): VRAM DMA list helper (`CODE_C03A3E`), full
+  Pause / Weapon Select menu (`CODE_C0441E..C04F6F`; direct SNES PPU VRAM backup/restore
+  DMAs `CODE_C04A39`/`C04A6C` skipped with `rts` — follow-up needed to restore BG tilemaps
+  visually after closing pause), hitbox/platform collision (`CODE_C10A7E..C10CA4`), weapon
+  switch (`CODE_C12C9B..C12D08`), Rush spawn (`CODE_C13001`/`C13040`), and Rush Coil object
+  (`CODE_C14398..C14EB3`). Verified: `syncdiff.py` 2,200 frames (`no divergence`, 0 unmatched),
+  all six 30,000-frame `in_cov1-6` runs (`TRAP_ADDR=0`), and live Pause Menu -> Rush Coil
+  summon (`TRAP_ADDR=0`). Test ROM copied to `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: Full Intro Stage finish through **Bass encounter, Bass boss fight, post-Bass
+  cutscene (Bass & Treble), Stage Clear, and Stage Select** (`ref/cov_bass.bin`,
+  `ref/in_bass_full.txt`, `build/work4/unit159..165.txt`; 205 blocks / 1,640 instructions).
+  Translated and integrated `unit159`..`unit165` (+205 ported routines -> **2,336 total**,
+  364 stubs): Stage Clear & Stage Select (`CODE_C013BA..CODE_C03895`, `CODE_C3BAA6..C3BB36`),
+  Bass boss AI & encounter/cutscene (`CODE_C32AE9..CODE_C33351`), Bass plasma projectiles &
+  effects (`CODE_C36489..C36521`, `CODE_C3A18B..C3A1B1`), and sprite-walker internal entries
+  (`CODE_C03F63..C03FF4`). Direct `$2108` BG2-base writes in Stage Select (`unit159`/`unit160`)
+  skipped without traps. Verified on Genesis (`mdrun` OC=400): **0 traps (`TRAP_ADDR = $00000000`)**
+  all the way through Mad Grinder, green building, Bass encounter, Bass fight, post-Bass
+  cutscene with Bass & Treble, Stage Clear teleport out, and Stage Select (`mode=04`);
+  `syncdiff.py` 2,200f (`no divergence`, 0 unmatched); `perf.sh 20` (`130 ticks/300 frames`).
+  Test ROM copied to `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: **Wave 1 Robot Masters + Menus ported** (`ref/cov_rm1.bin`, `build/work5/unit166..224.txt`
+  + `unit225.asm`, 15,438+ instructions -> **4,530 ported routines**, 402 stubs): Freeze Man (`$01`),
+  Cloud Man (`$02`), Junk Man (`$03`), Burst Man (`$07`) stages, enemies, gimmicks, bosses, and
+  weapons (Freeze Cracker, Thunder Bolt, Junk Shield, Danger Wrap), plus Auto's Shop, Password
+  screen, and Game Over / Continue. Also fixed a stack-corruption bug on `GenPrepInline_ee`
+  overflow in `src/genvram.asm` (`bra.s GenPrepInline_ov` before `GenPrepInline_ovp`) and matched
+  `PHP`/`PLP` CCR stack balance in `CODE_C15E1A` (`src/gen/unit173.asm`). Verified on Genesis
+  (`mdrun` OC=400): **0 traps (`TRAP_ADDR = $00000000`)** across all 4 stages (CP 0/1/2 + boss
+  fights & clears), Auto's Shop, Password, Game Over/Continue, and all 4 weapons; `syncdiff.py`
+  2,200f (`no divergence`, 0 unmatched); `perf.sh 5` (`130 ticks/300 frames`); ROM `3,235,271` B
+  (~131 KB free before `SNESROM` `$100000`).
+- Next: Wave 2 (Intermission/Museum, Shade/Turbo/Slash/Spring Man, Wily Castle 1–4,
+  Ending); restore Genesis plane tilemaps around `CODE_C04A39`/`C04A6C` for clean
+  pause-menu visuals.
+- `tools/check_unit.sh` links build/plans and build/sfx.
+
+### 6.5 Audio (done & accuracy-verified 2026-11-23)
+- `tools/z80drv.py` + `tools/musicconv.py` (invoked via `tools/sfxbuild.py` in `build.sh`):
+  100% Z80-driven native Genesis audio engine (4,090 bytes, 0% 68k CPU overhead) running
+  YM2612 FM (5 ch) + YM2612 Ch6 DAC (6 real BRR-decoded MM7 drum samples @ 10,140 Hz:
+  kick, snare, tom, crash, orch hit, perc, resampled from true 30–38 kHz SNES rates) +
+  SN76489 PSG (3 tone + 1 pitch-mapped noise), synced at exact 60 Hz via Genesis V-blank
+  INT (`$0038`, 62.5→60 Hz tempo scaled).
+- Converts all 37 MM7 songs (`$11..$35`, 51.2 KB) and all 121 MM7 SFX (`$1CA2`, 4.6 KB)
+  from `MM7.sfc` into 32 KB bank-aligned `build/sfx/sfx.bin` (**89,543 bytes** total,
+  saving **741 KB** of ROM vs the old 830 KB recorded PCM `sfx.bin`; ROM `3,235,271` bytes).
+- Accuracy audit & fixes vs SNES `SPC700/Engine.asm` + `MM7.sfc` (2026-11-23):
+  - Fixed critical `PitchFm` register-clobber bug (`ld hl,V_TMP1` before `push hl` had
+    overwritten every FM channel's F-num low byte `$A0` with `$78`), and fixed YM2612
+    `TblFmFnum` formula (`2**17` for Block 4 instead of `2**16`, which was 1 octave flat)
+    + octave-0 halving.
+  - Added 128-byte logarithmic `TblVolToTl` (0.75 dB/step YM2612 TL, exact `3/8` scaling
+    to 2 dB/step PSG with +4 dB SN76489 compensation) and removed the SFX `max(40, v+16)`
+    volume clamp so quiet harmony tracks, crescendos, and SFX fade-outs match SNES.
+  - Added dynamic per-patch routing (`T_PTYPE`) so mixed-instrument channels (29 cases
+    across 14 songs including Intro Stage `$16`) dynamically route DAC drums to Ch6 and
+    hi-hats/cymbals to PSG Noise without corrupting FM voices.
+  - Fixed `StartSfx` center-pan bug (`-$28 <= pan < +$28` had leaked raw `pan` instead
+    of `$C0` into YM2612 `$B4`, muting center-panned FM SFX).
+  - Fixed `Op1A` register-clobber bug (`ld a,b` had overwritten vibrato value with param),
+    implemented smooth triangle-wave LFO vibrato + 16-bit 1/16-semitone interpolated
+    portamento (`T_SLSPD * 2` matching `Engine.asm` `ASL A`) on both FM and PSG.
+  - Matched `DAC_RATE = 10140 Hz` to Z80 `DacSample` (353 cycles) and resampled BRR drums
+    from measured SNES playback rates (`30–38 kHz` instead of `16 kHz`).
+  - Fixed `pk$4B` Flute octave (`+12 st`), `$2B..$2D` Flute timbre, `$2F..$31` fast attack
+    (`AR=$1D/$1F`), bass vs guitar/brass carrier TL mix balance, and FM4/FM3 SFX routing.
+  - Verified vs SNES reference WAVs: Intro (`$12`) chroma@0st `0.696` (0st peak, 0.99x
+    tempo, RMS `0.0636` vs `0.0580`), Title (`$14`) chroma@0st `0.673` (0st peak, 0.99x
+    tempo, RMS `0.0729` vs `0.0591`), Stage (`$16`) 0st peak, 0 clipping across all music
+    and SFX; `syncdiff.py` 2,200f `no divergence`; `perf.sh` 130 ticks/300 frames.
+- `src/apu.asm` (`CODE_C0315A`) + `src/sound.asm` (`SoundCheckSong`, `SoundCmd`): 16-byte
+  Z80 ring-buffer mailbox (`$A01FC0..$A01FE3`) forwards song changes (`$7EFFFD`),
+  stereo-panned SFX (`$00..$7F` + pan from `CODE_C031DA`), and APU commands (`$F0..$FF`:
+  stop all/SFX/music, pause/resume, fade in/out, restart, tempo/pitch offset) with
+  priority-based SFX voice-stealing and seamless music channel restore.
+
+## 7. Change log
+- 2026-11-23: **Ladders, Stage Select, Weapons/Pause Menu, Cloud Man BG2 sky, Speed & Audio fidelity pass**:
+  - **Ladders (`src/gen/unit226.asm`, `unit226.notes.md`, `accepted.txt`)**: Ported all 45 blocks from `ref/cov_ladder.bin` (`CODE_C11597` state `$10` climbing/shooting/jump-off, `CODE_C116BD` state `$12` climb off top, `CODE_C11724` state `$14` climb onto top, `CODE_C126F4`/`C12741` ladder weapons, `CODE_C132EC` top-exit transition -> **4,580 ported routines, 399 stubs**). Verified in Freeze Man (`$10`=87f, `$12`=12f, `$14`=12f, `TRAP=$00000000`).
+  - **Visuals**:
+    - **Cloud Man BG2 sky layer (+ 7 other stages)**: Fixed bank-`$7E` address wrap in `CODE_C026D0` (`src/gen/unit106.asm:434-455`) using rotated `WRAM7E` addressing so screens `>= $2C` no longer wrap past `$FFFFFFFF` into ROM.
+    - **Stage Select (`src/gen/unit159.asm`, `src/genvram.asm`, `build/gfx/set026.bin`, `tl9.bin`, `variants.asm`)**: Added dedicated `PLAN_STAGESEL` (plan 9) with per-tile recolored `Set 26` + `TileLines9` (97.0% exact Wave 1 pixels: exact Freeze/Burst/Cloud/Junk Man portraits, Dr. Wily, blue bevels, dark-blue frame gaps, and glowing pink `OBJ0` cursor) and hid BG1 (`Plane A`) on Wave 1 (`$DF==4`, `$BA` bit 0 == 0). Live Snes9x `cmpshot.py` mean channel diff: **10.9**.
+    - **Weapons / Pause Menu (`src/gen/unit152.asm`, `unit153.asm`, `unit154.asm`, `src/c0_gfxload.asm`, `src/genvram.asm`)**: Added dedicated `PLAN_PAUSE` (plan 8: exact `BG1`/`BG2`/`BG3`/`BG5` 4-line mapping + black backdrop), preserved `PLAN_PAUSE` during stage BG pre-decompress in `CODE_C01637_var`, hid OBJ sprites when `$BA` bit 4 is clear (hiding Mega Man & HUD on Pause), routed raw SNES tilemaps in `$7F:8000+` (`$7F:A300` Pause BG2, `$7F:C000` Stage Select BG3) through `GenMapWord` without mutating `$7F`, and implemented `CODE_C04A39`/`CODE_C04A6C` Plane A+B VRAM backup/restore via `SRAM7F+$8100..$A0FF`. Live Snes9x `cmpshot.py` mean channel diff: **9.3**.
+  - **Bug fix (`tools/syncdiff.py`)**: Skipped incomplete SNES lag frames (`$D4 != 0`, e.g. SPC700 IPL upload in `CODE_C03015`), resolving the §6.3b cutscene dialogue false-positive divergence.
+  - **Speed (`src/fastmeta.asm`, `src/helpers.asm`, `src/gen/unit117.asm`, `src/genvram.asm`)**: Specialized Mode 0/1 `GenMetaWalk` with O(1) off-screen fast-reject and zero per-piece stack writes; zero-stack `GenSnesPtr`; ~2.9× faster `CODE_C106EB..C1070E` collision checks; `GenPaletteSlots` even word loads; `GenSprCopy`/`GenSprWrite` register link assembly + hoisted limits; `GenSprChooseH` largest-fitting-H to minimize H-int active-display DMA stall. Stock-clock gameplay speed **139 -> 146 ticks / 300 video frames (+5.0%)** with **0 RAM diffs across 1,158 game ticks**.
+  - **Audio fidelity (`tools/z80drv.py`, `tools/musicconv.py`, `src/sound.asm`, `src/gen/unit110.asm`)**: 10-bit vibrato phase (fixed 3.84× too-fast rate) + 1.5× depth; `ResumeMusic` FM TL + pitch/key-on restore; fixed inverted `$F5`/`$F6` fade divider speed; `SoundResetLastSong` for same-song restart; rest key-off after `gate_ratio == 0`; extended melodic range to note 107 (Block 7); `EndSfxTrack` full PSG+FM restore; preserved `$1D` release rate; fixed slow-attack/infinite-sustain patches; prioritized `min_note < 45` channels onto FM (0 low-pitch channels on PSG across all 37 songs); improved DAC box-filter + `DAC_ORCHHIT` 45 kHz rate + `$010B` default tempo. Verified: Z80 driver 4,382 B, `audio.bin` 90,109 B, 15.9s live WAV RMS 3151.7, peak 17615, 0 clips, ROM `3,235,837` B.
+- 2026-11-23: **Wave 1 per-stage palette plans (`plan4`..`plan7`) integrated** (`tools/gfxconv.py`
+  `VARIANTS`, `src/genvram.asm` `GenPlans`/`GenPlanSections`/`GenStagePlanTab`/`GenSetStagePlan`,
+  `src/main.asm`, `src/gen/unit103.asm`, `src/gen/unit104.asm`, `build.sh`): Freeze Man (`$01`,
+  `plan4`, set 20 @ `$1100`, 77.6% exact BG px, `cmpshot.py` diff 14.0), Cloud Man (`$02`, `plan5`,
+  set 2 @ `$1100`, 84.9% exact BG px), Junk Man (`$03`, `plan6`, set 3 @ `$1100`, 81.4% exact BG px,
+  `cmpshot.py` diff 12.1), Burst Man (`$07`, `plan7`, set 23 @ `$1100`, 71.0% exact BG px,
+  `cmpshot.py` diff 16.2). Also fixed `CODE_C0174E` overwriting `GEN_PLAN` to `PLAN_STAGE` for
+  `$0B73 != 0` and called `GenSetStagePlan` at `CODE_C0212A` so initial screen tilemaps use the
+  stage's `TileLines` immediately. Verified: ROM `3,235,271` B (~63.6 KB free before `SNESROM`
+  `$100000`), 0 traps across all 4 stages, `syncdiff.py` 2,200f (`no divergence`, 0 unmatched),
+  `perf.sh 5` (`138 ticks/300 frames`). Updated `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: **Wave 1 Robot Masters + Shop/Password/Continue ported** (`unit166`..`unit225` from
+  `ref/cov_rm1.bin` / `build/work5/`, +2,194 routines -> **4,530 ported routines**, 402 stubs):
+  Freeze Man (`$01`), Cloud Man (`$02`), Junk Man (`$03`), Burst Man (`$07`) stages, bosses,
+  weapons, Auto's Shop, Password, Game Over/Continue. Fixed `GenPrepInline_ee` overflow stack bug
+  (`src/genvram.asm`) and `CODE_C15E1A` CCR stack balance (`src/gen/unit173.asm`). Verified on
+  Genesis: 0 traps across all 21 Wave 1 tests; `syncdiff.py` 2,200f (`no divergence`, 0 unmatched);
+  `perf.sh 5` (`130 ticks/300 frames`); ROM `3,235,271` B. Updated `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: Intro Stage finished through **Bass encounter, Bass fight, post-Bass cutscene
+  (Bass & Treble), Stage Clear, and Stage Select** (`unit159`..`unit165` from `ref/cov_bass.bin` /
+  `build/work4/`, 1,640 instructions -> 2,336 ported routines, 364 stubs): Stage Clear/Select
+  (`CODE_C013BA..C03895`, `CODE_C3BAA6..C3BB36`), Bass boss AI & Treble cutscene
+  (`CODE_C32AE9..C33351`), Bass projectiles & effects (`CODE_C36489..C36521`, `CODE_C3A18B..C3A1B1`).
+  Verified on Genesis: 0 traps (`TRAP_ADDR=$00000000`) through Bass fight, Bass & Treble cutscene,
+  Stage Clear, and Stage Select (`mode=04`); `syncdiff.py` (`no divergence`, 0 unmatched);
+  `perf.sh 20` (`130 ticks/300 frames`). Copied verified ROM to `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: Audio accuracy fix (`tools/z80drv.py`, `tools/musicconv.py`): fixed FM F-num
+  low-byte `$78` clobber + 1-octave-flat `TblFmFnum` (`2**17`), logarithmic `TblVolToTl`
+  volume curve + PSG balance, dynamic per-patch DAC/Noise routing (`T_PTYPE`, fixing 29
+  mixed-channel bugs across 14 songs), `Op1A` vibrato bug + triangle-wave vibrato + smooth
+  1/16-semitone `2x` portamento on FM & PSG, exact 10,140 Hz DAC rate & 30–38 kHz BRR drum
+  resampling, Flute/+12st & Strings fast-attack & bass/lead patch balance. Verified vs SNES
+  WAVs (Intro chroma `0.696@0st`, Title `0.673@0st`, 0.99x tempo, 0 clips), `syncdiff.py`
+  (`no divergence`), `perf.sh` (130 ticks/300 frames). Updated `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: Pause Menu & Rush Coil ported (`unit152`..`unit158` from `ref/cov_m3.bin` /
+  `build/work3/`, 1,655 instructions -> 2,131 ported routines, 351 stubs): `CODE_C03A3E`,
+  Pause / Weapon Select (`CODE_C0441E..C04F6F`), hitbox/platform carry (`CODE_C10A7E..C10CA4`),
+  weapon switch (`CODE_C12C9B..C12D08`), Rush spawn (`CODE_C13001`/`C13040`), and Rush Coil
+  (`CODE_C14398..C14EB3`). Verified: `syncdiff.py` (`no divergence`, 0 unmatched), all six
+  30k-frame `in_cov1-6` runs (0 traps), and live Pause -> Rush Coil summon (0 traps).
+  Copied verified ROM to `build/MM7-Genesis-test-2026-11-23.bin`.
+- 2026-11-23: Full MM7 music & SFX audio engine (`tools/z80drv.py`, `tools/musicconv.py`,
+  `tools/sfxbuild.py`, `src/sound.asm`, `src/apu.asm`): Z80 FM (5 ch) + Ch6 DAC (6
+  BRR-decoded MM7 drums @ 8.5 kHz) + PSG (3 tone + 1 noise) driver playing all 37 songs
+  and 121 stereo SFX with priority voice-stealing & music restore, pause/resume/fade/stop.
+  ROM shrunk `3,976,590 -> 3,235,271` bytes (-741 KB). Verified with 30s live gameplay
+  `mdrun -wav` (RMS ~1500-3500, peak 13,600, 0 clipping), `syncdiff.py` (`no divergence`,
+  0 unmatched), and `perf.sh` (130 ticks/300 frames, 0% regression).
+- 2026-11-23: Shared sprite colours (`GenObjSharedL1`, `OBJ_TILEMASK` + `NibbleMaskTab`,
+  128-tile `OBJ_POOL` in unused SRAM `$7F:E000-$FB9F`, `OBJ_RQ_MAX = 64`, `OBJ_LUTDIFF`
+  identity skip, `OBJ_DIRTY` immediate pass, dominant anchor-slot placement). Roll,
+  Rush, Dr. Light, Wily, and multi-palette enemies render cleanly simultaneously;
+  4-palette cutscene `cmpshot.py` error 14.6 -> 13.5. Parity: no divergence (0 unmatched).
+  Speed: 130 ticks/300 frames. Coverage: 0 traps over 30,000 frames (`in_cov1_r`).
+- 2026-11-23: V-blank upload pipeline complete (`GenVblPrepare`/`GenVblExec`, CRAM DMA,
+  VDP DMA fill overlapped with `GenBg3ShadowClr`, `$8F80` vertical column DMAs, chunked
+  2-row OBJ batching + even/odd row pairing across `GEN_OBJBUF` + `GEN_SATBACK`,
+  `GEN_BG3SHADOW` + `GenBoxPrepare`, budget guards on `GenRecolorQueue`/`GenFontStep`,
+  early forced-blank in `VInt_frame`, unrolled `GenHdmaTable`). Active-display overruns
+  519 -> 0 (worst exit +34/38 V-blank lines, `V=$FC`) across 12,000 frames (`in_play_t`
+  3k + `in_cov1_r` 6k + `in_cov2_r` 3k), late entries 33 -> 0. Parity: no divergence.
+  Speed: 127 -> 140 ticks/300 frames.
+- 2026-11-22: text box rebuilt (hidden copy + compose, follows SNES scroll), recolour
+  pool eviction + retry.
+- 2026-11-22: unit151 (new coverage), colour-math traps skipped, text box follows the
+  bubble's top row (`GenBubbleTop`), sprite colour tables over 4 lines + owner mapping
+  fix, `GEN_OBJPIN`, GPGX RAM watch (`MM7_WATCH`), v-blank overrun measured.
+- 2026-11-21: flicker fix (SAT on lag frames), speed work (fastmeta, builder, DMA,
+  LUTs) 94 -> 128 ticks/300, slide ported (unit149/150). Parity: no divergence on
+  the standard check.
+- 2026-11-21: bottom dialogue text box (textbox.asm). Parity: no divergence.
+- 2026-11-21: sprites: 16x16 alignment relaxed, left margin = window plane, mid-screen
+  SAT multiplexing (H-int, double-buffered tables), OBJ tile recolouring for palettes
+  without a line (Roll), interrupt stacks, VInt `rte`, Genesis RAM moved below
+  $7E:E000. Car/HUD/Roll correct, background intact. Parity: no divergence (one
+  `$D4` lag-flag sample differs). Speed 95 ticks/300 frames.
+- 2026-11-21: colour pass vs aligned SNES frames: dynamic sprite line 1 (`GenObjDyn`),
+  HUD colours pinned on line 2, BG off line 1, per-section slot sources (`GenSection`,
+  `plan3_sec.asm`), planner on dense snapshots (`ref/plan0d`, mdrun `-every`), position
+  weighting; `tools/cmpshot.py`. Car/HUD/yellow building now match. Parity: no divergence.
+- 2026-11-21: black side margins (14 sprites, black tiles at `$FDA0`, BG3 font tiles
+  moved, CRAM 63 forced black). Parity re-verified: no divergence.
+- 2026-11-21: per-tile palette planning (`tools/tileplan.py`, tile-line tables,
+  solid-tile remap in `GenMapWord`, `GEN_TILELINE`). Intro stage ~86% exact visible
+  BG pixels (was ~81%, pink building blue). Parity re-verified: no divergence.
+- 2026-11-21: sprite-overflow flicker in `GenSprites` (rotating start index `GEN_FLICK`
+  at GENRAM+$102). Parity re-verified. This file created.
