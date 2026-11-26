@@ -47,6 +47,7 @@ Deeper references:
 - **Speed (owner's target: SNES frame rate, 300 ticks per 300 frames, no flicker):**
   147 ticks per 300 video frames at stock clock (batches B1+B2: fused `GenSprChooseH` histogram, 128-word `GEN_OBJATTR`, `GEN_CRAMSRC` dirty cache, `GEN_OAMEND`, `fastmeta` & slot-walk optimizations; idle `CODE_C000A8` rose 25.6% → 28.3%).
   `SPR_MULTIPLEX equ 0` in src/genvram.asm turns sprite multiplexing off.
+- **Ported coverage (2026-11-26):** **10,243 ported routines, 395 stubs** (round 1 of stub porting done: shards c0/c1/c2a/c2b/c3a/c3b/d8 in `unit405..412`, `458..460`, `507..525`, `586..613`, `665..668`, `747..751`, `825..827`; added to `src/gen/accepted.txt`). Remaining stubs are jump-table targets and callees; round 2 is in progress (`build/stubs.asm` lists them). Code from this round is mostly 'not run' in the reference playthrough, so parity/coverage checks do not exercise it; `c2a`/`c2b` were script-assisted and only spot-checked. Weapon Get / Dr. Light's Lab bodies (`CODE_D8E7C3..D8EAAC`) still pending.
 - **Ported coverage:** **6,580 ported routines** (`unit001`, `unit020`, `unit100..unit277`, `unit330`, `unit331` in `src/gen/accepted.txt`; Wave 2+ units placed in `src/gen/units_w2.asm` after `SfxData` at `$316000+`); 479 `CODE_` labels remain auto-stubbed.
   `TRAP_ADDR..TASK_SP68` relocated to `GENRAM+$1190..$11BB` (WRAM `0x4D90`) so Shade Man's `DATA_809179[6]` (`$7E:BC00..$BC1B`) never collides with Genesis RAM.
 
