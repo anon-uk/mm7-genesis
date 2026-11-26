@@ -8,6 +8,7 @@ The project: a hand port of Mega Man 7 (SNES, from Yoshifanatic1's disassembly i
 frame-exact with the SNES original and checked against Snes9x.
 
 Deeper references:
+- [Review quick reference](docs/REVIEW_QUICK_REFERENCE.md) and [stub review packet](docs/STUB_REVIEW.md)
 - `PORTING.md`: conventions (memory map, registers, scheduler, video, controls, stubs, sound)
 - `docs/TRANSLATION_GUIDE.md`: 65816 → 68000 rules (flags, carry, widths, pitfalls)
 - `src/gen/unitNNN.notes.md`: per-unit caveats from translation
@@ -170,7 +171,7 @@ reports a divergence, it prints the frame and differing addresses; dump both RAM
 that frame (`-r`) and compare with `python3 tools/ramcmp.py gen.bin snes.bin`.
 
 **When the port traps** (unported stub, bad opcode, address error): the screen stops;
-`python3 tools/ramcmp.py build/run/gr.bin <snes ram>` prints `TRAP_ADDR` (GENRAM+0) =
+`python3 tools/ramcmp.py build/run/gr.bin <snes ram>` prints [`TRAP_ADDR`](src/ram.asm#L12) =
 the SNES address of the missing routine, plus registers. Use `MM7_PCHIST` and
 `tools/pcsym.py` to see how it got there.
 
@@ -428,6 +429,9 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   priority-based SFX voice-stealing and seamless music channel restore.
 
 ## 7. Change log
+- 2026-11-26: Added a review quick reference and indexed all 420 active stubs by
+  shard. Checked the existing D8 candidate in isolation and recorded its
+  pending integration and runtime checks in the stub review packet.
 - 2026-11-26: Fixed `tools/perf.sh` to count the full 300-frame window, use
   fresh temporary captures, and stop on emulator errors or incomplete data.
   Corrected the profiler's units to master clocks. The stock-clock intro-stage
