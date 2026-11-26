@@ -1,5 +1,6 @@
 # MM7 Genesis port — instructions for AI agents
 
+**Several agents work on this repo: read `../AGENTS.md` (sync, branch and unit-number rules) before anything else.**
 Read `HANDOFF.md` first (status, decisions, todo), then `PORTING.md` and
 `docs/TRANSLATION_GUIDE.md`. Keep `HANDOFF.md` current with every change.
 
