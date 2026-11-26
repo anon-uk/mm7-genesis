@@ -431,176 +431,293 @@ CODE_C2F6E8:
 CODE_C2F844:
 	move.l	#$00C2F844, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C315A7:
-	move.l	#$00C315A7, (TRAP_ADDR).l
+CODE_C31670:
+	move.l	#$00C31670, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C315D2:
-	move.l	#$00C315D2, (TRAP_ADDR).l
+CODE_C31708:
+	move.l	#$00C31708, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3161E:
-	move.l	#$00C3161E, (TRAP_ADDR).l
+CODE_C31710:
+	move.l	#$00C31710, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C31640:
-	move.l	#$00C31640, (TRAP_ADDR).l
+CODE_C3171B:
+	move.l	#$00C3171B, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3180D:
-	move.l	#$00C3180D, (TRAP_ADDR).l
+CODE_C31788:
+	move.l	#$00C31788, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C31859:
-	move.l	#$00C31859, (TRAP_ADDR).l
+CODE_C3196F:
+	move.l	#$00C3196F, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C31897:
-	move.l	#$00C31897, (TRAP_ADDR).l
+CODE_C31A44:
+	move.l	#$00C31A44, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3194E:
-	move.l	#$00C3194E, (TRAP_ADDR).l
+CODE_C31AC8:
+	move.l	#$00C31AC8, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C319C3:
-	move.l	#$00C319C3, (TRAP_ADDR).l
+CODE_C31AE3:
+	move.l	#$00C31AE3, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C319E4:
-	move.l	#$00C319E4, (TRAP_ADDR).l
+CODE_C31E0B:
+	move.l	#$00C31E0B, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C319FA:
-	move.l	#$00C319FA, (TRAP_ADDR).l
+CODE_C32083:
+	move.l	#$00C32083, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C31A05:
-	move.l	#$00C31A05, (TRAP_ADDR).l
+CODE_C32116:
+	move.l	#$00C32116, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C31A37:
-	move.l	#$00C31A37, (TRAP_ADDR).l
+CODE_C3290E:
+	move.l	#$00C3290E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C32077:
-	move.l	#$00C32077, (TRAP_ADDR).l
+CODE_C32EEB:
+	move.l	#$00C32EEB, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C32E6A:
-	move.l	#$00C32E6A, (TRAP_ADDR).l
+CODE_C32EF9:
+	move.l	#$00C32EF9, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C32EA4:
-	move.l	#$00C32EA4, (TRAP_ADDR).l
+CODE_C32EFD:
+	move.l	#$00C32EFD, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C32ECF:
-	move.l	#$00C32ECF, (TRAP_ADDR).l
+CODE_C32F02:
+	move.l	#$00C32F02, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C32F50:
-	move.l	#$00C32F50, (TRAP_ADDR).l
+CODE_C32F08:
+	move.l	#$00C32F08, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33128:
-	move.l	#$00C33128, (TRAP_ADDR).l
+CODE_C32F0C:
+	move.l	#$00C32F0C, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C331E4:
-	move.l	#$00C331E4, (TRAP_ADDR).l
+CODE_C33060:
+	move.l	#$00C33060, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33204:
-	move.l	#$00C33204, (TRAP_ADDR).l
+CODE_C332CE:
+	move.l	#$00C332CE, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33247:
-	move.l	#$00C33247, (TRAP_ADDR).l
+CODE_C332E4:
+	move.l	#$00C332E4, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33281:
-	move.l	#$00C33281, (TRAP_ADDR).l
+CODE_C332F0:
+	move.l	#$00C332F0, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C332AC:
-	move.l	#$00C332AC, (TRAP_ADDR).l
+CODE_C3331B:
+	move.l	#$00C3331B, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C332E5:
-	move.l	#$00C332E5, (TRAP_ADDR).l
+CODE_C33338:
+	move.l	#$00C33338, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33352:
-	move.l	#$00C33352, (TRAP_ADDR).l
+CODE_C3335F:
+	move.l	#$00C3335F, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33DA9:
-	move.l	#$00C33DA9, (TRAP_ADDR).l
+CODE_C33371:
+	move.l	#$00C33371, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C33E14:
-	move.l	#$00C33E14, (TRAP_ADDR).l
+CODE_C33450:
+	move.l	#$00C33450, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C34B3E:
-	move.l	#$00C34B3E, (TRAP_ADDR).l
+CODE_C33591:
+	move.l	#$00C33591, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C34C27:
-	move.l	#$00C34C27, (TRAP_ADDR).l
+CODE_C33E1D:
+	move.l	#$00C33E1D, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C34CEC:
-	move.l	#$00C34CEC, (TRAP_ADDR).l
+CODE_C34370:
+	move.l	#$00C34370, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C34D53:
-	move.l	#$00C34D53, (TRAP_ADDR).l
+CODE_C34B6D:
+	move.l	#$00C34B6D, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35098:
-	move.l	#$00C35098, (TRAP_ADDR).l
+CODE_C34B7D:
+	move.l	#$00C34B7D, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35321:
-	move.l	#$00C35321, (TRAP_ADDR).l
+CODE_C34B93:
+	move.l	#$00C34B93, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35574:
-	move.l	#$00C35574, (TRAP_ADDR).l
+CODE_C34BA9:
+	move.l	#$00C34BA9, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C356B4:
-	move.l	#$00C356B4, (TRAP_ADDR).l
+CODE_C34BF4:
+	move.l	#$00C34BF4, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35896:
-	move.l	#$00C35896, (TRAP_ADDR).l
+CODE_C34C39:
+	move.l	#$00C34C39, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3596F:
-	move.l	#$00C3596F, (TRAP_ADDR).l
+CODE_C34C89:
+	move.l	#$00C34C89, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35970:
-	move.l	#$00C35970, (TRAP_ADDR).l
+CODE_C34CBB:
+	move.l	#$00C34CBB, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C35C49:
-	move.l	#$00C35C49, (TRAP_ADDR).l
+CODE_C34CE1:
+	move.l	#$00C34CE1, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36034:
-	move.l	#$00C36034, (TRAP_ADDR).l
+CODE_C34CFC:
+	move.l	#$00C34CFC, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36035:
-	move.l	#$00C36035, (TRAP_ADDR).l
+CODE_C34D20:
+	move.l	#$00C34D20, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C362A5:
-	move.l	#$00C362A5, (TRAP_ADDR).l
+CODE_C34D48:
+	move.l	#$00C34D48, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C363EA:
-	move.l	#$00C363EA, (TRAP_ADDR).l
+CODE_C34D5E:
+	move.l	#$00C34D5E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36424:
-	move.l	#$00C36424, (TRAP_ADDR).l
+CODE_C34D5F:
+	move.l	#$00C34D5F, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36526:
-	move.l	#$00C36526, (TRAP_ADDR).l
+CODE_C34EC0:
+	move.l	#$00C34EC0, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36587:
-	move.l	#$00C36587, (TRAP_ADDR).l
+CODE_C350A2:
+	move.l	#$00C350A2, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C365F3:
-	move.l	#$00C365F3, (TRAP_ADDR).l
+CODE_C3510E:
+	move.l	#$00C3510E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36867:
-	move.l	#$00C36867, (TRAP_ADDR).l
+CODE_C3534D:
+	move.l	#$00C3534D, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36A86:
-	move.l	#$00C36A86, (TRAP_ADDR).l
+CODE_C35390:
+	move.l	#$00C35390, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36B7B:
-	move.l	#$00C36B7B, (TRAP_ADDR).l
+CODE_C353CE:
+	move.l	#$00C353CE, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36C2D:
-	move.l	#$00C36C2D, (TRAP_ADDR).l
+CODE_C3557E:
+	move.l	#$00C3557E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C36F06:
-	move.l	#$00C36F06, (TRAP_ADDR).l
+CODE_C355B1:
+	move.l	#$00C355B1, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3706C:
-	move.l	#$00C3706C, (TRAP_ADDR).l
+CODE_C356C6:
+	move.l	#$00C356C6, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C3724D:
-	move.l	#$00C3724D, (TRAP_ADDR).l
+CODE_C356F6:
+	move.l	#$00C356F6, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C37321:
-	move.l	#$00C37321, (TRAP_ADDR).l
+CODE_C35856:
+	move.l	#$00C35856, (TRAP_ADDR).l
 	jmp	Trap
-CODE_C376C5:
-	move.l	#$00C376C5, (TRAP_ADDR).l
+CODE_C3585D:
+	move.l	#$00C3585D, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C3589F:
+	move.l	#$00C3589F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C358C1:
+	move.l	#$00C358C1, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35A29:
+	move.l	#$00C35A29, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35A5F:
+	move.l	#$00C35A5F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35AC4:
+	move.l	#$00C35AC4, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35ACC:
+	move.l	#$00C35ACC, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35C6C:
+	move.l	#$00C35C6C, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35D03:
+	move.l	#$00C35D03, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C35D60:
+	move.l	#$00C35D60, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36071:
+	move.l	#$00C36071, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36162:
+	move.l	#$00C36162, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C362AE:
+	move.l	#$00C362AE, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36309:
+	move.l	#$00C36309, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C363F3:
+	move.l	#$00C363F3, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36402:
+	move.l	#$00C36402, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36441:
+	move.l	#$00C36441, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36484:
+	move.l	#$00C36484, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36618:
+	move.l	#$00C36618, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C3671D:
+	move.l	#$00C3671D, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36876:
+	move.l	#$00C36876, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36895:
+	move.l	#$00C36895, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C368FD:
+	move.l	#$00C368FD, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C368FE:
+	move.l	#$00C368FE, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C3693F:
+	move.l	#$00C3693F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36AE6:
+	move.l	#$00C36AE6, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36B38:
+	move.l	#$00C36B38, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36BC9:
+	move.l	#$00C36BC9, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36C28:
+	move.l	#$00C36C28, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36C38:
+	move.l	#$00C36C38, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36C84:
+	move.l	#$00C36C84, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36D53:
+	move.l	#$00C36D53, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36F45:
+	move.l	#$00C36F45, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C36FA0:
+	move.l	#$00C36FA0, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C37077:
+	move.l	#$00C37077, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C370C3:
+	move.l	#$00C370C3, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C3714A:
+	move.l	#$00C3714A, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C376D2:
+	move.l	#$00C376D2, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C3774F:
+	move.l	#$00C3774F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_C377D3:
+	move.l	#$00C377D3, (TRAP_ADDR).l
 	jmp	Trap
 CODE_C38B8D:
 	move.l	#$00C38B8D, (TRAP_ADDR).l
@@ -836,6 +953,9 @@ CODE_C3E9D4:
 CODE_C3EC2F:
 	move.l	#$00C3EC2F, (TRAP_ADDR).l
 	jmp	Trap
+CODE_C3EFD2:
+	move.l	#$00C3EFD2, (TRAP_ADDR).l
+	jmp	Trap
 CODE_C3F05B:
 	move.l	#$00C3F05B, (TRAP_ADDR).l
 	jmp	Trap
@@ -890,126 +1010,321 @@ CODE_C3FDC0:
 CODE_C3FE6C:
 	move.l	#$00C3FE6C, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89CDE:
-	move.l	#$00D89CDE, (TRAP_ADDR).l
+CODE_D89CFF:
+	move.l	#$00D89CFF, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89CEA:
-	move.l	#$00D89CEA, (TRAP_ADDR).l
+CODE_D89D6B:
+	move.l	#$00D89D6B, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89D8B:
-	move.l	#$00D89D8B, (TRAP_ADDR).l
+CODE_D89E65:
+	move.l	#$00D89E65, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89DB9:
-	move.l	#$00D89DB9, (TRAP_ADDR).l
+CODE_D89EEE:
+	move.l	#$00D89EEE, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89DD4:
-	move.l	#$00D89DD4, (TRAP_ADDR).l
+CODE_D89F02:
+	move.l	#$00D89F02, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D89EDC:
-	move.l	#$00D89EDC, (TRAP_ADDR).l
+CODE_D89F40:
+	move.l	#$00D89F40, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8A07D:
-	move.l	#$00D8A07D, (TRAP_ADDR).l
+CODE_D89F45:
+	move.l	#$00D89F45, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8A17A:
-	move.l	#$00D8A17A, (TRAP_ADDR).l
+CODE_D8A0AF:
+	move.l	#$00D8A0AF, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8A1D2:
-	move.l	#$00D8A1D2, (TRAP_ADDR).l
+CODE_D8A0F3:
+	move.l	#$00D8A0F3, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8A2EB:
-	move.l	#$00D8A2EB, (TRAP_ADDR).l
+CODE_D8A126:
+	move.l	#$00D8A126, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8ABB7:
-	move.l	#$00D8ABB7, (TRAP_ADDR).l
+CODE_D8A129:
+	move.l	#$00D8A129, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CACC:
-	move.l	#$00D8CACC, (TRAP_ADDR).l
+CODE_D8A1A1:
+	move.l	#$00D8A1A1, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CB24:
-	move.l	#$00D8CB24, (TRAP_ADDR).l
+CODE_D8A1B7:
+	move.l	#$00D8A1B7, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CB25:
-	move.l	#$00D8CB25, (TRAP_ADDR).l
+CODE_D8A1D1:
+	move.l	#$00D8A1D1, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CB5F:
-	move.l	#$00D8CB5F, (TRAP_ADDR).l
+CODE_D8A202:
+	move.l	#$00D8A202, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CBDE:
-	move.l	#$00D8CBDE, (TRAP_ADDR).l
+CODE_D8A256:
+	move.l	#$00D8A256, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CC34:
-	move.l	#$00D8CC34, (TRAP_ADDR).l
+CODE_D8A265:
+	move.l	#$00D8A265, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CC64:
-	move.l	#$00D8CC64, (TRAP_ADDR).l
+CODE_D8A2AB:
+	move.l	#$00D8A2AB, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CC71:
-	move.l	#$00D8CC71, (TRAP_ADDR).l
+CODE_D8A2CF:
+	move.l	#$00D8A2CF, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CC75:
-	move.l	#$00D8CC75, (TRAP_ADDR).l
+CODE_D8A2D3:
+	move.l	#$00D8A2D3, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CC82:
-	move.l	#$00D8CC82, (TRAP_ADDR).l
+CODE_D8A303:
+	move.l	#$00D8A303, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CCC3:
-	move.l	#$00D8CCC3, (TRAP_ADDR).l
+CODE_D8A401:
+	move.l	#$00D8A401, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CD2B:
-	move.l	#$00D8CD2B, (TRAP_ADDR).l
+CODE_D8A564:
+	move.l	#$00D8A564, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CD4E:
-	move.l	#$00D8CD4E, (TRAP_ADDR).l
+CODE_D8A7E2:
+	move.l	#$00D8A7E2, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CDDD:
-	move.l	#$00D8CDDD, (TRAP_ADDR).l
+CODE_D8A947:
+	move.l	#$00D8A947, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CDEF:
-	move.l	#$00D8CDEF, (TRAP_ADDR).l
+CODE_D8A999:
+	move.l	#$00D8A999, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CE01:
-	move.l	#$00D8CE01, (TRAP_ADDR).l
+CODE_D8AA61:
+	move.l	#$00D8AA61, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CE2D:
-	move.l	#$00D8CE2D, (TRAP_ADDR).l
+CODE_D8AA80:
+	move.l	#$00D8AA80, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8CF8A:
-	move.l	#$00D8CF8A, (TRAP_ADDR).l
+CODE_D8AAB3:
+	move.l	#$00D8AAB3, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D3FE:
-	move.l	#$00D8D3FE, (TRAP_ADDR).l
+CODE_D8ACF1:
+	move.l	#$00D8ACF1, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D412:
-	move.l	#$00D8D412, (TRAP_ADDR).l
+CODE_D8ADCF:
+	move.l	#$00D8ADCF, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D421:
-	move.l	#$00D8D421, (TRAP_ADDR).l
+CODE_D8AE2E:
+	move.l	#$00D8AE2E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D514:
-	move.l	#$00D8D514, (TRAP_ADDR).l
+CODE_D8AE9E:
+	move.l	#$00D8AE9E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D526:
-	move.l	#$00D8D526, (TRAP_ADDR).l
+CODE_D8AF08:
+	move.l	#$00D8AF08, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8D61C:
-	move.l	#$00D8D61C, (TRAP_ADDR).l
+CODE_D8AF8D:
+	move.l	#$00D8AF8D, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8DA66:
-	move.l	#$00D8DA66, (TRAP_ADDR).l
+CODE_D8AFE3:
+	move.l	#$00D8AFE3, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8E082:
-	move.l	#$00D8E082, (TRAP_ADDR).l
+CODE_D8B020:
+	move.l	#$00D8B020, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8E09B:
-	move.l	#$00D8E09B, (TRAP_ADDR).l
+CODE_D8B13E:
+	move.l	#$00D8B13E, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8E7B1:
-	move.l	#$00D8E7B1, (TRAP_ADDR).l
+CODE_D8B194:
+	move.l	#$00D8B194, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8ED98:
-	move.l	#$00D8ED98, (TRAP_ADDR).l
+CODE_D8B3DF:
+	move.l	#$00D8B3DF, (TRAP_ADDR).l
 	jmp	Trap
-CODE_D8EE70:
-	move.l	#$00D8EE70, (TRAP_ADDR).l
+CODE_D8B463:
+	move.l	#$00D8B463, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B489:
+	move.l	#$00D8B489, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B52F:
+	move.l	#$00D8B52F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B579:
+	move.l	#$00D8B579, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B5CE:
+	move.l	#$00D8B5CE, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B625:
+	move.l	#$00D8B625, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B666:
+	move.l	#$00D8B666, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B6C6:
+	move.l	#$00D8B6C6, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B753:
+	move.l	#$00D8B753, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B786:
+	move.l	#$00D8B786, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B842:
+	move.l	#$00D8B842, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B8CE:
+	move.l	#$00D8B8CE, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8B9CC:
+	move.l	#$00D8B9CC, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CB9F:
+	move.l	#$00D8CB9F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CBCE:
+	move.l	#$00D8CBCE, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CE4F:
+	move.l	#$00D8CE4F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CE7C:
+	move.l	#$00D8CE7C, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CECA:
+	move.l	#$00D8CECA, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CEF4:
+	move.l	#$00D8CEF4, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8CFC6:
+	move.l	#$00D8CFC6, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D002:
+	move.l	#$00D8D002, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D141:
+	move.l	#$00D8D141, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D543:
+	move.l	#$00D8D543, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D54E:
+	move.l	#$00D8D54E, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D55F:
+	move.l	#$00D8D55F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D574:
+	move.l	#$00D8D574, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D583:
+	move.l	#$00D8D583, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D58F:
+	move.l	#$00D8D58F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D594:
+	move.l	#$00D8D594, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D599:
+	move.l	#$00D8D599, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D5AA:
+	move.l	#$00D8D5AA, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D5D8:
+	move.l	#$00D8D5D8, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D5ED:
+	move.l	#$00D8D5ED, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D5FC:
+	move.l	#$00D8D5FC, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D637:
+	move.l	#$00D8D637, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D646:
+	move.l	#$00D8D646, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D673:
+	move.l	#$00D8D673, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D742:
+	move.l	#$00D8D742, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D749:
+	move.l	#$00D8D749, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D799:
+	move.l	#$00D8D799, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D7EF:
+	move.l	#$00D8D7EF, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D827:
+	move.l	#$00D8D827, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D880:
+	move.l	#$00D8D880, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D8B1:
+	move.l	#$00D8D8B1, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8D8F6:
+	move.l	#$00D8D8F6, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8DB15:
+	move.l	#$00D8DB15, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8DB5F:
+	move.l	#$00D8DB5F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8DE6F:
+	move.l	#$00D8DE6F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E086:
+	move.l	#$00D8E086, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E15C:
+	move.l	#$00D8E15C, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E1F0:
+	move.l	#$00D8E1F0, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E6B4:
+	move.l	#$00D8E6B4, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E7C3:
+	move.l	#$00D8E7C3, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E81B:
+	move.l	#$00D8E81B, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E94A:
+	move.l	#$00D8E94A, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8E9C4:
+	move.l	#$00D8E9C4, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EA49:
+	move.l	#$00D8EA49, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EAAC:
+	move.l	#$00D8EAAC, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EDB1:
+	move.l	#$00D8EDB1, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EDFB:
+	move.l	#$00D8EDFB, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EE36:
+	move.l	#$00D8EE36, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EE53:
+	move.l	#$00D8EE53, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EE87:
+	move.l	#$00D8EE87, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EE93:
+	move.l	#$00D8EE93, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EE9F:
+	move.l	#$00D8EE9F, (TRAP_ADDR).l
+	jmp	Trap
+CODE_D8EEC1:
+	move.l	#$00D8EEC1, (TRAP_ADDR).l
 	jmp	Trap
