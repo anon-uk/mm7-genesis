@@ -1,0 +1,12 @@
+# unit760 notes (shard c3b, C3F5B5-C3FCE8)
+- CODE_C3F5B5: `INC.b $02` under A16 is a 16-bit increment of $02/$03 (even address, LDW/STW).
+- CODE_C3F5E4: `TSB.w $00BA`/`TRB.w $00BA` with A=$02 (A8 so byte ops) -> `or.b d0` / `andi.b #$FD`. Z flags of TSB/TRB are not used.
+- CODE_C3F5F0: `CMP.w #$02F0 / SEP #$20 / BCC` -> `cmpi.w / blo` (SEP doesn't touch carry).
+- CODE_C3FBC9: PHX/PLX around JSL C02CB5 in X8 done as word push/pop of d1.
+- CODE_C3FC6C: `SEP #$31` sets carry, so the following `SBC.b #$0C` has carry=1 -> plain `subi.b`. SEP also clears d1/d2 high bytes (done after the JSL C02CB5). Loop at C3FCB9 ends in an intentional infinite BRA (C3FCCF) if no object $4E found.
+- CODE_C3FCDA: `LDX.b $0E` after REP #$10 is 16-bit (LDW).
+- CODE_C3FCE8: `INC.b $01` x2 under A16 are 16-bit memory increments (byte moves, odd address).
+- CODE_C3FA96/C3FAA8: `STA.b $01` with A16 writes $01 and $02.
+- CODE_C3FA02: Z of `TXA` (8-bit) after C1000F; SEP #$30 clears d1/d2.
+- Jump table targets and callee stubs (C3FAAE, C3FB2C, C3FB57, C3FAD7, C3F88C ...) not in my list remain stubs.
+- No hardware register writes.
