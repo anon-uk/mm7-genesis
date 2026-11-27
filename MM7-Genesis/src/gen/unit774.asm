@@ -89,8 +89,9 @@ CODE_C3F370:
 	lsl.w	#8, d0
 	move.b	(a1,d1.w), d0			; LDA.w DATA_80DE18,x
 	move.w	d0, d1				; TAX
-	lea	(W).w, a0
-	LDWB	$10(a0,d1.w), $11(a0,d1.w), d0	; LDA.w $0010,x
+	move.w	d1, d3				; x = ROM record pointer (DATA_80DE18)
+	jsr	CODE_C3D861_db80		; a0 = $80:d3
+	LDWB	$10(a0), $11(a0), d0		; LDA.w $0010,x
 	STW	d0, (W+$0004).w
 	andi.w	#$00FF, d1			; SEP #$30
 	andi.w	#$00FF, d2
@@ -153,27 +154,30 @@ CODE_C3F3DC:
 	lsl.w	#8, d0
 	move.b	(a1,d1.w), d0			; LDA.w DATA_80DE18,x
 	move.w	d0, d1				; TAX
-	lea	(W).w, a0
-	move.b	$12(a0,d1.w), d0		; SEP #$20 : LDA.w $0012,x
+	move.w	d1, d3				; x = ROM record pointer (DATA_80DE18)
+	jsr	CODE_C3D861_db80		; a0 = $80:d3
+	move.b	$12(a0), d0			; SEP #$20 : LDA.w $0012,x
 	bmi	CODE_C3F424
 	move.b	#$00, d0			; LDA #$00 : XBA
 	ror.w	#8, d0
-	move.b	$13(a0,d1.w), d0		; LDA.w $0013,x
+	move.b	$13(a0), d0			; LDA.w $0013,x
 	STW	d1, (W+$0000).w			; STX.w $0000
 	move.w	d0, d1				; TAX
 	jsr	CODE_C1080B			; Z = found, d1 = slot
 	bne	CODE_C3F424
-	lea	(W).w, a0
-	LDW	(W+$0000).w, d2			; LDY.w $0000
-	addq.b	#1, (a0,d1.w)			; INC.w $0000,x
-	move.b	$12(a0,d2.w), d0
-	move.b	d0, $0A(a0,d1.w)
-	move.b	$18(a0,d2.w), d0
-	move.b	d0, $0B(a0,d1.w)
-	LDWB	$14(a0,d2.w), $15(a0,d2.w), d0	; REP #$20 : LDA.w $0014,y
-	STWB	d0, $05(a0,d1.w), $06(a0,d1.w)
-	LDWB	$16(a0,d2.w), $17(a0,d2.w), d0
-	STWB	d0, $08(a0,d1.w), $09(a0,d1.w)
+	lea	(W).w, a1			; new object slot (d1) lives in work RAM
+	LDW	(W+$0000).w, d2			; LDY.w $0000 = ROM record pointer
+	addq.b	#1, (a1,d1.w)			; INC.w $0000,x
+	move.w	d2, d3
+	jsr	CODE_C3D861_db80		; a0 = $80:d2 (record, ROM)
+	move.b	$12(a0), d0			; LDA.w $0012,y
+	move.b	d0, $0A(a1,d1.w)
+	move.b	$18(a0), d0
+	move.b	d0, $0B(a1,d1.w)
+	LDWB	$14(a0), $15(a0), d0		; REP #$20 : LDA.w $0014,y
+	STWB	d0, $05(a1,d1.w), $06(a1,d1.w)
+	LDWB	$16(a0), $17(a0), d0
+	STWB	d0, $08(a1,d1.w), $09(a1,d1.w)
 	move.b	#$00, d0			; SEP #$30 : LDA #$00 (Z = 1)
 CODE_C3F424:
 	move	sr, d4				; SEP #$10 does not change flags

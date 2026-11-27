@@ -21,11 +21,12 @@ CODE_C3F25C:
 	lsl.w	#8, d0
 	move.b	(a1,d1.w), d0
 	move.w	d0, d1			; TAX
-	; LDA.w $0019,x
-	lea	(W).w, a0
-	move.b	$1A(a0,d1.w), d0
+	; LDA.w $0019,x : x = ROM record pointer (DATA_80DE18), read through bank $80
+	move.w	d1, d3
+	jsr	CODE_C3D861_db80
+	move.b	$1A(a0), d0
 	lsl.w	#8, d0
-	move.b	$19(a0,d1.w), d0
+	move.b	$19(a0), d0
 	tst.w	d0
 	; SEP.b #$30
 	move	sr, d6			; save flags across X truncation
@@ -210,8 +211,9 @@ CODE_C3F427:
 	move.b	1(a1,d2.w), d1
 	lsl.w	#8, d1
 	move.b	(a1,d2.w), d1
-	lea	(W).w, a0		; BIT.w $001A,x (A8): V = bit 6 -> returned in 68k V
-	move.b	$1A(a0,d1.w), d3
+	move.w	d1, d3			; BIT.w $001A,x : x = ROM record pointer (DATA_80DE18)
+	jsr	CODE_C3D861_db80	; a0 = $80:d3 (ROM)
+	move.b	$1A(a0), d3		; BIT.w $001A,x (A8): V = bit 6 -> returned in 68k V
 	andi.w	#$00FF, d1		; SEP #$10 (done before building V; andi would clear V)
 	andi.w	#$00FF, d2
 	btst	#6, d3
@@ -237,11 +239,12 @@ CODE_C3F48B:
 	move.b	(a1,d1.w), d0
 	move.w	d0, d2			; TAY
 CODE_C3F498:
-	; LDA.w $0001,y
-	lea	(W).w, a0
-	move.b	$02(a0,d2.w), d0
+	; LDA.w $0001,y : y = record-list pointer (DATA_80DE8C: ROM $DExx, or RAM): resolve through bank $80
+	move.w	d2, d3
+	jsr	CODE_C3D861_db80		; a0 = $80:d2
+	move.b	$02(a0), d0
 	lsl.w	#8, d0
-	move.b	$01(a0,d2.w), d0
+	move.b	$01(a0), d0
 	andi.w	#$00FF, d0			; AND.w #$00FF
 	btst	#7, d0			; BIT.w #$0080
 	bne	CODE_C3F4CD
@@ -253,42 +256,44 @@ CODE_C3F498:
 	jsr	CODE_C10818			; JSL.l CODE_C10818
 	bne	CODE_C3F4C5
 	; REP.b #$30
-	; INC.w $0000,x
-	lea	(W).w, a0
-	move.b	$01(a0,d1.w), d3
+	; INC.w $0000,x : x = new object slot (work RAM)
+	lea	(W).w, a1
+	move.b	$01(a1,d1.w), d3
 	lsl.w	#8, d3
-	move.b	$00(a0,d1.w), d3
+	move.b	$00(a1,d1.w), d3
 	addq.w	#1, d3
-	move.b	d3, $00(a0,d1.w)
+	move.b	d3, $00(a1,d1.w)
 	ror.w	#8, d3
-	move.b	d3, $01(a0,d1.w)
+	move.b	d3, $01(a1,d1.w)
 	ror.w	#8, d3
+	move.w	d2, d3
+	jsr	CODE_C3D861_db80		; a0 = $80:d2 again (the callee may have clobbered it)
 	; LDA.w $0000,y
-	move.b	$01(a0,d2.w), d0
+	move.b	$01(a0), d0
 	lsl.w	#8, d0
-	move.b	$00(a0,d2.w), d0
+	move.b	$00(a0), d0
 	; STA.w $000A,x
-	move.b	d0, $0A(a0,d1.w)
+	move.b	d0, $0A(a1,d1.w)
 	ror.w	#8, d0
-	move.b	d0, $0B(a0,d1.w)
+	move.b	d0, $0B(a1,d1.w)
 	ror.w	#8, d0
 	; LDA.w $0002,y
-	move.b	$03(a0,d2.w), d0
+	move.b	$03(a0), d0
 	lsl.w	#8, d0
-	move.b	$02(a0,d2.w), d0
+	move.b	$02(a0), d0
 	; STA.w $0005,x
-	move.b	d0, $05(a0,d1.w)
+	move.b	d0, $05(a1,d1.w)
 	ror.w	#8, d0
-	move.b	d0, $06(a0,d1.w)
+	move.b	d0, $06(a1,d1.w)
 	ror.w	#8, d0
 	; LDA.w $0004,y
-	move.b	$05(a0,d2.w), d0
+	move.b	$05(a0), d0
 	lsl.w	#8, d0
-	move.b	$04(a0,d2.w), d0
+	move.b	$04(a0), d0
 	; STA.w $0008,x
-	move.b	d0, $08(a0,d1.w)
+	move.b	d0, $08(a1,d1.w)
 	ror.w	#8, d0
-	move.b	d0, $09(a0,d1.w)
+	move.b	d0, $09(a1,d1.w)
 	ror.w	#8, d0
 CODE_C3F4C5:
 	move.w	d2, d0			; TYA
