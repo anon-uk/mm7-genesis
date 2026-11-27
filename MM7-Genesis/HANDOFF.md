@@ -551,3 +551,9 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   BG pixels (was ~81%, pink building blue). Parity re-verified: no divergence.
 - 2026-11-21: sprite-overflow flicker in `GenSprites` (rotating start index `GEN_FLICK`
   at GENRAM+$102). Parity re-verified. This file created.
+
+## Burst Man "red circles" (2026-11-27)
+Not a graphics bug. They are Mega Man's death-explosion rings: in stage 7 the port reaches the spikes earlier than the
+original (graphics-load task finishes sooner, see timing note), so Mega Man dies ~frame 700 where the original is still
+alive. OAM at the ring frames matches the original (0 bytes differ). Remaining visual difference in stage 7: some BG
+sections use a different palette than the original (orange top bar / purple vs dark-blue room); needs more section plans.
