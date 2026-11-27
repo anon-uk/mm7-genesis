@@ -1,0 +1,4 @@
+- CODE_C14CBC: scans DATA_80A467 (6-byte entries). Y kept as 8-bit (X8) in the loop; widened to X16 only for the $19C0 slot scan, masked at both SEP #$10.
+- CODE_C14CBC: JSR (DATA_C14D4E,x): word table turned to long table (index x*2); carry clear at entry (68k C clear after cmp/moveq). Callees return carry as C and X.
+- CODE_C14D8D/D98/DAA: BIT.b #imm does not alter A, so the test uses d3.
+- CODE_C14DB5: BIT.b $13 with A16 -> V = bit 14 of word $13 = bit 6 of $14 (btst #6,$14).

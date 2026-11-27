@@ -1,0 +1,1 @@
+- CODE_C05673: CODE_C05A4E returns X8 in d1 (unit425). SRAM7F writes follow unit464 style. Direct writes to $0301/$00C9 are shadow RAM, not hardware.

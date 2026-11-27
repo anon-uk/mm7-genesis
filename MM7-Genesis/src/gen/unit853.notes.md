@@ -1,0 +1,1 @@
+- CODE_C31DC3: BIT.b $17 / BVC -> btst #6 on $17. STZ.b $1A with A16 clears the word $1A/$1B (clr.w).

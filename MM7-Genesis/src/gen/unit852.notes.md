@@ -1,0 +1,2 @@
+- CODE_C31CF6/C31D52: callees (C31FF6 etc.) called with plain jsr; return convention RTS as in the dispatcher.
+- No hardware writes; $18/$1A are even object offsets (STW).

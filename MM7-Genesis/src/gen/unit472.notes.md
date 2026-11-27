@@ -1,0 +1,3 @@
+- CODE_C17739: `SBC.w #$0020` has no SEC. Carry at entry is whatever the previous frame's last JSL (CODE_C03C9E) and the scheduler left; not traceable. Assumed C=1 (plain subtract). Off-by-one risk in the $1E00-$20 vs $08 compare.
+- CODE_C175EA / C1760C: $23 and $05 are odd direct-page offsets: byte stores via STWB.
+- Tables DATA_C175E0 / DATA_C176B9: word entries turned into long entries.
