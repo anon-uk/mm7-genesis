@@ -382,7 +382,7 @@ CODE_C36685:
 	bmi	CODE_C36699
 	move.w	#$0300, d0			; LDA.w #$0300
 CODE_C36699:
-	btst	#6, $14(a5)		; BVS: V = bit 14 of the word at $13 (BIT $13 at C36689, A16 / bit 6 of $14); flags clobbered since
+	btst	#6, $14(a5)		; BVS: V = bit 6 of $14 (BIT $14 at C36689); flags clobbered since
 	bne	CODE_C366A7
 	move.w	#$FE80, d0			; LDA.w #$FE80
 	; LDX.b $0B
