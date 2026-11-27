@@ -302,12 +302,6 @@ ExcCommon:
 SnesToGenColor:					; 32768 entries: SNES BGR555 -> Genesis color
 	incbin	"../build/snes2gen_pal.bin"
 	include	"../build/gfx/gfx.asm"
-	include	"../build/gfx/variants.asm"	; converted graphics (data last, code stays contiguous)
-	include	"../build/plans/plan3_sec.asm"	; per-section stage colors (tileplan.py)
-	include	"../build/plans/plan4_sec.asm"
-	include	"../build/plans/plan5_sec.asm"
-	include	"../build/plans/plan6_sec.asm"
-	include	"../build/plans/plan7_sec.asm"
 	even
 
 ; The original SNES ROM, embedded so MM7's tables and pointers stay byte-identical.
@@ -322,4 +316,21 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/stubs.asm"
 	even
 	include	"../build/codemap.asm"
+; Graphics variants and per-section plan colours: plain data reached through long pointers, placed after the
+; SNES image because the area below SNESROM is full (tools/make_stage_plans.py appends plan_sec includes here)
+	include	"../build/gfx/variants.asm"	; converted graphics (data last, code stays contiguous)
+	include	"../build/plans/plan3_sec.asm"	; per-section stage colors (tileplan.py)
+	include	"../build/plans/plan4_sec.asm"
+	include	"../build/plans/plan5_sec.asm"
+	include	"../build/plans/plan6_sec.asm"
+	include	"../build/plans/plan7_sec.asm"
+	include	"../build/plans/plan13_sec.asm"
+	include	"../build/plans/plan14_sec.asm"
+	include	"../build/plans/plan15_sec.asm"
+	include	"../build/plans/plan16_sec.asm"
+	include	"../build/plans/plan17_sec.asm"
+	include	"../build/plans/plan18_sec.asm"
+	include	"../build/plans/plan19_sec.asm"
+	include	"../build/plans/plan20_sec.asm"
+	even
 RomEnd:

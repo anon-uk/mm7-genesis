@@ -170,12 +170,21 @@ VARIANTS = [   # (plan number, stage, set, SNES VRAM word address the set's tile
     (5, 2,  2, 0x1100),  # Cloud Man stage background tiles
     (6, 3,  3, 0x1100),  # Junk Man stage background tiles
     (7, 7, 23, 0x1100),  # Burst Man stage background tiles
+    (13, 4, 21, 0x1100),  # stage $4 background tiles (make_stage_plans.py)
+    (14, 6, 22, 0x1100),  # stage $6 background tiles (make_stage_plans.py)
+    (15, 8, 58, 0x1100),  # stage $8 background tiles (make_stage_plans.py)
+    (16, 9, 94, 0x1100),  # stage $9 background tiles (make_stage_plans.py)
+    (17, 10, 121, 0x1100),  # stage $A background tiles (make_stage_plans.py)
+    (18, 11, 144, 0x1100),  # stage $B background tiles (make_stage_plans.py)
+    (19, 12, 122, 0x1100),  # stage $C background tiles (make_stage_plans.py)
+    (20, 13, 123, 0x1100),  # stage $D background tiles (make_stage_plans.py)
+    (15, 8, 24, 0x2000),  # stage $8 background tiles (make_stage_plans.py)
 ]
 
 def build_variants(outdir):
     import json
     R = rom(); T = gfx_table()
-    recs = []
+    recs = []; plan_lines = {}
     for plan, stage, s, dest in VARIANTS:
         pj = json.load(open(os.path.join(outdir, "..", "plans", f"plan{plan}.json")))
         remap = {int(p): v for p, v in pj["remap"].items()}; owner = {int(t): p for t, p in pj["owner"].items()}
@@ -185,7 +194,7 @@ def build_variants(outdir):
         t0 = (dest - 0x1000) // 16
         changed = 0
         tiles = {int(t): v for t, v in pj.get("tiles", {}).items()}   # tileplan.py: per-tile line + remap
-        lines = bytearray([0xFF] * 1024)
+        lines = plan_lines.setdefault(plan, bytearray([0xFF] * 1024))   # shared by all sets of the plan
         for k in range(len(conv) // 32):
             if t0 + k in tiles:
                 L, rm = tiles[t0 + k]; lines[t0 + k] = L
@@ -215,7 +224,7 @@ def build_variants(outdir):
         # 128 bytes for solid tiles 0-15: [SNES palette * 16 + tile] -> line << 4 | slot. Read by GenMapWord.
         tabs = {plan: tl for plan, stage, s, name, n, tl in recs if tl}
         f.write("GenPlanTiles:\t\t\t\t; per plan: tile -> line table, or 0\n")
-        for plan in range(16): f.write(f"\tdc.l\t{'TileLines%d' % plan if plan in tabs else 0}\n")
+        for plan in range(32): f.write(f"\tdc.l\t{'TileLines%d' % plan if plan in tabs else 0}\n")
         for plan, tl in tabs.items():
             f.write(f"TileLines{plan}:\n")
             for k in range(0, 1024 + 128, 32): f.write("\tdc.b\t" + ",".join(str(x) for x in tl[k:k + 32]) + "\n")
