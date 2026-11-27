@@ -1,0 +1,11 @@
+# unit752 notes (shard c3b, C38B99..C39616)
+- Scaffold-generated then every block read against the SNES source and fixed by hand. All code is "not run"; widths from REP/SEP flow.
+- CODE_C38BE5: `BIT.w #$0080 / BEQ` -> `btst #7,d0` (Z only).
+- CODE_C39031: `REP #$31` clears carry, so `SBC.w #$0003` with no SEC is A-3-1 -> `subi.w #4`. `INC.b $01` twice here are 16-bit (A16) increments of the word at $01-$02 (byte-wise, odd address). Exits in X16/A16 (no SEP), as on SNES.
+- CODE_C38F16/F6F: the PHP at C38F6F and PLP at C38F8D both run with X16 (REP #$10 at C38F16 / C38F59 / dispatch), so no X8 clearing at PLP. Table DATA_C38F2B targets C38F33/3B/4D/59 are not in this list (left as stubs/other units).
+- CODE_C395A5 / C395D2: PHP..PLP around a REP #$10/#$30 body: after PLP X8 restored, `andi.w #$00FF,d1/d2` emitted.
+- CODE_C38D67, C38FE7, C39031: `LDA.w #DATA_80xxxx` immediates become the low 16 bits (`#$CB0D`, `#$CB1B`, `#$CB20`, `#$CAD2`).
+- CODE_C392F8: `TSB.b $14` Z not used afterwards; emitted as `or.b d0,$14(a5)`.
+- CODE_C3944C ends in RTL after `JSR CODE_C39450`: translated as jsr/rts (C39450 is not defined here).
+- DATA_C38C07_68k, DATA_C38D99_68k, DATA_C38F2B_68k are new 68k jump tables; some targets (C38C6A, C38CB8, C38DAD, C38D9D, C38F3B, C38F4D, C38F59, C38F33) are labels that live outside this unit.
+- Alignment assumption: D (a5) is even, so `$18/$1A/$1C/$1E/$08/$02/$0C` word accesses use LDW/STW; odd dp ($05,$1D,$1B,$01) use byte moves.
