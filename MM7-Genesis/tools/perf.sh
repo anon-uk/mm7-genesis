@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 B=tools/bin; [ "$(uname -s)" = Linux ] && B=tools/bin-linux
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+[ -n "${KEEP:-}" ] || trap 'rm -rf "$work"' EXIT
 start=900
 end=1200
 run_profile() {
@@ -38,4 +38,5 @@ print(f"game ticks in {end - start} video frames: {count} (target {end - start})
 delta = array("I", ((new - old) & 0xffffffff for old, new in zip(before, after)))
 (work / "delta.bin").write_bytes(delta.tobytes())
 PY
+echo "profile dir: $work"
 python3 tools/profile.py "$work/delta.bin" "${1:-20}"

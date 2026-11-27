@@ -14,7 +14,7 @@ tot = {}
 for i, c in enumerate(p):
     if c:
         k = bisect.bisect_right(A, i * 2) - 1; n = labs[k][1] if k >= 0 else "?"
-        if not n.startswith("CODE_"): n = n.split("_")[0]
+        if not n.startswith("CODE_") and not (os.environ.get("FULL") and n.startswith(os.environ["FULL"])): n = n.split("_")[0]
         tot[n] = tot.get(n, 0) + c
 T = sum(tot.values()); print("total master clocks", T)
 for n, c in sorted(tot.items(), key=lambda t: -t[1])[:N]: print(f"{100 * c / T:5.1f}% {c:10d} {n}")

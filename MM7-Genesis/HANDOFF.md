@@ -557,3 +557,10 @@ Not a graphics bug. They are Mega Man's death-explosion rings: in stage 7 the po
 original (graphics-load task finishes sooner, see timing note), so Mega Man dies ~frame 700 where the original is still
 alive. OAM at the ring frames matches the original (0 bytes differ). Remaining visual difference in stage 7: some BG
 sections use a different palette than the original (orange top bar / purple vs dark-blue room); needs more section plans.
+
+## Speed analysis (2026-11-27)
+Intro stage, stock clock: 147 ticks/300 frames, 30% idle. A tick costs ~183k 68k cycles vs ~128k per frame, so every tick
+spills into a second frame. GenSprites ~43k cycles/tick, spread evenly over the per-entry paths (8x8 `_t0`, 16x16
+`_bigok`, band histogram, writes); GenMetaWalk ~27k. Micro-optimising these gains only a few % of total; reaching 300/300
+needs ~30% less per tick (e.g. caching unchanged OAM groups, building Genesis sprites directly in GenMetaWalk).
+`tools/perf.sh` now takes `KEEP=1` (keeps profile dir) and `tools/profile.py` takes `FULL=<prefix>` (per-sub-label split).
