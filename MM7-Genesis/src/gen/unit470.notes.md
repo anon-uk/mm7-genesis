@@ -1,0 +1,3 @@
+- State dispatchers C17289/C173DB use JMP (tbl,x), C1733F/C17383 use JSR (tbl,x); word tables turned into long tables.
+- CODE_C17324: 16-bit DEC.b $32 (A16) done as word dec; Z from word result.
+- CODE_C1744F: CODE_C10893 returns X16/Z; d1 masked at SEP #$10 join.

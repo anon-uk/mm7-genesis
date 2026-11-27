@@ -33,6 +33,8 @@ cp gpgx/genesis_plus_gx_libretro.so "$OUT/genesis_plus_gx_libretro.dylib"
 fetch snes9x https://github.com/snes9xgit/snes9x $SNES_REV
 cp "$P/tools/patches/snes9x/libretro/libretro.cpp" snes9x/libretro/
 cp "$P/tools/patches/snes9x/cpuexec.cpp" snes9x/
+cp "$P/tools/patches/snes9x/cpuaddr.h" snes9x/       # MM7_IDXLOG audit hook (tools/audit_idx.py)
+touch snes9x/cpuops.cpp snes9x/cpuexec.cpp           # the libretro Makefile does not track headers
 (cd snes9x/libretro && make -s -j$J)
 cp snes9x/libretro/snes9x_libretro.so "$OUT/snes9x_libretro.dylib"
 

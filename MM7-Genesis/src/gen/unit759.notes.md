@@ -1,0 +1,11 @@
+# unit759 notes (shard c3b, C3E961-C3F5B4)
+- CODE_C3E961 $C3E9B7 / $C3E9C6: `ASL (...) ADC.b $06` has no CLC; carry comes from the preceding ASL (bit 15 shifted out). Translated as `lsl.w` then `addx.w` (X = carry out of lsl; the LDW macro's move/ror do not change X).
+- CODE_C3EC20: called with A16 and N from the caller's `SBC.w $1DC5` (jsr keeps flags). Script default A8 was wrong; hand-fixed to word ops.
+- CODE_C3EC81: `INC.b $01` twice under A16 = 16-bit increments of $01/$02, done with byte moves (odd address).
+- CODE_C3F43F: `TRB.b $0B` with A=$40 -> `andi.b #$BF`; `TSB` -> `or.b d0` (d0=$40).
+- CODE_C3F0A7, C3F251: jump tables DATA_C3F0AC_68k (4), DATA_C3F256_68k (3); targets not in this unit.
+- CODE_C3F212: `JSL C301B4` returns carry (bcc used as in return-carry convention).
+- CODE_C3F53F: `CPX #$00` after C1000F (X8).
+- CODE_C3F566/C3F593: `CLC / ADC.b #$DD` explicit.
+- Calls to CODE_C3F4D0 / C3F48B / C3EFD6 left as stubs (not in my list).
+- No hardware register writes.

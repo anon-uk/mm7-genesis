@@ -1,8 +1,11 @@
 # Instructions for AI agents working in this repo
 
 Several agents (Claude Code, Google Antigravity, others) work on this project.
-Read `MM7-Genesis/HANDOFF.md` first, then `MM7-Genesis/CLAUDE.md` (porting
-workflow and checks) and `MM7-Genesis/PORTING.md`. The project is a hand port of
+Start with the [project map](MM7-Genesis/docs/project/README.md) and open the
+guide for your task. For routine reviews, use the
+[review quick reference](MM7-Genesis/docs/REVIEW_QUICK_REFERENCE.md). Consult the relevant sections of
+`MM7-Genesis/HANDOFF.md`, `MM7-Genesis/CLAUDE.md`, and `MM7-Genesis/PORTING.md`
+for project decisions, integration checks, and engine conventions. The project is a hand port of
 Mega Man 7 (SNES) to the Sega Genesis in 68000 assembly; the SNES disassembly is
 in `MM7-Disasm/`.
 

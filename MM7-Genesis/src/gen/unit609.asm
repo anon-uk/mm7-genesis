@@ -171,9 +171,11 @@ CODE_C2F526:
 	move.b	$35(a0,d1.w), d0
 	; STA.b $35
 	move.b	d0, $35(a5)
-	; SEP.b #$10
+	; SEP.b #$10 (does not touch the flags: keep N/Z of the LDA across the masking)
+	move	sr, d7
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
+	move	d7, ccr
 	bpl	CODE_C2F547
 	move.b	#$02, d0			; LDA.b #$02
 	; STA.b $02
@@ -218,9 +220,11 @@ CODE_C2F566:
 	ror.w	#8, d0			; XBA
 	; LDA.b $03
 	move.b	$03(a5), d0
-	; SEP.b #$10
+	; SEP.b #$10 (does not touch the flags: keep N/Z of the LDA across the masking)
+	move	sr, d7
 	andi.w	#$00FF, d1
 	andi.w	#$00FF, d2
+	move	d7, ccr
 	bpl	CODE_C2F580
 	jsr	CODE_C108EF			; JSL.l CODE_C108EF
 	rts			; RTS

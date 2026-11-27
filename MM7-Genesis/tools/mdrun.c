@@ -156,6 +156,9 @@ static void load_script(const char *path, int rel) {
 
 #define SYM(name) name = dlsym(h, #name); if (!name) { fprintf(stderr, "missing %s\n", #name); return 1; }
 
+/* the core is identified by its file name only: a checkout path like .../mm7-genesis/... must not make Snes9x look like the Genesis core */
+static const char *core_base(const char *p) { const char *b = strrchr(p, '/'); return b ? b + 1 : p; }
+
 int main(int argc, char **argv) {
 	if (argc < 3) { fprintf(stderr, "usage: mdrun core rom [-f N] [-p png] [-r ram] [-s sram] [-i script] [-shot N:png]\n"); return 1; }
 	int every_n = 0; const char *every_dir = 0;
@@ -236,8 +239,9 @@ int main(int argc, char **argv) {
 
 	uint8_t *sysram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
 	size_t sysram_n = retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
-	int is_gen = strstr(argv[1], "genesis") != NULL;
+	int is_gen = strstr(core_base(argv[1]), "genesis") != NULL;
 	for (cur_frame = 0; cur_frame < frames; cur_frame++) {
+		sysram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);   /* Snes9x (Linux build) can move work RAM after load: re-fetch every frame */
 		if (tick_addr >= 0 && trig_frame >= 0) {      /* count changes of the game's frame counter */
 			int v = is_gen ? sysram[(0x8000 + tick_addr) ^ 1] : sysram[tick_addr];
 			if (tick_last >= 0 && v != tick_last) tick_count++;
@@ -274,7 +278,7 @@ int main(int argc, char **argv) {
 		if (ramlog) {   /* SNES low RAM $0000-$1FFF of every frame, in SNES order */
 			static FILE *rl; if (!rl) rl = fopen(ramlog, "wb");
 			uint8_t lo[0x2000];
-			if (strstr(argv[1], "genesis")) {      /* Genesis: SNES $xxxx at $FF8000+xxxx, host-endian words */
+			if (strstr(core_base(argv[1]), "genesis")) {      /* Genesis: SNES $xxxx at $FF8000+xxxx, host-endian words */
 				for (int a = 0; a < 0x2000; a++) { int g = 0x8000 + a; lo[a] = sysram[g ^ 1]; }
 			} else memcpy(lo, sysram, 0x2000);
 			fwrite(lo, 1, 0x2000, rl);
@@ -285,7 +289,7 @@ int main(int argc, char **argv) {
 		/* GPGX stores work RAM as host-endian words; swap back to 68k byte order */
 		size_t rn = retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
 		uint8_t *src = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM), *cp = malloc(rn);
-		int swap = strstr(argv[1], "genesis") != NULL;
+		int swap = strstr(core_base(argv[1]), "genesis") != NULL;
 		for (size_t i = 0; i + 1 < rn; i += 2) { cp[i] = src[i + swap]; cp[i + 1] = src[i + 1 - swap]; }
 		dump(ramf, cp, rn); free(cp);
 	}

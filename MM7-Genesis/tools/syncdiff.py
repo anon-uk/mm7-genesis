@@ -26,13 +26,20 @@ def to_gen(path):
 extra = ["-i", inp[0]] if inp else []
 if trig: extra += ["-trigger", trig] + (["-i2", os.environ["PLAY"]] if os.environ.get("PLAY") else [])
 if os.environ.get("TICKS"): extra += ["-ticks", os.environ["TICKS"]]   # inputs per game tick
+# POKES="a-b:ADDR:VAL,..." (frames a..b, SNES low-RAM address and value in hex): held on both
+# sides every frame. The Genesis address is translated to its raw work-RAM offset.
+pokes_snes, pokes_gen = [], []
+for sp in filter(None, os.environ.get("POKES", "").split(",")):
+    rng, addr, val = sp.split(":")
+    pokes_snes += ["-poke", sp]
+    pokes_gen += ["-poke", f"{rng}:{((0x8000 + int(addr, 16)) ^ 1):X}:{val}"]
 import re as _re
 gextra = [to_gen(a) if i > 0 and extra[i - 1] in ("-i", "-i2") else a for i, a in enumerate(extra)]
 if os.environ.get("OC"): gextra += ["-opt", f"genesis_plus_gx_overclock={os.environ['OC']}"]   # remove port lag for logic checks
 BIN = os.path.join(T, "bin-linux" if sys.platform.startswith("linux") else "bin")
 rg = subprocess.run([os.path.join(BIN, "mdrun"), os.path.join(BIN, "genesis_plus_gx_libretro.dylib"),
-                os.path.join(P, "build/mm7.bin"), "-f", frames, "-ramlog", gl] + gextra, capture_output=True, text=True)
-rs = subprocess.run([os.path.join(T, "snes.sh"), "-f", frames, "-ramlog", sl] + extra, capture_output=True, text=True)
+                os.path.join(P, "build/mm7.bin"), "-f", frames, "-ramlog", gl] + gextra + pokes_gen, capture_output=True, text=True)
+rs = subprocess.run([os.path.join(T, "snes.sh"), "-f", frames, "-ramlog", sl] + extra + pokes_snes, capture_output=True, text=True)
 tg = _re.search(r"trigger at frame (\d+)", rg.stderr); ts = _re.search(r"trigger at frame (\d+)", rs.stderr)
 gstart = int(tg.group(1)) if tg else 0; sstart = int(ts.group(1)) if ts else 0
 if trig: print(f"trigger: genesis frame {gstart}, snes frame {sstart}")
@@ -47,6 +54,7 @@ def diff(g, s): return [a for a in range(0x2000) if a not in IGN and g[a] != s[a
 # (moving forward only, within a window) with the fewest differing bytes.
 WIN = 60
 gi, first, bad = 0, None, 0
+badframes, hist = [], {}
 for si in range(1, len(sf)):
     if sf[si][0xD4] != 0:
         continue
@@ -57,12 +65,20 @@ for si in range(1, len(sf)):
         if not d: break
     if best[1]:
         bad += 1
+        badframes.append(si)
+        _sh = os.environ.get('SHOW')
+        if _sh and int(_sh.split('-')[0]) <= si <= int(_sh.split('-')[1]):
+            print(f'  snes frame {si} ~ genesis {best[0]}:', ' '.join(f'${x:04X}(p{gf[best[0]][x]:02X}/s{sf[si][x]:02X})' for x in best[1][:14]))
+        for _a in best[1]: hist[_a] = hist.get(_a, 0) + 1
         run = run + 1 if 'run' in dir() else 1
         if run == 1: cand = (si, best[0], best[1])
-        if first is None and run >= 5: first = cand     # sustained divergence
+        if first is None and run >= 5 and cand[0] >= int(os.environ.get('FROM', '0')): first = cand     # sustained divergence
     else:
         gi = best[0]; run = 0
 print(f"genesis frames {len(gf)}, snes frames {len(sf)}, SNES frames with no exact Genesis match: {bad}")
+if os.environ.get("HIST") and bad:
+    print("unmatched SNES frames:", badframes[:60], "...")
+    print("most frequent differing addresses:", ", ".join(f"${a:04X}x{n}" for a, n in sorted(hist.items(), key=lambda t: -t[1])[:24]))
 if first is None:
     print("no divergence"); sys.exit(0)
 si, g, d = first

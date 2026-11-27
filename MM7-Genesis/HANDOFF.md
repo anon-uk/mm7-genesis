@@ -8,6 +8,8 @@ The project: a hand port of Mega Man 7 (SNES, from Yoshifanatic1's disassembly i
 frame-exact with the SNES original and checked against Snes9x.
 
 Deeper references:
+- [Project map and subsystem guides](docs/project/README.md)
+- [Review quick reference](docs/REVIEW_QUICK_REFERENCE.md) and [stub review packet](docs/STUB_REVIEW.md)
 - `PORTING.md`: conventions (memory map, registers, scheduler, video, controls, stubs, sound)
 - `docs/TRANSLATION_GUIDE.md`: 65816 → 68000 rules (flags, carry, widths, pitfalls)
 - `src/gen/unitNNN.notes.md`: per-unit caveats from translation
@@ -48,6 +50,20 @@ Deeper references:
 - **Speed (owner's target: SNES frame rate, 300 ticks per 300 frames, no flicker):**
   147 ticks per 300 video frames at stock clock (batches B1+B2: fused `GenSprChooseH` histogram, 128-word `GEN_OBJATTR`, `GEN_CRAMSRC` dirty cache, `GEN_OAMEND`, `fastmeta` & slot-walk optimizations; idle `CODE_C000A8` rose 25.6% → 28.3%).
   `SPR_MULTIPLEX equ 0` in src/genvram.asm turns sprite multiplexing off.
+- **Visual check (2026-11-27, `tools/vis_compare.py`):** only the five stages with a dedicated palette plan (`plan3-7`: intro `$0B73=0`, Freeze 1, Cloud 2, Junk 3, Burst 7) are close to the original (mean abs diff ~10-13); every other stage number falls back to the generic `PLAN_STAGE` and looks wrong: stage 4 (blue sky stage) renders black/dark green, stage 6 (purple night) grey/red, stage `$0A` (Wily castle, dark blue) magenta. Burst Man also shows a stray ring of red circles (a sprite/recolour artifact). Needed per missing stage: dense SNES snapshots (`snes.sh ... -every 60 ref/plan_<name>`), `tileplan.py`, a `VARIANTS` line in `tools/gfxconv.py` (BG tile set), a `GenStagePlanTab`/`GenPlans`/`GenPlanSections` entry in `src/genvram.asm` and a `build.sh` line (plan numbers 8-12 are taken by pause/stage select/password/title/lab, so new plans need numbers >= 13).
+  - **Speed at stock clock** (game ticks per 300 video frames, target 300): Freeze Man 261, Junk 210, Cloud 188, stage 4 183, stage 6 189, Burst 171, `$0A` 151, intro 147. Missed frames also cause sprite-table flicker (see the sprite section).
+- **Audit for the ROM-pointer-index bug class (2026-11-27):** `tools/audit_idx.py` (instrumented Snes9x, `MM7_IDXLOG`, hook in `tools/patches/snes9x/cpuaddr.h`) runs the original over stages 0-15 with bot inputs and logs every executed `LDA.w $small,x|y` whose effective address is outside work RAM, then maps hits to port units. Static scans of `build/work_all/shard_*.txt` (index loaded from a `DATA_` table, or from a RAM variable that is filled with ROM addresses, mainly `$23/$24`) covered the rest.
+  - **Fixed (all in `unit770`/`unit774`, from the `c3b` rounds): `CODE_C3F25C`, `C3F370`, `C3F3DC`, `C3F427`, `C3F498`.** They read `$10-$1A,x` / `$00-$05,y` records through `DATA_80DE18` / `DATA_80DE8C` pointers from work RAM instead of ROM (`C3F427` returns a wrong V flag to its callers; `C3F3DC` spawned objects with garbage fields). They now use `CODE_C3D861_db80`. Together with `unit748/749` (scroll limits) that is 7 routines.
+  - **Checked and correct:** `unit450` `C101F3`, `unit406` `C04EC6/C04ECD` (a4 = ROM base), `unit428` `C06BDE` (table holds RAM addresses), `unit847` `D8EDFB` (byte offsets), `unit463` `C14A28`, all `$0B83,y` users (small offsets), and writes through table pointers (RAM by definition).
+  - **Limits:** the dynamic run executes only about 6% of the 6,936 routines integrated in this session (398), so it proves little about the rest; the static signals found no further sites, but a ROM pointer passed in a register from an unseen caller or loaded from an object field is not detectable that way. Re-run `tools/audit_idx.py` after each large batch of new units and after any new coverage script.
+- **Freeze Man parity test (2026-11-27):** `tools/fm_parity.sh [frames [script]]` runs the port and the SNES original from power-on, forces Freeze Man (`$0B73`=1) with full health, and compares RAM every frame while a game-tick script plays (`syncdiff.py` options: `POKES=`, `HIST=1`, `FROM=`, `SHOW=a-b`; never press Left+Right in one tick: Snes9x filters it, GPGX does not).
+  - `build/run/in_fm_play_pass.txt` (start, walk, jump, shoot, climb the first ladder): 2,158 frames, `no divergence`.
+  - `build/run/in_fm_play_ladder_up.txt` (then walk left on the pipe platform, jump left, climb the ladder that scrolls the screen UP): **fixed 2026-11-27, residual timing difference remains.**
+    - **Bug found and fixed:** the vertical-scroll finish code in `unit748` (`CODE_C3D9CB`, UP) and `unit749` (`CODE_C3DAC1`, DOWN/RIGHT) loaded the 4-word scroll-limit record `$1DFA-$1E00` through the pointer `$0E` (a bank-`$80` ROM table, offsets `$00-$06` / `$08-$0E`) using work RAM (`lea (W+$0000).w, a0`), so the limits became garbage (`$6000`) and the camera drifted right with the player. They now go through `CODE_C3D861_db80` like `unit147` `CODE_C3D895`. After the fix camera, limits, player X/Y match the original after the climb.
+    - **Not a bug, by design:** after the transition the original keeps the player frozen a few ticks longer. The section-load task (`CODE_C0174E`, scheduler slot `$50`) waits in `CODE_C017B2` for slot `$90` (the LZ decompress task `CODE_C01637`) to finish; the original's decompression takes several frames, the port's finishes in one, so the task ends ~3 ticks earlier and the player unfreezes earlier (`$0C02` 1A vs 10 at tick 2097). From there game state is no longer frame-exact (tick counters `$D2` and RNG `$FA/$FB` stay in lockstep through it, positions agree in the settled state). `syncdiff.py` then loses alignment because it only re-aligns after an exact match.
+    - **Lesson (audit TODO):** an indexed absolute operand with a low base (`LDA.w $0000,y`) is ROM, not RAM, when the index register holds a bank-`$80` pointer (`>= $8000`). The `not run` units ported on 2026-11-26 from the shards (`unit4xx-8xx`) may contain more of these; grep the port for `lea (W+$00..).w, a0` followed by indexing, and check what the index holds in the SNES source.
+- **Tooling bug fixed (2026-11-27):** `tools/mdrun.c` identified the Genesis core by searching the whole core path for `genesis`. In a checkout whose path contains `genesis` (e.g. `/home/user/mm7-genesis/...`) it mistook Snes9x for the Genesis core and logged garbage RAM, which made `syncdiff.py` skip every frame and print `no divergence` vacuously. It now checks the core's file name only. Every parity result recorded in a Linux/cloud session before this fix is void; parity was re-run after it (intro stage, 1,457 SNES frames, 0 unmatched). Coverage-run results (Genesis only) were unaffected.
+- **Ported coverage (2026-11-27, end of stub porting):** **13,077 ported routines, 0 stubs** (`build/stubs.asm` empty). Last units: `unit469-474`, `unit848`, `unit851-853` (the final 13 stubs plus 5 labels exposed by restoring dropped jump-table entries). Every integration passed parity (`no divergence`) and the six `in_cov*` runs (`TRAP_ADDR=0`), but most of this code is 'not run' in the reference playthrough, so those checks do not exercise it. Review of the 191 units added this session (2026-11-27): jump tables of all 473 `DATA_xxxx_68k` checked against the disassembly (2 defects fixed: `unit407` `DATA_C054C3`, `unit669` `DATA_C31B21`); lints for odd-address word access (0), flag clobbering by `SEP` masking (2 fixed, `unit609`), ROM-pointer indexing (7 routines fixed, `tools/audit_idx.py`). Parity sweep (original vs port, stages 0-5, bot inputs): stages 0 and 1 match for ~3,700 frames; stages 2-5 diverge at the graphics-load task timing (known, by design) and `syncdiff.py` then loses alignment, so they prove little; stage 4's first difference is `$1A59` (`FF` in the original, `00` in the port, an object field) and is NOT yet investigated. Weapon Get / Dr. Light's Lab bodies are ported. `c2a`/`c2b` were script-assisted and only spot-checked. Next: playtest each stage on real hardware/emulator; investigate stage-4 `$1A59`; extend `in_fm_play_ladder_up.txt` through the rest of Freeze Man.
 - **Ported coverage (2026-11-26):** **10,243 ported routines, 395 stubs** (round 1 of stub porting done: shards c0/c1/c2a/c2b/c3a/c3b/d8 in `unit405..412`, `458..460`, `507..525`, `586..613`, `665..668`, `747..751`, `825..827`; added to `src/gen/accepted.txt`). Remaining stubs are jump-table targets and callees; round 2 is in progress (`build/stubs.asm` lists them). Code from this round is mostly 'not run' in the reference playthrough, so parity/coverage checks do not exercise it; `c2a`/`c2b` were script-assisted and only spot-checked. Weapon Get / Dr. Light's Lab bodies (`CODE_D8E7C3..D8EAAC`) still pending.
 - **Ported coverage:** **6,580 ported routines** (`unit001`, `unit020`, `unit100..unit277`, `unit330`, `unit331` in `src/gen/accepted.txt`; Wave 2+ units placed in `src/gen/units_w2.asm` after `SfxData` at `$316000+`); 479 `CODE_` labels remain auto-stubbed.
   `TRAP_ADDR..TASK_SP68` relocated to `GENRAM+$1190..$11BB` (WRAM `0x4D90`) so Shade Man's `DATA_809179[6]` (`$7E:BC00..$BC1B`) never collides with Genesis RAM.
@@ -170,12 +186,12 @@ reports a divergence, it prints the frame and differing addresses; dump both RAM
 that frame (`-r`) and compare with `python3 tools/ramcmp.py gen.bin snes.bin`.
 
 **When the port traps** (unported stub, bad opcode, address error): the screen stops;
-`python3 tools/ramcmp.py build/run/gr.bin <snes ram>` prints `TRAP_ADDR` (GENRAM+0) =
+`python3 tools/ramcmp.py build/run/gr.bin <snes ram>` prints [`TRAP_ADDR`](src/ram.asm#L12) =
 the SNES address of the missing routine, plus registers. Use `MM7_PCHIST` and
 `tools/pcsym.py` to see how it got there.
 
 **Performance:** `tools/perf.sh [N]` prints game ticks per 300 video frames (target 300)
-and the top N routines by instruction count.
+and the top N routines by master clocks, including DMA stalls.
 
 ## 5. How to port more code
 
@@ -428,6 +444,17 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   priority-based SFX voice-stealing and seamless music channel restore.
 
 ## 7. Change log
+- 2026-11-26: Added the project map and short guides to the build, runtime,
+  graphics, audio, SNES reference, and verification workflows. Linked them
+  from the repository entry points.
+- 2026-11-26: Added a review quick reference and indexed all 420 active stubs by
+  shard. Checked the existing D8 candidate in isolation and recorded its
+  pending integration and runtime checks in the stub review packet.
+- 2026-11-26: Fixed `tools/perf.sh` to count the full 300-frame window, use
+  fresh temporary captures, and stop on emulator errors or incomplete data.
+  Corrected the profiler's units to master clocks. The stock-clock intro-stage
+  baseline is 147 ticks per 300 frames, with `GenSprites` at 16.4% and
+  `GenMetaWalk` at 10.6% of the measured clocks.
 - 2026-11-23: **Ladders, Stage Select, Weapons/Pause Menu, Cloud Man BG2 sky, Speed & Audio fidelity pass**:
   - **Ladders (`src/gen/unit226.asm`, `unit226.notes.md`, `accepted.txt`)**: Ported all 45 blocks from `ref/cov_ladder.bin` (`CODE_C11597` state `$10` climbing/shooting/jump-off, `CODE_C116BD` state `$12` climb off top, `CODE_C11724` state `$14` climb onto top, `CODE_C126F4`/`C12741` ladder weapons, `CODE_C132EC` top-exit transition -> **4,580 ported routines, 399 stubs**). Verified in Freeze Man (`$10`=87f, `$12`=12f, `$14`=12f, `TRAP=$00000000`).
   - **Visuals**:
@@ -524,3 +551,9 @@ Investigate with `ramcmp.py` dumps at that frame and the SNES coverage of that c
   BG pixels (was ~81%, pink building blue). Parity re-verified: no divergence.
 - 2026-11-21: sprite-overflow flicker in `GenSprites` (rotating start index `GEN_FLICK`
   at GENRAM+$102). Parity re-verified. This file created.
+
+## Burst Man "red circles" (2026-11-27)
+Not a graphics bug. They are Mega Man's death-explosion rings: in stage 7 the port reaches the spikes earlier than the
+original (graphics-load task finishes sooner, see timing note), so Mega Man dies ~frame 700 where the original is still
+alive. OAM at the ring frames matches the original (0 bytes differ). Remaining visual difference in stage 7: some BG
+sections use a different palette than the original (orange top bar / purple vs dark-blue room); needs more section plans.

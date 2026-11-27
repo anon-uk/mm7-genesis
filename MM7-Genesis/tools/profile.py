@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""profile.py [prof.bin] [N]: per-routine instruction counts from MM7_PROFILE."""
+"""profile.py [prof.bin] [N]: per-routine master-clock totals from MM7_PROFILE."""
 import array, bisect, os, re, sys
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(P, "build/run/prof.bin")
@@ -16,5 +16,5 @@ for i, c in enumerate(p):
         k = bisect.bisect_right(A, i * 2) - 1; n = labs[k][1] if k >= 0 else "?"
         if not n.startswith("CODE_"): n = n.split("_")[0]
         tot[n] = tot.get(n, 0) + c
-T = sum(tot.values()); print("total instructions", T)
+T = sum(tot.values()); print("total master clocks", T)
 for n, c in sorted(tot.items(), key=lambda t: -t[1])[:N]: print(f"{100 * c / T:5.1f}% {c:10d} {n}")

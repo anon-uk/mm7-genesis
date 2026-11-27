@@ -1,0 +1,4 @@
+- CODE_C17771/C177A6: A (=$40 / $80) is passed unchanged to CODE_C0265B along with X; kept in d0/d1.
+- CODE_C177F2/C17819: $0C/$0E are written as words, no hardware access. CODE_D8E082 is called (new stub unless ported elsewhere).
+- CODE_C17838: `INC` then CMP: INC affects only N/Z; the carry tested is from CMP.
+- Table DATA_C17763: word entries turned into long entries (7).

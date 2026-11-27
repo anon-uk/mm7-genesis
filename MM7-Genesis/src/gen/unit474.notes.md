@@ -1,0 +1,1 @@
+- CODE_C17C9F: A8. `CLC` precedes the `ADC`, so a plain `addi.b`. Flags on return are not used by the callers (CODE_C173FB, CODE_C1741C in unit470). The original RTS label CODE_C17CB2 is not defined elsewhere; a local `_rts` label is used.

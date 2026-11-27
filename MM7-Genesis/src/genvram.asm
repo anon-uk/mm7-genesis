@@ -1573,7 +1573,10 @@ GenSetPlan_pn:	dbf	d0, GenSetPlan_pin
 	cmpi.b	#PLAN_STAGE, d0
 	blo.s	GenSetPlan_ndyn
 	cmpi.b	#PLAN_PAUSE, d0
-	bhs.s	GenSetPlan_ndyn
+	blo.s	GenSetPlan_dyn
+	cmpi.b	#13, d0			; generated stage plans (13..): sprite line 1 follows the screen too
+	blo.s	GenSetPlan_ndyn
+GenSetPlan_dyn:
 	st	(GEN_DYNOBJ).l
 GenSetPlan_ndyn:
 	st	(GEN_OBJL1).l
@@ -1589,7 +1592,9 @@ GenSetPlan_ndyn:
 
 GenPlanSections:				; per plan: PlanSections table (tileplan.py) or 0
 	dc.l	0, 0, 0, PlanSections3, PlanSections4, PlanSections5, PlanSections6, PlanSections7
-	dc.l	0, 0, 0, 0
+	dc.l	0, 0, 0, 0, 0, PlanSections13, PlanSections14, PlanSections15
+	dc.l	PlanSections16, PlanSections17, PlanSections18, PlanSections19, PlanSections20, 0, 0, 0
+	dc.l	0, 0, 0, 0, 0, 0, 0, 0
 
 PLAN_DEFAULT	equ	0
 PLAN_BOOT_TEXT	equ	1
@@ -1604,12 +1609,20 @@ PLAN_STAGESEL	equ	9			; Stage Select (BG1/2/4 + OBJ0 cursor)
 PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, BG6 LED)
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
 PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
+PLAN_STAGED	equ	20			; stage $D (generated)
+PLAN_STAGEC	equ	19			; stage $C (generated)
+PLAN_STAGEB	equ	18			; stage $B (generated)
+PLAN_STAGEA	equ	17			; stage $A (generated)
+PLAN_STAGE9	equ	16			; stage $9 (generated)
+PLAN_STAGE8	equ	15			; stage $8 (generated)
+PLAN_STAGE6	equ	14			; stage $6 (generated)
+PLAN_STAGE4	equ	13			; stage $4 (generated)
 
 GenStagePlanTab:				; stage ($0B73) -> palette plan
 	dc.b	PLAN_STAGE0, PLAN_STAGE1, PLAN_STAGE2, PLAN_STAGE3
-	dc.b	PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE7
-	dc.b	PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE
-	dc.b	PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE,  PLAN_STAGE
+	dc.b	PLAN_STAGE4, PLAN_STAGE, PLAN_STAGE6, PLAN_STAGE7
+	dc.b	PLAN_STAGE8, PLAN_STAGE9, PLAN_STAGEA, PLAN_STAGEB
+	dc.b	PLAN_STAGEC, PLAN_STAGED, PLAN_STAGE, PLAN_STAGE
 	even
 
 ; GenSetStagePlan: switch to the active stage's palette plan (preserves all regs)
@@ -1703,6 +1716,22 @@ GenPlans:
 	dc.w	$0000
 	even
 
+; 13: stage $4 (generated)
+	include	"../build/plans/plan13.asm"
+; 14: stage $6 (generated)
+	include	"../build/plans/plan14.asm"
+; 15: stage $8 (generated)
+	include	"../build/plans/plan15.asm"
+; 16: stage $9 (generated)
+	include	"../build/plans/plan16.asm"
+; 17: stage $A (generated)
+	include	"../build/plans/plan17.asm"
+; 18: stage $B (generated)
+	include	"../build/plans/plan18.asm"
+; 19: stage $C (generated)
+	include	"../build/plans/plan19.asm"
+; 20: stage $D (generated)
+	include	"../build/plans/plan20.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).

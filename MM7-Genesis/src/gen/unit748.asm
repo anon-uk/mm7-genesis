@@ -559,39 +559,25 @@ CODE_C3D9CB:
 	move.b	#$06, d2		; LDY.b #$06
 	; STY.b $01
 	move.b	d2, $01(a5)
-	; LDY.b $0E
+	; LDY.b $0E : pointer into the bank-$80 ROM scroll-limit table
 	LDW	$0E(a5), d2
-	; LDA.w $0000,y
-	lea	(W+$0000).w, a0
-	move.b	1(a0,d2.w), d0
+	move.w	d2, d3
+	jsr	CODE_C3D861_db80	; a0 = $80:d3 (ROM, like unit147 CODE_C3D895)
+	move.b	1(a0), d0	; LDA.w $0000,y
 	lsl.w	#8, d0
-	move.b	(a0,d2.w), d0
-	tst.w	d0
-	; STA.w $1DFA
+	move.b	0(a0), d0
 	STW	d0, (W+$1DFA).w
-	; LDA.w $0002,y
-	lea	(W+$0002).w, a0
-	move.b	1(a0,d2.w), d0
+	move.b	3(a0), d0	; LDA.w $0002,y
 	lsl.w	#8, d0
-	move.b	(a0,d2.w), d0
-	tst.w	d0
-	; STA.w $1DFC
+	move.b	2(a0), d0
 	STW	d0, (W+$1DFC).w
-	; LDA.w $0004,y
-	lea	(W+$0004).w, a0
-	move.b	1(a0,d2.w), d0
+	move.b	5(a0), d0	; LDA.w $0004,y
 	lsl.w	#8, d0
-	move.b	(a0,d2.w), d0
-	tst.w	d0
-	; STA.w $1DFE
+	move.b	4(a0), d0
 	STW	d0, (W+$1DFE).w
-	; LDA.w $0006,y
-	lea	(W+$0006).w, a0
-	move.b	1(a0,d2.w), d0
+	move.b	7(a0), d0	; LDA.w $0006,y
 	lsl.w	#8, d0
-	move.b	(a0,d2.w), d0
-	tst.w	d0
-	; STA.w $1E00
+	move.b	6(a0), d0
 	STW	d0, (W+$1E00).w
 	move.w	#$0003, d0		; LDA.w #$0003
 	; STA.w $1E02
