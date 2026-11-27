@@ -1,7 +1,6 @@
 ; ---------------------------------------------------------------------------
 ; unit837: Bank $D8 object code CODE_D8A9F3..CODE_D8ABB6 (round-2 stubs plus
-;          the small helpers they call: AAC7, AB24, AB42, AB70, ABA3, and the
-;          adjacent table targets AA61/AA80/AAB3).
+;          the small helpers they call: AAC7, AB24, AB42, AB70, ABA3).
 ; D = object slot (a5), DB = $80, A8 X8 unless noted.
 ; CODE_D8AB24 returns d0.b = parent's $37 byte (N/V are derived by callers
 ; with tst.b / btst #6, d0).
@@ -64,66 +63,6 @@ CODE_D8AA32:
 CODE_D8AA59:
 	jsr	CODE_C03C9E
 	jsr	CODE_D8AB12
-	rts
-
-CODE_D8AA61:
-	jsr	CODE_D8AB31
-	move.b	$03(a5), d0
-	bne	CODE_D8AA78
-	moveq	#0, d1				; REP #$10 : LDX $34
-	LDW	$34(a5), d1
-	lea	(W).w, a0
-	move.b	$3A(a0,d1.w), d0		; LDA.w $003A,x ; SEP #$20 (X stays 16)
-	bpl	CODE_D8AA78
-	jsr	CODE_C108EF
-	rts
-
-CODE_D8AA78:
-	jsr	CODE_C03C9E
-	jsr	CODE_D8AB12
-	rts
-
-CODE_D8AA80:
-	jsr	CODE_C30CAD
-	move.b	$03(a5), d0
-	bne	CODE_D8AAA8
-	jsr	CODE_C1083B			; REP #$10 (X16 result in d1)
-	bne	CODE_D8AAAC
-	lea	(W).w, a0
-	addq.b	#1, (a0,d1.w)			; INC.w $0000,x (8-bit memory)
-	move.b	#$33, d0
-	move.b	d0, $0A(a0,d1.w)
-	move.w	a5, d0				; TDC
-	subi.w	#$8000, d0
-	move.b	d0, $0C(a0,d1.w)		; STA.w $000C,x (low byte of D)
-	ror.w	#8, d0				; XBA
-	move.b	d0, $0D(a0,d1.w)		; STA.w $000D,x (high byte of D)
-	andi.w	#$00FF, d1			; SEP #$10
-	andi.w	#$00FF, d2
-	move.b	$36(a5), d0
-	or.b	d0, $14(a5)			; TSB $14
-	addq.b	#1, $03(a5)
-CODE_D8AAA8:
-	move.b	#$01, d0
-	move.b	d0, $3E(a5)
-CODE_D8AAAC:
-	andi.w	#$00FF, d1			; SEP #$10
-	andi.w	#$00FF, d2
-	jsr	CODE_C03C9E
-	rts
-
-CODE_D8AAB3:
-	jsr	CODE_C03C9E
-	moveq	#0, d1				; REP #$10 : LDX $34
-	LDW	$34(a5), d1
-	lea	(W).w, a0
-	move.b	(a0,d1.w), d0			; LDA.w $0000,x
-	andi.w	#$00FF, d1			; SEP #$10
-	andi.w	#$00FF, d2
-	tst.b	d0				; BNE
-	bne	CODE_D8AAC6
-	jsr	CODE_C108EF
-CODE_D8AAC6:
 	rts
 
 CODE_D8AAC7:
