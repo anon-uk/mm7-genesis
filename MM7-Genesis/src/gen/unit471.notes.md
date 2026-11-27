@@ -1,0 +1,3 @@
+- CODE_C17553: REP #$21 clears carry, so ADC #4 is a plain add. $0C05 is odd: byte loads.
+- CODE_C174B3/C1757F: CODE_C10893 returns X16, Z=found; d1 masked at the SEP #$10 join; slot writes through lea (W) are RAM only.
+- Table DATA_C17489 / DATA_C1753F: entries are word-sized (x = 2n), turned into long entries (index = x*2).

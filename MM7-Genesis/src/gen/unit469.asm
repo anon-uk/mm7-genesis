@@ -155,7 +155,8 @@ CODE_C14D8A:
 CODE_C14D8D:
 	moveq	#$1B, d1
 	move.b	(W+$0BA4).w, d0
-	andi.b	#$20, d0			; BIT.b #$20 : BEQ
+	move.b	d0, d3
+	andi.b	#$20, d3			; BIT.b #$20 : BEQ
 	beq	CODE_C14D88
 	ori	#$11, ccr			; SEC
 	rts
@@ -167,7 +168,8 @@ CODE_C14D98:
 	moveq	#$1C, d1
 CODE_C14DA1:
 	move.b	(W+$0BA4).w, d0
-	andi.b	#$40, d0			; BIT.b #$40 : BEQ
+	move.b	d0, d3
+	andi.b	#$40, d3			; BIT.b #$40 : BEQ
 	beq	CODE_C14D88
 	ori	#$11, ccr			; SEC
 	rts
@@ -175,7 +177,8 @@ CODE_C14DA1:
 CODE_C14DAA:
 	moveq	#$1D, d1
 	move.b	(W+$0BA4).w, d0
-	andi.b	#$80, d0			; BIT.b #$80 : BEQ
+	move.b	d0, d3
+	andi.b	#$80, d3			; BIT.b #$80 : BEQ
 	beq	CODE_C14D88
 	ori	#$11, ccr			; SEC
 	rts
