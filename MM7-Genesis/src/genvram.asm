@@ -1593,7 +1593,7 @@ GenSetPlan_ndyn:
 GenPlanSections:				; per plan: PlanSections table (tileplan.py) or 0
 	dc.l	0, 0, 0, PlanSections3, PlanSections4, PlanSections5, PlanSections6, PlanSections7
 	dc.l	0, 0, 0, 0, 0, PlanSections13, PlanSections14, PlanSections15
-	dc.l	PlanSections16, PlanSections17, PlanSections18, PlanSections19, PlanSections20, 0, 0, 0
+	dc.l	PlanSections16, PlanSections17, PlanSections18, PlanSections19, PlanSections20, PlanSections21, 0, 0
 	dc.l	0, 0, 0, 0, 0, 0, 0, 0
 
 PLAN_DEFAULT	equ	0
@@ -1609,6 +1609,7 @@ PLAN_STAGESEL	equ	9			; Stage Select (BG1/2/4 + OBJ0 cursor)
 PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, BG6 LED)
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
 PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
+PLAN_STAGE5	equ	21			; stage $5 (generated)
 PLAN_STAGED	equ	20			; stage $D (generated)
 PLAN_STAGEC	equ	19			; stage $C (generated)
 PLAN_STAGEB	equ	18			; stage $B (generated)
@@ -1620,7 +1621,7 @@ PLAN_STAGE4	equ	13			; stage $4 (generated)
 
 GenStagePlanTab:				; stage ($0B73) -> palette plan
 	dc.b	PLAN_STAGE0, PLAN_STAGE1, PLAN_STAGE2, PLAN_STAGE3
-	dc.b	PLAN_STAGE4, PLAN_STAGE, PLAN_STAGE6, PLAN_STAGE7
+	dc.b	PLAN_STAGE4, PLAN_STAGE5, PLAN_STAGE6, PLAN_STAGE7
 	dc.b	PLAN_STAGE8, PLAN_STAGE9, PLAN_STAGEA, PLAN_STAGEB
 	dc.b	PLAN_STAGEC, PLAN_STAGED, PLAN_STAGE, PLAN_STAGE
 	even
@@ -1732,6 +1733,8 @@ GenPlans:
 	include	"../build/plans/plan19.asm"
 ; 20: stage $D (generated)
 	include	"../build/plans/plan20.asm"
+; 21: stage $5 (generated)
+	include	"../build/plans/plan21.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).
