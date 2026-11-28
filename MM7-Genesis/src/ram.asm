@@ -38,7 +38,7 @@ TRAP_REGS	equ	GENRAM+$0C0	; 60 bytes: d0-d7/a0-a6 at an exception
 ; sprites
 GEN_FLICK	equ	GENRAM+$102	; byte: OAM entry GenSprites starts at (overflow flicker)
 GEN_TILELINE	equ	GENRAM+$104	; long: active plan's BG tile -> line table (GenPlanTiles), 0 = none
-GEN_OBJAREA	equ	GENRAM+$110	; 8 words: on-screen 8x8 cells per SNES OBJ palette (last GenSprites pass)
+GEN_OBJAREA	equ	GENRAM+$110	; must stay GEN_SPRHIST-$30 (GenSprites addresses it via a5)	; 8 words: on-screen 8x8 cells per SNES OBJ palette (last GenSprites pass)
 GEN_OBJL1	equ	GENRAM+$120	; byte: SNES OBJ palette shown on Genesis line 1 ($FF = choose)
 GEN_DYNOBJ	equ	GENRAM+$121	; byte: nonzero = dynamic sprite lines (GenObjDyn)
 GEN_OBJTICK	equ	GENRAM+$122	; byte: GenObjDyn frame counter

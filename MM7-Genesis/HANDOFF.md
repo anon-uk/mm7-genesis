@@ -564,3 +564,4 @@ spills into a second frame. GenSprites ~43k cycles/tick, spread evenly over the 
 `_bigok`, band histogram, writes); GenMetaWalk ~27k. Micro-optimising these gains only a few % of total; reaching 300/300
 needs ~30% less per tick (e.g. caching unchanged OAM groups, building Genesis sprites directly in GenMetaWalk).
 `tools/perf.sh` now takes `KEEP=1` (keeps profile dir) and `tools/profile.py` takes `FULL=<prefix>` (per-sub-label split).
+- 2026-11-28: `GenSprites` band histogram, Genesis y and size words now come from `GenSprBandTab` (`src/bandtab.asm`, made by `tools/make_bandtab.py`, 4 KB at the ROM tail); a6 = table, tally `GEN_OBJAREA` addressed as `-48(a5,..)` (so `GEN_OBJAREA` must stay `GEN_SPRHIST-$30`). GenSprites 43.96M -> 38.54M master clocks/300 frames (-2% total), ticks 147 -> 148. Verified: GEN_SPRLIST/SPRHIST/OBJAREA identical to the old ROM at frames 1000/1300/1700 (OC=400), parity `no divergence`, six coverage runs TRAP=0.

@@ -332,5 +332,6 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan18_sec.asm"
 	include	"../build/plans/plan19_sec.asm"
 	include	"../build/plans/plan20_sec.asm"
+	include	"bandtab.asm"			; GenSprBandTab (tools/make_bandtab.py)
 	even
 RomEnd:
