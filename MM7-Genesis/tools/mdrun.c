@@ -9,6 +9,7 @@
  *                  BUTTONS: U D L R = d-pad; lowercase = libretro pad buttons
  *                  b a y x l r s(start) e(select). Genesis: A=y B=b C=a.
  *   -shot N:file   also save frame N as PNG (repeatable)
+ *   -ramfull file  append the whole work RAM (raw core layout) every frame
  *   -every N dir   dump dir/fNNNNN.vram + .ram every N frames (raw core layout)
  *   -load file     load a savestate before running
  *   -save file     write a savestate after running
@@ -161,7 +162,7 @@ static const char *core_base(const char *p) { const char *b = strrchr(p, '/'); r
 
 int main(int argc, char **argv) {
 	if (argc < 3) { fprintf(stderr, "usage: mdrun core rom [-f N] [-p png] [-r ram] [-s sram] [-i script] [-shot N:png]\n"); return 1; }
-	int every_n = 0; const char *every_dir = 0;
+	int every_n = 0; const char *every_dir = 0; const char *ramfull = 0;
 	int frames = 120; const char *png = 0, *ramf = 0, *sramf = 0, *loadf = 0, *savef = 0, *vramf = 0, *ramlog = 0, *ramstat = 0;
 	int shot_at[512]; const char *shot_file[512]; int nshots = 0;
 	for (int i = 3; i + 1 < argc; i += 2) {
@@ -196,6 +197,7 @@ int main(int argc, char **argv) {
 			shot_at[nshots] = atoi(argv[i + 1]); shot_file[nshots++] = c + 1;
 		}
 		else if (!strcmp(argv[i], "-ramlog")) ramlog = argv[i + 1];
+		else if (!strcmp(argv[i], "-ramfull")) ramfull = argv[i + 1];   /* whole work RAM (raw core layout) every frame */
 		else if (!strcmp(argv[i], "-every")) { every_n = atoi(argv[i + 1]); every_dir = argv[i + 2]; i++; }   /* -every N dir: VRAM+RAM every N frames */
 		else if (!strcmp(argv[i], "-wav")) { wavf = fopen(argv[i + 1], "wb"); fwrite(calloc(44, 1), 1, 44, wavf); }
 		else if (!strcmp(argv[i], "-wavfrom")) rec_from = atoi(argv[i + 1]);
@@ -275,6 +277,7 @@ int main(int argc, char **argv) {
 			for (size_t a = 0; a < stn; a++) if (sysram[a] != 0x55) st[a] = 1;
 			if (cur_frame == frames - 1) { FILE *f = fopen(ramstat, "wb"); fwrite(st, 1, stn, f); fclose(f); }
 		}
+		if (ramfull) { static FILE *rf; if (!rf) rf = fopen(ramfull, "wb"); fwrite(sysram, 1, sysram_n, rf); fflush(rf); }
 		if (ramlog) {   /* SNES low RAM $0000-$1FFF of every frame, in SNES order */
 			static FILE *rl; if (!rl) rl = fopen(ramlog, "wb");
 			uint8_t lo[0x2000];
