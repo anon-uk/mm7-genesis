@@ -316,8 +316,10 @@ void m68k_run(unsigned int cycles)
           if (e && sscanf(e, "%x-%x", &nlo, &nhi) == 2) { nlo &= 0xFFFE; nhi |= 1; memcpy(snap, work_ram, sizeof snap);
             if (getenv("MM7_NOOAMLOG")) nf = fopen(getenv("MM7_NOOAMLOG"), "w"); } else nlo = -1; }
         if (nlo >= 0 && memcmp(work_ram + nlo, snap + nlo, nhi - nlo + 1)) {
-          memcpy(work_ram + nlo, snap + nlo, nhi - nlo + 1);
-          if (nf && last < 0x400000 && !seen[last >> 1]) { seen[last >> 1] = 1; fprintf(nf, "%06X\n", last); fflush(nf); } } }
+          if (nf && getenv("MM7_NOOAMADDR")) { int o; for (o = nlo; o <= nhi; o++) if (work_ram[o] != snap[o])
+              fprintf(nf, "%06X %04X %02X\n", last, (o ^ 1) - 0x8000, work_ram[o]); }
+          else if (nf && last < 0x400000 && !seen[last >> 1]) { seen[last >> 1] = 1; fprintf(nf, "%06X\n", last); fflush(nf); }
+          memcpy(work_ram + nlo, snap + nlo, nhi - nlo + 1); } }
       { /* MM7 port: MM7_OAMREAD=lo-hi (hex work-RAM offsets): CPU reads of that range return a
            stale byte (MM7_OAMFILL, hex; default 00) unless the instruction's PC is in MM7_OAMALLOW
            ("a-b,c-d", hex); MM7_OAMLOG lists the PCs of the substituted reads. Writes are untouched. */
