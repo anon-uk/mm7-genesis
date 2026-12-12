@@ -324,6 +324,7 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan5_sec.asm"
 	include	"../build/plans/plan6_sec.asm"
 	include	"../build/plans/plan7_sec.asm"
+	include	"../build/plans/plan21_sec.asm"
 	include	"../build/plans/plan13_sec.asm"
 	include	"../build/plans/plan14_sec.asm"
 	include	"../build/plans/plan15_sec.asm"
@@ -332,5 +333,6 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan18_sec.asm"
 	include	"../build/plans/plan19_sec.asm"
 	include	"../build/plans/plan20_sec.asm"
+	include	"bandtab.asm"			; GenSprBandTab (tools/make_bandtab.py)
 	even
 RomEnd:

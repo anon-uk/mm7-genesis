@@ -1593,7 +1593,7 @@ GenSetPlan_ndyn:
 GenPlanSections:				; per plan: PlanSections table (tileplan.py) or 0
 	dc.l	0, 0, 0, PlanSections3, PlanSections4, PlanSections5, PlanSections6, PlanSections7
 	dc.l	0, 0, 0, 0, 0, PlanSections13, PlanSections14, PlanSections15
-	dc.l	PlanSections16, PlanSections17, PlanSections18, PlanSections19, PlanSections20, 0, 0, 0
+	dc.l	PlanSections16, PlanSections17, PlanSections18, PlanSections19, PlanSections20, PlanSections21, 0, 0
 	dc.l	0, 0, 0, 0, 0, 0, 0, 0
 
 PLAN_DEFAULT	equ	0
@@ -1609,6 +1609,7 @@ PLAN_STAGESEL	equ	9			; Stage Select (BG1/2/4 + OBJ0 cursor)
 PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, BG6 LED)
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
 PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
+PLAN_STAGE5	equ	21			; stage $5 (generated)
 PLAN_STAGED	equ	20			; stage $D (generated)
 PLAN_STAGEC	equ	19			; stage $C (generated)
 PLAN_STAGEB	equ	18			; stage $B (generated)
@@ -1620,7 +1621,7 @@ PLAN_STAGE4	equ	13			; stage $4 (generated)
 
 GenStagePlanTab:				; stage ($0B73) -> palette plan
 	dc.b	PLAN_STAGE0, PLAN_STAGE1, PLAN_STAGE2, PLAN_STAGE3
-	dc.b	PLAN_STAGE4, PLAN_STAGE, PLAN_STAGE6, PLAN_STAGE7
+	dc.b	PLAN_STAGE4, PLAN_STAGE5, PLAN_STAGE6, PLAN_STAGE7
 	dc.b	PLAN_STAGE8, PLAN_STAGE9, PLAN_STAGEA, PLAN_STAGEB
 	dc.b	PLAN_STAGEC, PLAN_STAGED, PLAN_STAGE, PLAN_STAGE
 	even
@@ -1732,6 +1733,8 @@ GenPlans:
 	include	"../build/plans/plan19.asm"
 ; 20: stage $D (generated)
 	include	"../build/plans/plan20.asm"
+; 21: stage $5 (generated)
+	include	"../build/plans/plan21.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).
@@ -2140,7 +2143,7 @@ GenSprites_hc:
 	clr.l	(a5)+
 	dbf	d0, GenSprites_hc
 	lea	(GEN_SPRHIST).l, a5
-	lea	(GEN_OBJAREA).l, a6		; tally of this pass (read by the next GenObjDyn)
+	lea	GenSprBandTab, a6		; (tally of this pass is GEN_OBJAREA = GEN_SPRHIST-$30, via a5)
 	lea	(W+$0700).w, a0			; OAM low table
 	lea	(W+$0900).w, a2			; high table
 	lea	(GEN_SPRLIST).l, a1		; all Genesis sprites, OAM order (no 80 cap here)
@@ -2207,42 +2210,18 @@ GenSprites_t0:
 	move.w	(a3,d0.w), d0			; Genesis tile
 	or.w	(a4,d1.w), d0			; | pure $F800 attr bits
 	andi.w	#$0E, d1			; pal * 2
-	addq.w	#1, (a6,d1.w)
-	; Update start band in GEN_SPRHIST (a5)
+	addq.w	#1, -48(a5,d1.w)
 	move.w	d3, d1
-	subi.w	#16, d1
-	bls.s	GenSprites_sb80
-	lsr.w	#2, d1
-	andi.w	#$3E, d1
-	addq.w	#1, (a5,d1.w)
-	bra.s	GenSprites_eb8
-GenSprites_sb80:
-	addq.w	#1, (a5)
-GenSprites_eb8:
-	; Update end band (8x8: y1 = d3 - 8)
-	move.w	d3, d1
-	subq.w	#8, d1
-	ble.s	GenSprites_eb80
-	addq.w	#7, d1
-	lsr.w	#2, d1
-	andi.w	#$3E, d1
-	addq.w	#1, 64(a5,d1.w)
-	bra.s	GenSprites_w8
-GenSprites_eb80:
-	addq.w	#1, 64(a5)
-GenSprites_w8:
-	move.w	d3, d1
-	addi.w	#112, d1			; Genesis y = (y+16)+112 = y+128
-	move.w	d1, (a1)+
-	addi.w	#56, d3				; y1+64 = (y+16)+56 = y+72
-	cmpi.w	#255, d3
-	bls.s	GenSprites_y8ok
-	move.w	#255, d3
-GenSprites_y8ok:
-	move.w	d3, (a1)+			; size 1x1 ($0000) | y1+64
-	move.w	d0, (a1)+
+	lsl.w	#4, d1
+	move.w	6(a6,d1.w), (a1)+		; Genesis y
+	move.w	8(a6,d1.w), (a1)+		; size | y1+64 (clamped)
+	move.w	d0, (a1)+			; tile
 	addi.w	#128+32, d2
 	move.w	d2, (a1)+			; x
+	move.w	(a6,d1.w), d0			; start band
+	addq.w	#1, (a5,d0.w)
+	move.w	2(a6,d1.w), d0			; end band
+	addq.w	#1, 64(a5,d0.w)
 	addq.w	#1, d7
 	bra	GenSprites_skip
 GenSprites_big:
@@ -2262,52 +2241,30 @@ GenSprites_bigok:
 	move.w	(a3,d0.w), d0
 	or.w	(a4,d1.w), d0			; | pure $F800 attr bits
 	andi.w	#$0E, d1			; pal * 2
-	addq.w	#4, (a6,d1.w)
-	; Update start band in GEN_SPRHIST (a5)
+	addq.w	#4, -48(a5,d1.w)
 	move.w	d3, d1
-	subi.w	#16, d1
-	bls.s	GenSprites_sb160
-	lsr.w	#2, d1
-	andi.w	#$3E, d1
-	addq.w	#1, (a5,d1.w)
-	bra.s	GenSprites_eb16
-GenSprites_sb160:
-	addq.w	#1, (a5)
-GenSprites_eb16:
-	; Update end band (16x16: y1 = d3)
-	move.w	d3, d1
-	beq.s	GenSprites_eb160
-	addq.w	#7, d1
-	lsr.w	#2, d1
-	andi.w	#$3E, d1
-	addq.w	#1, 64(a5,d1.w)
-	bra.s	GenSprites_w16
-GenSprites_eb160:
-	addq.w	#1, 64(a5)
-GenSprites_w16:
-	move.w	d3, d1
-	addi.w	#112, d1
-	move.w	d1, (a1)+
-	addi.w	#64, d3				; y1+64 = (y+16)+64 = y+80
-	cmpi.w	#255, d3
-	bls.s	GenSprites_y16ok
-	move.w	#255, d3
-GenSprites_y16ok:
-	ori.w	#$0500, d3			; size 2x2 ($0500) | y1+64
-	move.w	d3, (a1)+
-	move.w	d0, (a1)+
+	lsl.w	#4, d1
+	move.w	6(a6,d1.w), (a1)+		; Genesis y
+	move.w	10(a6,d1.w), (a1)+		; size | y1+64 (clamped)
+	move.w	d0, (a1)+			; tile
 	addi.w	#128+32, d2
-	move.w	d2, (a1)+
+	move.w	d2, (a1)+			; x
+	move.w	(a6,d1.w), d0			; start band
+	addq.w	#1, (a5,d0.w)
+	move.w	4(a6,d1.w), d0			; end band
+	addq.w	#1, 64(a5,d0.w)
 	addq.w	#1, d7
 	bra.s	GenSprites_skip
 GenSprites_split:				; odd row or column 15: four 8x8 pieces
-	move.l	a5, -(sp)
-	move.w	(a4,d1.w), a5			; pass pure $F800 attr bits in a5
+	move.w	(a4,d1.w), -(sp)		; pure $F800 attr bits
 	andi.w	#$0E, d1
-	addq.w	#4, (a6,d1.w)
+	addq.w	#4, -48(a5,d1.w)		; tally (GEN_OBJAREA = GEN_SPRHIST-$30)
+	move.l	a5, -(sp)
+	movea.w	4(sp), a5			; pass attr bits in a5
 	subi.w	#16, d3				; restore signed screen y (-16..223)
 	bsr	GenSpritesSplit
 	movea.l	(sp)+, a5
+	addq.l	#2, sp
 GenSprites_skip:
 	addq.l	#4, a0
 	lsr.b	#2, d5

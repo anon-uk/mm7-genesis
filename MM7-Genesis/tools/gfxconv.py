@@ -179,6 +179,7 @@ VARIANTS = [   # (plan number, stage, set, SNES VRAM word address the set's tile
     (19, 12, 122, 0x1100),  # stage $C background tiles (make_stage_plans.py)
     (20, 13, 123, 0x1100),  # stage $D background tiles (make_stage_plans.py)
     (15, 8, 24, 0x2000),  # stage $8 background tiles (make_stage_plans.py)
+    (21, 5, 4, 0x1100),  # stage $5 background tiles (make_stage_plans.py)
 ]
 
 def build_variants(outdir):
