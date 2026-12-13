@@ -1,0 +1,165 @@
+; ---------------------------------------------------------------------------
+; Debug build only (MM7_DEBUG=1): stage select shown at power-on, before the game
+; boots. Left/Right (or Up/Down) picks NORMAL GAME or stage $00-$0D, Start begins.
+; The choice is kept in DBG_STAGE; GenDebugStage (called where a new game sets
+; stage 0, CODE_C00C49) replaces the stage number. $FF = normal game.
+; ---------------------------------------------------------------------------
+DBG_STAGE	equ	SRAM7F+$FBBE		; byte (unused SRAM, see HANDOFF)
+DBG_NSTAGE	equ	14			; stages $00-$0D ($0E/$0F start nothing on the SNES)
+
+GenDebugStage:
+	move.b	d0, -(sp)
+	move.b	(DBG_STAGE).l, d0
+	bmi.s	GenDebugStage_x
+	move.b	d0, (W+$0B73).w
+	beq.s	GenDebugStage_x
+	clr.b	(W+$0B79).w			; not the intro: no intro-stage flag
+GenDebugStage_x:
+	move.b	(sp)+, d0
+	rts
+
+DebugMenu:					; after VdpInit; interrupts off, display off
+	movem.l	d0-d7/a0-a6, -(sp)
+	lea	(VDP_CTRL).l, a5
+	lea	(VDP_DATA).l, a6
+	VRAM_W	$0020				; font at tile 1
+	lea	DebugFont, a0
+	move.w	#(DebugFont_end-DebugFont)/4-1, d0
+DebugMenu_f:	move.l	(a0)+, (a6)
+	dbf	d0, DebugMenu_f
+	CRAM_W	$0000
+	move.w	#$0000, (a6)
+	move.w	#$0EEE, (a6)
+	lea	DbgTxtTitle, a0
+	move.w	#6*64+12, d1
+	bsr	DbgPrint
+	lea	DbgTxtHelp, a0
+	move.w	#20*64+4, d1
+	bsr	DbgPrint
+	lea	DbgTxtHelp2, a0
+	move.w	#22*64+4, d1
+	bsr	DbgPrint
+	move.w	#$8144, (a5)			; display on, no interrupts
+	moveq	#-1, d6				; choice: -1 = normal game
+	moveq	#-1, d7				; previous pad (all held: wait for a release)
+DebugMenu_l:
+	lea	DbgTxtBlank, a0
+	move.w	#13*64+4, d1
+	bsr	DbgPrint
+	move.w	d6, d0
+	addq.w	#1, d0
+	add.w	d0, d0
+	add.w	d0, d0
+	lea	DbgTxtTab, a0
+	movea.l	(a0,d0.w), a0
+	move.w	#13*64+4, d1
+	bsr	DbgPrint
+	bsr	DbgVbl
+	bsr	DbgPad				; d0 = held (active high)
+	move.b	d0, d1
+	not.b	d7
+	and.b	d7, d1				; d1 = newly pressed
+	move.b	d0, d7
+	btst	#7, d1
+	bne.s	DebugMenu_go
+	moveq	#$05, d2			; Up or Left
+	and.b	d1, d2
+	beq.s	DebugMenu_n
+	subq.w	#1, d6
+	cmpi.w	#-1, d6
+	bge.s	DebugMenu_n
+	moveq	#DBG_NSTAGE-1, d6
+DebugMenu_n:
+	moveq	#$0A, d2			; Down or Right
+	and.b	d1, d2
+	beq.s	DebugMenu_l
+	addq.w	#1, d6
+	cmpi.w	#DBG_NSTAGE, d6
+	blt.s	DebugMenu_l
+	moveq	#-1, d6
+	bra.s	DebugMenu_l
+DebugMenu_go:
+	move.b	d6, (DBG_STAGE).l
+DebugMenu_rel:	bsr	DbgVbl			; wait for Start to be released
+	bsr	DbgPad
+	tst.b	d0
+	bmi.s	DebugMenu_rel
+	move.w	#$8104, (a5)
+	jsr	VdpInit				; back to the state the game expects
+	movem.l	(sp)+, d0-d7/a0-a6
+	rts
+
+DbgVbl:	move.w	(a5), d0			; wait for the start of v-blank
+	btst	#3, d0
+	bne.s	DbgVbl
+DbgVbl_w:	move.w	(a5), d0
+	btst	#3, d0
+	beq.s	DbgVbl_w
+	rts
+
+; d0.b = pad 1 held, active high: bit 0 Up, 1 Down, 2 Left, 3 Right, 4 B, 5 C, 6 A, 7 Start
+DbgPad:
+	move.b	#$40, ($A10009).l
+	move.b	#$40, ($A10003).l
+	nop
+	nop
+	nop
+	nop
+	move.b	($A10003).l, d0
+	move.b	#$00, ($A10003).l
+	nop
+	nop
+	nop
+	nop
+	move.b	($A10003).l, d1
+	move.b	#$40, ($A10003).l
+	andi.b	#$3F, d0
+	andi.b	#$30, d1
+	lsl.b	#2, d1
+	or.b	d1, d0
+	not.b	d0
+	rts
+
+; a0 = text (ASCII 32-95, 0-terminated), d1 = cell (row*64+col) on plane A ($C000)
+DbgPrint:
+	moveq	#0, d3
+	move.w	d1, d3
+	add.w	d3, d3
+	swap	d3
+	ori.l	#$40000003, d3			; VRAM write at $C000 + cell*2
+	move.l	d3, (a5)
+	lea	DebugAscii, a1
+DbgPrint_c:	moveq	#0, d0
+	move.b	(a0)+, d0
+	beq.s	DbgPrint_x
+	subi.b	#32, d0
+	move.b	(a1,d0.w), d0
+	move.w	d0, (a6)
+	bra.s	DbgPrint_c
+DbgPrint_x:	rts
+
+DbgTxtTab:
+	dc.l	DbgS_N, DbgS_0, DbgS_1, DbgS_2, DbgS_3, DbgS_4, DbgS_5, DbgS_6
+	dc.l	DbgS_7, DbgS_8, DbgS_9, DbgS_A, DbgS_B, DbgS_C, DbgS_D
+DbgTxtTitle:	dc.b	"DEBUG - STAGE SELECT",0
+DbgTxtHelp:	dc.b	"LEFT-RIGHT: CHOOSE   START: PLAY",0
+DbgTxtHelp2:	dc.b	"FULL HP - NO HITS - 9 LIVES",0
+DbgTxtBlank:	dc.b	"                                ",0
+DbgS_N:	dc.b	"< NORMAL GAME >",0
+DbgS_0:	dc.b	"< STAGE 00 INTRO >",0
+DbgS_1:	dc.b	"< STAGE 01 FREEZE MAN >",0
+DbgS_2:	dc.b	"< STAGE 02 CLOUD MAN >",0
+DbgS_3:	dc.b	"< STAGE 03 JUNK MAN >",0
+DbgS_4:	dc.b	"< STAGE 04 >",0
+DbgS_5:	dc.b	"< STAGE 05 >",0
+DbgS_6:	dc.b	"< STAGE 06 >",0
+DbgS_7:	dc.b	"< STAGE 07 BURST MAN >",0
+DbgS_8:	dc.b	"< STAGE 08 >",0
+DbgS_9:	dc.b	"< STAGE 09 >",0
+DbgS_A:	dc.b	"< STAGE 0A >",0
+DbgS_B:	dc.b	"< STAGE 0B >",0
+DbgS_C:	dc.b	"< STAGE 0C >",0
+DbgS_D:	dc.b	"< STAGE 0D >",0
+	even
+	include	"debugfont.asm"
+	even
