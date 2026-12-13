@@ -326,6 +326,13 @@ CODE_C1324F:
 	bra.s	CODE_C1326B
 
 CODE_C13265:
+	if DEBUG
+	cmpa.w	#(W+$0C00)&$FFFF, a5		; debug ROM: Mega Man does not blink
+	bne.s	CODE_C13265_d			; while invincible
+	move.b	#$01, d0
+	bra.s	CODE_C1326B
+CODE_C13265_d:
+	endif
 	move.b	$46(a5), d0			; LDA $46 : AND #$01 : EOR #$01
 	andi.b	#$01, d0
 	eori.b	#$01, d0

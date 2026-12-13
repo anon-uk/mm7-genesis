@@ -652,3 +652,16 @@ Committed on the owner's instruction as work in progress. **It does not pass eve
   - `unit525` `CODE_C2745B`: `PHD : PHA : PLD` became `move.l a5 / move.w d0 / movea.l (sp)+,a5` (left 2 bytes, a5 = junk); now `lea (W).w,a5 / adda.w d0,a5`.
   - A grep for the same push/pop size mismatches across all units finds no others.
 - Checks: parity `no divergence`; six covs `TRAP_ADDR=0`. Debug ROM rebuilt. Not yet re-tested in Shade Man at X=$0A1E (no scripted route there); owner to retest.
+
+## Pause menu, debug extras, Stage Select table (2026-12-13)
+- **Pause menu stray sprite fixed** (all ROMs): the Pause / Weapon Select loop builds no sprite table, so the last gameplay table (Mega Man) stayed on screen. `GenSatDma` now uploads only the margin sprites while the SNES OBJ layer is off (`$BA` bit 4 clear), from the new ROM table `GenMarginSatOff`.
+- **Weapon Select cursor** (all ROMs, Genesis-only): the SNES darkens the unselected entries through a colour-math window (HDMA table `$7F:B300`, `CODE_C04BF2`), which the port does not draw. `src/pausearrow.asm` `GenPauseArrow` puts an arrow sprite left of the same rectangle (`DATA_80969A`, index from `$1F90`/`$1F91`/`$1F94`). The tile is at `ARROW_TILE` (VRAM `$DAE0`, off-screen window row 21): its outline uses line 3 colour 15 (black) and its fill the brightest of line 3 colours 1-14. It shows no arrow for the `$34` bit 7 layouts.
+- **Debug ROM**:
+  - all 15 weapon slots (`$0B82+2n = $FF`, `$0B83+2n` bit 7 + energy);
+  - E/W/S tanks at least 4/1/1 (`$0BA0-$0BA2`), Beat `$0BA3 = $84`, all shop items `$0BA4 = $FF` (in `GenDebugCheat`);
+  - Mega Man no longer blinks while invincible (`unit127` `CODE_C13265`, `if DEBUG`, a5 = `$0C00`);
+  - wrench icon in the bottom-left margin as the debug marker: entry 8 of `GenMarginSat` (`MARGIN_SPRITES` = 8 in debug; moved from `macros.asm` to `genvram.asm`), tile `WRENCH_TILE` (VRAM `$DA60`), drawn each v-blank by `DbgWrench` in the brightest line 3 colour.
+- **Stage Select**: `tools/gfxconv.py` no longer emitted `TileLines9` (the plan 9 tile-to-line table `build/gfx/tl9.bin`; lost in the source import), so plan 9 ran without it. It is restored: the mean pixel error against Snes9x dropped from 75 to 63 (`ss_s` vs `ss_g`), but this is still far from the 10.9 the 2026-11-23 entry reports.
+  - Remaining gap: the SNES screen uses colour math (`$BD = $7F`, add-half of main `$BA = $16` and sub `$BB = $12`), and no planner exists for it (`tileplan.py` only handles stages, `$DF == 6`).
+  - Repro: Snes9x / port with `-poke 0-1100:0B73:1 -poke 0-1100:0B79:0` (Genesis `8B72`/`8B78`) and the 5 boot Start presses; screenshot at frame 1500.
+- Checks: parity `no divergence`; six covs `TRAP_ADDR=0`; debug ROM gameplay 3000 frames `TRAP_ADDR=0`.

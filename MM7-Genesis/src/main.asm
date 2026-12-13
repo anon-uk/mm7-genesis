@@ -337,6 +337,7 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan20_sec.asm"
 	include	"bandtab.asm"			; GenSprBandTab (tools/make_bandtab.py)
 	even
+	include	"pausearrow.asm"
 	if DEBUG
 	include	"debugmenu.asm"		; debug build only
 	endif

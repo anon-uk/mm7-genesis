@@ -53,8 +53,8 @@ VERSION_PORT	equ	$A10001
 
 SNESROM		equ	$100000		; the original SNES ROM image (HiROM offset o at SNESROM+o)
 
-MARGIN_SPRITES	equ	7		; black right-margin sprites (GenMarginSat, genvram.asm)
 MARGIN_TILE	equ	$DE00/32	; their 16 solid color-15 tiles (VRAM $DE00-$DFFF, off-screen window rows 28-31)
+WRENCH_TILE	equ	$DA60/32	; debug ROM: wrench icon (off-screen window row 20, col 48+)
 BOX_TL_TILE	equ	$D8E0/32	; dialogue box border: top-left corner (off-screen window col 48+)
 BOX_TOP_TILE	equ	$D960/32	; dialogue box border: horizontal edge
 BOX_LEFT_TILE	equ	$D9E0/32	; dialogue box border: vertical edge
