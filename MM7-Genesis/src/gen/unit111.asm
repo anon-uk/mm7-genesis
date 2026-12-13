@@ -374,6 +374,7 @@ CODE_C03D7B:
 	clr.b	(W+$1C).w			; STZ $1C
 	move.b	#$18, d0			; LDA #$18 : STA $DC
 	move.b	d0, (W+$DC).w
+	jsr	GenFuseBegin			; Genesis: objects go straight to GEN_SPRLIST
 	lsl.b	#2, d0				; ASL : ASL (carry out 0)
 	addi.b	#$00, d0			; ADC #<$7E0700 (+ carry 0) = $60
 	; STA $2181/$2182/$2183: WRAM port address = $7E0700 + $60. The port's
@@ -406,6 +407,19 @@ CODE_C03DC4:
 CODE_C03DD7:
 	move.b	(W+$DC).w, d0			; LDA $DC
 	move.b	d0, (GEN_OAMEND).l		; Genesis: early-stop hint for GenSprites / GenTilePass
+	if FUSE
+	tst.b	(GEN_FBUILD).l			; fused build: no object entries in OAM;
+	beq.s	CODE_C03DD7_old			; hide slots $18+ once, then they stay hidden
+	tst.b	(GEN_OAMCLEAN).l
+	beq.s	CODE_C03DD7_hide
+	move.w	#$0900, d1			; (X after the loop)
+	move.b	#$E0, d0
+	bra.s	CODE_C03DF4
+CODE_C03DD7_hide:
+	st	(GEN_OAMCLEAN).l
+	moveq	#$18, d0
+CODE_C03DD7_old:
+	endif
 	andi.w	#$007F, d0			; REP #$30 : AND #$007F
 	add.w	d0, d0				; ASL : ASL
 	add.w	d0, d0

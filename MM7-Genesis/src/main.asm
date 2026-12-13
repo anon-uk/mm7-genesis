@@ -289,6 +289,7 @@ ExcCommon:
 	include	"sound.asm"
 	include	"c0_boot_task.asm"
 	include	"c0_misc.asm"
+	include	"fuse.asm"			; fused sprite path (GenFuseBegin, tables)
 	include	"genvram.asm"
 	include	"objrecolor.asm"
 	include	"textbox.asm"

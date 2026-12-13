@@ -204,6 +204,8 @@ CODE_C03A25:
 	move.b	#$E0, d0
 	move.w	#$01FC, d1			; REP #$10 : LDX #$01FC
 	lea	(W+$0701).w, a0
+	st	(GEN_OAMDIRTY).l		; Genesis: GenSprites decodes OAM if no build follows
+	st	(GEN_OAMCLEAN).l
 CODE_C03A2F:
 	move.b	d0, (a0,d1.w)
 	subq.w	#4, d1

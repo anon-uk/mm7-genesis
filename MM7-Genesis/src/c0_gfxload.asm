@@ -232,7 +232,7 @@ CODE_C01637_rec:
 	move.w	4(a0), d2			; converted size
 	lea	(SRAM7F).l, a5
 CODE_C0165B:
-	bsr	CODE_C00109
+	jsr	CODE_C00109
 	movea.l	d1, a1
 	moveq	#8-1, d6
 	move.b	(a1)+, d7			; control byte, MSB first
@@ -269,5 +269,5 @@ CODE_C016BA:
 CODE_C016D0:
 	clr.b	(W+$9C).w
 	clr.b	(W+$9D).w
-	bra	CODE_C00198			; end task
+	jmp	CODE_C00198			; end task
 

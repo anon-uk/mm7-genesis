@@ -100,6 +100,13 @@ GenRamInit:
 	clr.w	(GEN_SATBUF0+SATB_N1).l
 	clr.w	(GEN_SATBUF0+SATB_N2).l
 	clr.w	(GEN_HLEN).l
+	st	(GEN_OAMDIRTY).l		; fused path: decode OAM until the first build
+	clr.b	(GEN_OAMCLEAN).l
+	clr.b	(GEN_FBUILD).l
+	clr.b	(GEN_FTMOFF).l
+	clr.w	(GEN_FCOUNT).l
+	clr.w	(GEN_FHUD).l
+	move.l	#GEN_SPRLIST, (GEN_FMARK).l
 	bsr	GenRecolorInit
 	clr.b	(GEN_BOX).l
 	clr.b	(GEN_FONTTGT).l

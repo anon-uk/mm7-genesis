@@ -55,6 +55,7 @@ CODE_C00642:
 	move.b	d0, (W+$AD).w
 	move.b	#$50, d0
 	move.b	d0, (W+$0700).w
+	st	(GEN_OAMDIRTY).l		; Genesis: OAM written outside a fused build
 	move.b	#$48, d0
 	move.b	d0, (W+$0702).w
 	move.b	#$30, d0

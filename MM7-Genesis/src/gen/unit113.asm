@@ -191,6 +191,15 @@ CODE_C04106:
 	lsl.w	#2, d3
 	lea	(W+$0700).w, a1
 	adda.w	d3, a1
+	if FUSE
+	tst.b	(GEN_FBUILD).l			; Genesis fused build: the entry goes to
+	beq.s	CODE_C04106_oam			; GEN_SPRLIST, the OAM bytes to scratch
+	lea	(GEN_FSCR).l, a1
+	bra.s	CODE_C04106_go
+CODE_C04106_oam:
+	clr.b	(GEN_OAMCLEAN).l
+CODE_C04106_go:
+	endif
 	move.b	(W+$04).w, d0
 	move.b	d0, (a1)+			; STA.l $2180
 	move.b	(W+$06).w, d0
@@ -206,6 +215,12 @@ CODE_C04106:
 	move.b	(W+$16).w, d3
 	eor.b	d3, d0				; EOR $16
 	or.b	(W+$17).w, d0			; ORA $17
+	if FUSE
+	tst.b	(GEN_FBUILD).l
+	beq.s	CODE_C04106_nf
+	jsr	GenFuse04106
+CODE_C04106_nf:
+	endif
 	move.b	d0, (a1)+			; STA.l $2180
 	move.b	(W+$05).w, d3			; LSR $05
 	lsr.b	#1, d3

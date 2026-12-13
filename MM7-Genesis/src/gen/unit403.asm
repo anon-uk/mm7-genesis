@@ -310,6 +310,7 @@ CODE_C01D13:
 	STW	d0, (W+$0002).w			; STA $0002
 	move.b	#$39, d0			; SEP #$20
 	move.b	d0, (W+$0703).w
+	st	(GEN_OAMDIRTY).l		; Genesis: OAM written outside a fused build
 	move.b	#$79, d0
 	move.b	d0, (W+$0707).w
 	move.b	#$B9, d0

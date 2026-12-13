@@ -95,6 +95,23 @@ SATB_T2		equ	16+640
 GEN_OBJATTR	equ	GENRAM+$1000	; 128 words (256B): SNES OBJ attr (bits 7..1) -> Genesis $F800 bits
 GEN_CRAMSRC	equ	GENRAM+$1100	; 64 words (128B): cached raw LE BGR555 per CRAM slot (GenPaletteSlots)
 GEN_OAMEND	equ	GENRAM+$1180	; byte: last written OAM slot ($DC from CODE_C03DE9), 0 = full scan
+; Fused sprite path (src/fuse.asm): CODE_C03D7B's object pass writes Genesis entries
+; straight into GEN_SPRLIST. The list is kept until the next build: a tick without a
+; build reuses it (the SNES pipeline re-decoded the unchanged OAM).
+GEN_FPTR	equ	GENRAM+$11C0	; long: next GEN_SPRLIST entry the object pass writes
+GEN_FBUILD	equ	GENRAM+$11C4	; byte: nonzero = CODE_C03D7B built a list this tick
+GEN_FDROP	equ	GENRAM+$11C5	; byte: nonzero = the object pass dropped entries (list full)
+GEN_OAMDIRTY	equ	GENRAM+$11C6	; byte: SNES OAM written outside a fused build (CODE_C03A25 etc.)
+GEN_OAMCLEAN	equ	GENRAM+$11C7	; byte: nonzero = OAM slots $18-$7F all hidden (Y = $E0)
+GEN_FLMAP	equ	GENRAM+$11C8	; 8 bytes: GEN_LINEMAP+16 when the list was started
+GEN_FCORR	equ	GENRAM+$11D0	; word: drawn pieces minus list entries (splits, x = -16)
+GEN_FHUD	equ	GENRAM+$11DA	; word: list index of the HUD entries (ring start before flicker)
+GEN_FTMOFF	equ	GENRAM+$11DC	; byte: OBJ layer was off last tick (no area tally, as the SNES path)
+GEN_FMPEND	equ	GENRAM+$11DD	; byte: the object pass has not reached OAM slot GEN_FLICK yet
+GEN_FSLOT	equ	GENRAM+$11DE	; word: OAM slot ($DC) of the entry GenFuseOamEntry is given
+GEN_FMARK	equ	GENRAM+$11F0	; long: list entry of OAM slot GEN_FLICK (ring start: flicker)
+GEN_FMADDR	equ	GENRAM+$11F4	; long: OAM address of slot GEN_FLICK while the decode looks for it
+GEN_OBJAREAP	equ	GENRAM+$11E0	; 8 words: previous tick's GEN_OBJAREA (what GenObjDyn reads)
 ; stacks & v-blank DMA queue
 TASK_STACK_SIZE	equ	256
 TASK_STACKS	equ	GENRAM+$500	; 7 task stacks, GENRAM+$500-$BFF
@@ -103,7 +120,7 @@ MAIN_STACK_TOP	equ	GENRAM+$1000	; scheduler / boot stack, GENRAM+$E80-$FFF (384 
 GEN_VBLQ	equ	WRAM7E+$7F00	; $7E:FF00-$FFBF (unused): 24 * 8 bytes v-blank DMA cmds
 VBLQ_MAX	equ	24
 GEN_SPRLIST	equ	GENRAM+$1200	; 128 * 8 bytes: Genesis sprites built from OAM (GenSprites)
-GEN_OBJBUF	equ	GEN_SPRLIST	; reused after GenSprites: 1024-byte OBJ DMA staging buffer
+GEN_OBJBUF	equ	SRAM7F+$FBC0	; $7F:FBC0-$FFBF (unused): 1024-byte OBJ DMA staging buffer
 OBJBUF_MAX	equ	1024
 SPRLIST_MAX	equ	128
 GEN_DMADBG	equ	GENRAM+$1A10	; debug: count.l, last src.l, last dst.w, last len.w, max len.w
