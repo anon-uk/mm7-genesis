@@ -13,6 +13,8 @@ mirror ($7E:0700-$091F). Runs build/mm7.bin twice in lockstep with the same inpu
      no sprites and runs faster, which shifts load timing by a tick, so this mode
      shows timing differences as well as reads. Writer PCs: build/run/oam_writers.txt.
   CONTROL=1: B = A (checks the harness is deterministic).
+  ROMA=file / ROMB=file: run different ROMs (default build/mm7.bin); with ROMB and no MODE,
+     B runs unpatched (e.g. FUSE=0 vs FUSE=1 builds: game-state check of a native rewrite).
 Both runs stream the whole 64 KB work RAM every frame (mdrun -ramfull). The RAM of
 each new game tick ($D1 changed) is compared tick by tick outside IGNORE.
 
@@ -54,16 +56,17 @@ def main():
     tmp = tempfile.mkdtemp()
     fa, fb = os.path.join(tmp, "a"), os.path.join(tmp, "b")
     os.mkfifo(fa); os.mkfifo(fb)
-    cmd = [os.path.join(BIN, "mdrun"), os.path.join(BIN, "genesis_plus_gx_libretro.dylib"),
-           os.path.join(P, "build/mm7.bin"), "-f", frames] + extra
-    if os.environ.get("CONTROL"): envb = dict(os.environ)
+    core = [os.path.join(BIN, "mdrun"), os.path.join(BIN, "genesis_plus_gx_libretro.dylib")]
+    cmd = core + [os.environ.get("ROMA", os.path.join(P, "build/mm7.bin")), "-f", frames] + extra
+    cmdb = core + [os.environ.get("ROMB", os.path.join(P, "build/mm7.bin")), "-f", frames] + extra
+    if os.environ.get("CONTROL") or (os.environ.get("ROMB") and not os.environ.get("MODE")): envb = dict(os.environ)
     elif os.environ.get("MODE") == "write":
         envb = dict(os.environ, MM7_NOOAM="8700-891F", MM7_NOOAMLOG=os.path.join(P, "build/run/oam_writers.txt"))
     else:
         envb = dict(os.environ, MM7_OAMREAD="8700-891F", MM7_OAMALLOW=renderers(),
                     MM7_OAMFILL=os.environ.get("FILL", "00"), MM7_OAMLOG=os.path.join(P, "build/run/oam_readers.txt"))
     pa = subprocess.Popen(cmd + ["-ramfull", fa], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    pb = subprocess.Popen(cmd + ["-ramfull", fb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=envb)
+    pb = subprocess.Popen(cmdb + ["-ramfull", fb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=envb)
     ra, rb = open(fa, "rb"), open(fb, "rb")
     # raw core layout: Genesis offset g at index g^1; SNES $7E:A at Genesis (A+$8000)&$FFFF
     snes = np.arange(0x10000)
