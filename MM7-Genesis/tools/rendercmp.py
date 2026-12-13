@@ -11,7 +11,8 @@ list and the VRAM queues $0500-$06FF) is hashed with the frame's screen. A tick 
 is paired with the next tick of A (moving forward only, within WIN ticks) whose
 game state is identical; the screens of the pair must then be identical too.
 Prints paired / unpaired ticks and the screen mismatches, with frame numbers for
-`mdrun -shot`. OC=400 adds the overclock option. SHOTS=k saves the first k
+`mdrun -shot`. LIST=1 compares the sprite list each tick starts with (built by the
+previous tick, so lag frames do not shift it) instead of the screen. OC=400 adds the overclock option. SHOTS=k saves the first k
 mismatching pairs as build/run/render/fNNNNN_{a,b}.png (re-run with -shot).
 """
 import hashlib, os, subprocess, sys, time
@@ -23,6 +24,7 @@ argv = sys.argv
 src = open(os.path.join(T, "syncdiff.py")).read()
 IGNORE = eval("[" + src.split("IGNORE = [", 1)[1].split("\n]", 1)[0] + "]")   # syncdiff.py's table
 WIN = int(os.environ.get("WIN", "120"))
+LIST = bool(os.environ.get("LIST"))   # LIST=1: compare the finished sprite list (GEN_SPRLIST, count, ring start) instead of the screen
 
 def run(rom, frames, extra, tmp, tag):
     fr, fv = os.path.join(tmp, tag + "r"), os.path.join(tmp, tag + "v")
@@ -69,7 +71,12 @@ def main():
             g = np.frombuffer(r, np.uint8)[idx]
             if g[0xD1] != last[k]:
                 last[k] = g[0xD1]
-                ticks[k].append((hashlib.md5(g[keep].tobytes()).digest(), hashlib.md5(fb).digest(), frame))
+                if LIST:   # GEN_SPRLIST entries + GEN_FCOUNT + GEN_FRING (port RAM, raw layout g ^ 1)
+                    raw = np.frombuffer(r, np.uint8); gb = lambda o, n: raw[np.arange(o, o + n) ^ 1].tobytes()
+                    cnt = gb(0x4DD4, 2); n = int.from_bytes(cnt, "big")
+                    vis = hashlib.md5(cnt + gb(0x4DD2, 2) + gb(0x4E00, 8 * min(n, 128))).digest()
+                else: vis = hashlib.md5(fb).digest()
+                ticks[k].append((hashlib.md5(g[keep].tobytes()).digest(), vis, frame))
         frame += 1
     for p, _, _ in runs: p.kill()
     A, B = ticks
