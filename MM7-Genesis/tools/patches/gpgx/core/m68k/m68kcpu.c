@@ -331,13 +331,13 @@ void m68k_run(unsigned int cycles)
         if (mm7_oinit == 1 && m68k.memory_map[0xff].read8 != mm7_r8) {
           m68k.memory_map[0xff].read8 = mm7_r8; m68k.memory_map[0xff].read16 = mm7_r16; } }
       { /* MM7 port: MM7_PCLOG=hex,hex,... (up to 8 PCs) MM7_PCLOGF=file: one line per execution of
-           those PCs: "PC tick($D1) A0 D0 D1 D6" (hex) */
+           those PCs: "PC tick($D1) A0 D0 D1 D6 D5 D7" (hex) */
         extern uint8 work_ram[0x10000]; static int np = -1; static unsigned int pcs[8]; static FILE *pf;
         if (np < 0) { char *e = getenv("MM7_PCLOG"); np = 0;
           while (e && *e && np < 8 && sscanf(e, "%x", &pcs[np]) == 1) { np++; e = strchr(e, ','); if (!e) break; e++; }
           if (np) pf = fopen(getenv("MM7_PCLOGF") ? getenv("MM7_PCLOGF") : "pclog.txt", "w"); if (!pf) np = 0; }
         if (np) { int i; for (i = 0; i < np; i++) if (pc == pcs[i])
-          fprintf(pf, "%06X %02X %08X %08X %08X %08X\n", pc, work_ram[0x80D1 ^ 1], REG_A[0], REG_D[0], REG_D[1], REG_D[6]); } }
+          fprintf(pf, "%06X %02X %08X %08X %08X %08X %08X %08X\n", pc, work_ram[0x80D1 ^ 1], REG_A[0], REG_D[0], REG_D[1], REG_D[6], REG_D[5], REG_D[7]); } }
       if (pc != last && !(bad && lastbad)) mm7_pchist[mm7_pcpos++ & 4095] = pc; last = pc;
       { extern unsigned int *mm7_prof; static unsigned int lpc, lcyc;   /* cycles (incl. DMA stalls) per address */
         if (mm7_prof) { int dc = (int)m68k.cycles - (int)lcyc; if (lpc < 0x400000 && dc > 0 && dc < 2000000) mm7_prof[lpc >> 1] += dc; lpc = pc; lcyc = m68k.cycles; } } }

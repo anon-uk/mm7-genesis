@@ -607,3 +607,13 @@ Source: Sega 32X Hardware Manual (1994, MAR-32-R4-072294), archive.org OCR text,
 - Manual: with the 32X active (ADEN=1, RV=0) the 68000 sees cartridge ROM only at $880000-$8FFFFF (fixed first 512 KB) and $900000-$9FFFFF (1 MB bank of 4, bank set register $A15104). $000000-$0000FF holds vectors from the 32X built-in ROM pointing into $880200+. Cartridge ROM at $000100-$3FFFFF only "when the RV bit is 1" (OCR partly garbled; my reading). With RV=1, SH-2 ROM access waits until RV=0.
 - Community (32XDK wiki, not in the OCR text): 68000 interrupts must be off while RV=1; cartridge save RAM / mapper access needs ints off + RV=1 + SH-2s parked off ROM.
 - Consequence for this port: (1) the 3.86 MB ROM (68k code at $000000-$0FFFFF, SNES ROM copy at $100000, units at $316000+, all absolute addresses) would have to be relinked into a 512 KB fixed window plus a switched 1 MB bank; (2) the SNES $7F bank lives in 64 KB cartridge SRAM and is accessed constantly; under the 32X each access would need RV=1 with interrupts off, and the 68000 cannot use 32X SDRAM, so the $7F bank has no workable home. Verdict: a 32X build is a near-rewrite of the memory layout; not pursued.
+
+## Sprite colour-shift damping (2026-12-13)
+- Problem (owner playtest): sprite colours shift when objects appear/leave or Mega Man charges. Cause: `GenObjDyn` refits shared line 1 (`GenObjSharedL1`) and recolours tiles whenever the active palette set changes or the line-1 anchor switches.
+- Change (`src/genvram.asm`, `GenObjDyn`):
+  1. When palettes only **leave** the screen, the last fit is kept (`d5` = cached mask): no refit, no recolour. A refit happens when a new palette appears, the anchor switches, or the 8-frame colour check sees CGRAM change.
+  2. After an anchor switch, the anchor is held for `OBJ_HOLD_T` = 60 game frames (`OBJ_HOLD` = `SRAM7F+$FBB0`), unless the anchor leaves the screen. `GenSetPlan` clears it.
+- Tried and rejected: a 90-frame per-palette linger (recolour tiles +35%), and a 180-frame hold (more recolours than 60).
+- Measured with the new `tools/colstat.py` (six 30,000-frame cov runs, OC=400): refits 636→507 (−20%), anchor switches 436→401, tiles recoloured 10,412→9,382 (−10%). That is fewer shifts, not zero: most remaining refits are new palettes appearing (enemy spawns), which need a refit.
+- Checks: syncdiff 2200 `no divergence`; six cov runs `TRAP_ADDR=0`; perf unchanged (148 ticks/300); old/new screenshots of cov3 match by eye.
+- Tools: `colstat.py` counts refits by cause; the core `MM7_PCLOG` hook now also logs D5 and D7.
