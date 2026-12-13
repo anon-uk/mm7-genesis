@@ -69,7 +69,10 @@ def main():
             r = ram_f.read(0x10000)
             if len(r) < 0x10000: done = True; break
             g = np.frombuffer(r, np.uint8)[idx]
-            if g[0xD1] != last[k]:
+            # LIST: sample where the frame ends with $D4 = 0 (the tick, GenSprites included,
+            # has finished and the main loop waits for the NMI), once per tick; otherwise the
+            # frame in which $D1 changes (its screen shows the finished previous tick).
+            if (g[0xD1] != last[k]) if not LIST else (g[0xD4] == 0 and g[0xD1] != last[k]):
                 last[k] = g[0xD1]
                 if LIST:   # GEN_SPRLIST entries + GEN_FCOUNT + GEN_FRING (port RAM, raw layout g ^ 1)
                     raw = np.frombuffer(r, np.uint8); gb = lambda o, n: raw[np.arange(o, o + n) ^ 1].tobytes()
