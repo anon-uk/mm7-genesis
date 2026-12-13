@@ -714,42 +714,39 @@ GenTilePass_now:
 	tst.w	(OBJ_NPOOL).l
 	beq	GenTilePass_x
 GenTilePass_go:
-	lea	(W+$0700).w, a0
-	lea	(W+$0900).w, a5
-	lea	(OBJ_TILESTATE).l, a2
-	lea	(OBJ_TILEMASK).l, a3
-	lea	(OBJ_TILEPAL).l, a6
-	moveq	#0, d7				; OAM index
+	lea	(OBJ_TILESTATE).l, a2		; list entries (palette in x bits 9-11) in OAM
+	lea	(OBJ_TILEMASK).l, a3		; order: HUD part [GEN_FHUD, n) first, then
+	lea	(OBJ_TILEPAL).l, a6		; the objects [0, GEN_FHUD)
+	moveq	#0, d0
+	move.w	(GEN_FHUD).l, d0
+	move.w	(GEN_FCOUNT).l, d7
+	sub.w	d0, d7				; HUD entries
+	lsl.w	#3, d0
+	lea	(GEN_SPRLIST).l, a0
+	adda.w	d0, a0
+	move.w	(GEN_FHUD).l, -(sp)		; then the objects
+	subq.w	#1, d7
+	bpl.s	GenTilePass_e
+	bra	GenTilePass_seg
 GenTilePass_e:
-	move.b	1(a0), d0
-	addi.b	#16, d0				; 224..239 -> 240..255 (hidden band)
-	cmpi.b	#240, d0
-	bhs	GenTilePass_n
-GenTilePass_v:
-	move.w	d7, d0
-	lsr.w	#2, d0
-	move.b	(a5,d0.w), d5
-	move.w	d7, d0
-	andi.w	#3, d0
-	add.w	d0, d0
-	lsr.b	d0, d5				; bit 1 = big
+	moveq	#0, d5
+	move.b	2(a0), d5			; size bits: nonzero = 16x16
 	moveq	#0, d4
-	move.b	3(a0), d4
-	move.w	d4, d6
+	move.b	6(a0), d4
 	lsr.w	#1, d4
 	andi.w	#7, d4				; palette
-	moveq	#0, d3
-	move.b	2(a0), d3
-	andi.w	#1, d6
-	lsl.w	#8, d6
-	or.w	d6, d3				; tile
+	move.w	4(a0), d3
+	andi.w	#$1FF, d3
+	add.w	d3, d3
+	lea	GenFuseInv, a1
+	move.w	(a1,d3.w), d3			; SNES tile
 	tst.b	(a4,d4.w)			; fast path: palette shown exactly and none of
 	bne.s	GenTilePass_slow		; the sprite's tiles still recolored
 	movea.l	a2, a1
 	adda.w	d3, a1
 	tst.b	(a1)
 	bne.s	GenTilePass_slow
-	btst	#1, d5
+	tst.b	d5
 	beq	GenTilePass_n
 	move.b	1(a1), d0
 	or.b	16(a1), d0
@@ -762,7 +759,7 @@ GenTilePass_slow:
 	move.w	(a1,d6.w), d6			; d6.w = OBJ_LUTDIFF[d4]
 	move.w	d3, d0
 	bsr.s	GenTilePass_t
-	btst	#1, d5
+	tst.b	d5
 	beq.s	GenTilePass_n
 	move.w	d3, d0
 	addq.w	#1, d0
@@ -773,10 +770,16 @@ GenTilePass_slow:
 	move.w	d3, d0
 	addi.w	#17, d0
 	bsr.s	GenTilePass_t
-GenTilePass_n:	addq.l	#4, a0
-	addq.w	#1, d7
-	cmpi.w	#128, d7
-	blo	GenTilePass_e
+GenTilePass_n:	addq.l	#8, a0
+	dbf	d7, GenTilePass_e
+GenTilePass_seg:
+	move.w	(sp)+, d7			; second segment: the object entries
+	bmi.s	GenTilePass_x			; (done: -1 marks the end)
+	move.w	#-1, -(sp)
+	lea	(GEN_SPRLIST).l, a0
+	subq.w	#1, d7
+	bpl	GenTilePass_e
+	addq.l	#2, sp
 GenTilePass_x:	rts
 
 ; tile d0, palette d4, d6.w = OBJ_LUTDIFF[d4], a2=OBJ_TILESTATE, a3=OBJ_TILEMASK, a6=OBJ_TILEPAL.
@@ -896,45 +899,29 @@ GenObjSharedL1_upd:
 GenObjSharedL1_cw:
 	clr.l	(a0)+
 	dbf	d0, GenObjSharedL1_cw
-	lea	(W+$0700).w, a0
-	lea	(W+$0900).w, a5
-	moveq	#0, d6				; OAM entry 0..127
+	lea	(GEN_SPRLIST).l, a0		; list entries (palette in x bits 9-11)
+	move.w	(GEN_FCOUNT).l, d6
+	subq.w	#1, d6
+	bmi.s	GenObjSharedL1_oe
 GenObjSharedL1_oam:
-	moveq	#0, d0
-	move.b	1(a0), d0
-	cmpi.w	#224, d0
-	blo.s	GenObjSharedL1_oy
-	cmpi.w	#240, d0
-	blo.s	GenObjSharedL1_onx
-GenObjSharedL1_oy:
-	move.w	d6, d0
-	lsr.w	#2, d0
-	move.b	(a5,d0.w), d4
-	move.w	d6, d0
-	andi.w	#3, d0
-	add.w	d0, d0
-	lsr.b	d0, d4				; bit 0 = x8, bit 1 = big
-	btst	#0, d4
-	beq.s	GenObjSharedL1_ox
-	cmpi.b	#240, (a0)
-	bls.s	GenObjSharedL1_onx
-GenObjSharedL1_ox:
 	moveq	#0, d1
-	move.b	3(a0), d1
-	move.w	d1, d3
+	move.b	6(a0), d1
 	lsr.w	#1, d1
 	andi.w	#7, d1				; d1 = palette p
 	btst	d1, d5
 	beq.s	GenObjSharedL1_onx
-	andi.w	#1, d3
-	lsl.w	#8, d3
-	move.b	2(a0), d3			; d3 = 9-bit SNES tile
+	move.b	2(a0), d4			; size bits: nonzero = 16x16
+	move.w	4(a0), d3
+	andi.w	#$1FF, d3
+	add.w	d3, d3
+	lea	GenFuseInv, a2
+	move.w	(a2,d3.w), d3			; d3 = 9-bit SNES tile
 	lsl.w	#5, d1
 	lea	(OBJ_IDXWT).l, a2
 	adda.w	d1, a2				; a2 = &OBJ_IDXWT[p][0]
 	move.w	d3, d0
 	bsr	GenAddTileMaskWt
-	btst	#1, d4
+	tst.b	d4
 	beq.s	GenObjSharedL1_onx
 	move.w	d3, d0
 	addq.w	#1, d0
@@ -946,10 +933,9 @@ GenObjSharedL1_ox:
 	addi.w	#17, d0
 	bsr	GenAddTileMaskWt
 GenObjSharedL1_onx:
-	addq.l	#4, a0
-	addq.w	#1, d6
-	cmpi.w	#128, d6
-	blo	GenObjSharedL1_oam
+	addq.l	#8, a0
+	dbf	d6, GenObjSharedL1_oam
+GenObjSharedL1_oe:
 
 	; Fallback: if an active palette had 0 mask bits across all its tiles, set weights 1..15 = 1
 	moveq	#0, d1
@@ -998,7 +984,7 @@ GenObjSharedL1_pass:
 	btst	d0, d4
 	bne.s	GenObjSharedL1_hdom
 GenObjSharedL1_fdom:
-	lea	(GEN_OBJAREA).l, a0
+	lea	(GEN_OBJAREAP).l, a0
 	moveq	#0, d0
 	moveq	#-1, d2
 	moveq	#0, d1
@@ -1100,7 +1086,7 @@ GenObjSharedL1_gin:
 	; Next palette in d6 with largest GEN_OBJAREA
 	tst.b	d6
 	beq.s	GenObjSharedL1_gdone
-	lea	(GEN_OBJAREA).l, a0
+	lea	(GEN_OBJAREAP).l, a0
 	moveq	#-1, d2				; best area
 	moveq	#0, d1				; best pal
 	moveq	#0, d0

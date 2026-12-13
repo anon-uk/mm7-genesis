@@ -3,3 +3,6 @@ __pycache__/
 MM7-Genesis/build/run/*.ram
 MM7-Genesis/build/run/*.ramlog
 MM7-Genesis/build/run/*.png
+MM7-Genesis/build/debug.inc
+MM7-Genesis/build/mm7_debug.sym
+MM7-Genesis/build/mm7_debug.lst

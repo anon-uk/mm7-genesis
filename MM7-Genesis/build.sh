@@ -31,7 +31,10 @@ while read u; do
   fi
 done < src/gen/accepted.txt
 python3 tools/gen_stubs.py src build
+# MM7_DEBUG=1 ./build.sh builds build/mm7_debug.bin (cheats, see GenDebugCheat) instead
+OUT=mm7; [ "${MM7_DEBUG:-0}" = 1 ] && OUT=mm7_debug
+printf 'DEBUG\tequ\t%s\n' "${MM7_DEBUG:-0}" > build/debug.inc
 cd src
-../$BIN/clownassembler_asm68k /p main.asm, ../build/mm7.bin, ../build/mm7.sym, ../build/mm7.lst
+../$BIN/clownassembler_asm68k /p main.asm, ../build/$OUT.bin, ../build/$OUT.sym, ../build/$OUT.lst
 cd ..
-ls -l build/mm7.bin | awk '{print "ROM:", $5, "bytes"}'
+ls -l build/$OUT.bin | awk '{print "ROM:", $5, "bytes"}'

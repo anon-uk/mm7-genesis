@@ -4,6 +4,7 @@
 ; ===========================================================================
 	include	"macros.asm"
 	include	"ram.asm"
+	include	"../build/debug.inc"	; DEBUG equ 0/1 (build.sh, MM7_DEBUG)
 	include	"../build/labels.asm"
 
 	org	0
@@ -289,6 +290,7 @@ ExcCommon:
 	include	"sound.asm"
 	include	"c0_boot_task.asm"
 	include	"c0_misc.asm"
+	include	"fuse.asm"			; fused sprite path (GenFuseBegin, tables)
 	include	"genvram.asm"
 	include	"objrecolor.asm"
 	include	"textbox.asm"
@@ -335,4 +337,7 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan20_sec.asm"
 	include	"bandtab.asm"			; GenSprBandTab (tools/make_bandtab.py)
 	even
+	if DEBUG
+	include	"debugmenu.asm"		; debug build only
+	endif
 RomEnd:

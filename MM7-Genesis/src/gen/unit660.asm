@@ -151,6 +151,7 @@ CODE_C30176:
 CODE_C30186:
 	move.b	#$40, d0			; LDA #$40 : TSB $14
 	ori.b	#$40, $14(a5)
+	ori	#$01, ccr			; SNES carry still set from the CMP
 	rts
 
 CODE_C30189:

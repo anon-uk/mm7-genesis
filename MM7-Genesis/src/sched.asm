@@ -22,6 +22,9 @@ CODE_C00006:
 	; DATA_808000 is the SNES PPU register init list; the Genesis VDP
 	; equivalent is VdpInit.
 	bsr	VdpInit
+	if DEBUG
+	jsr	DebugMenu			; debug build: stage select before boot
+	endif
 CODE_C00043:
 	lea	(W).w, a0			; clear SNES $0000-$1FFF
 	move.w	#$2000/4-1, d0

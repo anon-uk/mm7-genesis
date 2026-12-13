@@ -1581,11 +1581,19 @@ GenSetPlan_dyn:
 GenSetPlan_ndyn:
 	st	(GEN_OBJL1).l
 	bsr	GenObjPlanReset
+	lea	(GEN_OBJAREAP).l, a0		; GenObjDyn sees no area this tick,
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
+	clr.l	(a0)+
+	tst.b	(GEN_FBUILD).l			; nor next tick unless this tick's
+	bne.s	GenSetPlan_ka			; pass already ran (it tallies after)
 	lea	(GEN_OBJAREA).l, a0
 	clr.l	(a0)+
 	clr.l	(a0)+
 	clr.l	(a0)+
 	clr.l	(a0)+
+GenSetPlan_ka:
 	clr.b	(OBJ_HOLD).l			; new plan: no anchor hold
 	bsr	GenCramCacheInv
 	bset	#0, (GEN_FLAGS).l		; re-upload the palette (Genesis-only flag)
@@ -2128,55 +2136,82 @@ GenObjTilesDma_done:
 ; ---------------------------------------------------------------------------
 GenSprites:
 	movem.l	d0-d7/a0-a6, -(sp)
+	if DEBUG
+	bsr	GenDebugCheat
+	endif
 	bsr	GenSection
-	bsr	GenObjDyn
-	bsr	GenPalPrepare			; colours for the next v-blank
-	bsr	GenTilePass			; recolor tiles of approximated palettes
-	moveq	#0, d7				; Genesis sprites written
-	move.b	(GEN_OAMEND).l, d4
 	clr.b	(GEN_OAMEND).l
-	btst	#4, (W+$BA).w			; SNES TM bit 4 (OBJ enable): hide sprites when off (Pause)
-	beq	GenSprites_end
-	; Clear 64-word band histogram (GEN_SPRHIST) for fused GenSprChooseH
+	moveq	#0, d7				; entries in GEN_SPRLIST
+	tst.b	(GEN_FBUILD).l
+	beq.s	GenSprites_nb
+	clr.b	(GEN_FBUILD).l
+	movea.l	(GEN_FPTR).l, a1		; object entries are already in the list:
+	move.l	a1, d7				; decode the HUD (groups 0-5) after them
+	subi.l	#GEN_SPRLIST, d7
+	lsr.w	#3, d7
+	move.w	d7, (GEN_FHUD).l
+	clr.l	(GEN_FMADDR).l			; ring start (flicker) = list entry of OAM slot
+	moveq	#0, d0				; GEN_FLICK, as the SNES-order decode started there
+	move.b	(GEN_FLICK).l, d0
+	cmpi.b	#$18, d0
+	bhs.s	GenSprites_bo
+	bsr	GenSprites_fma			; a HUD slot: found by the decode below
+	bra.s	GenSprites_bh
+GenSprites_bo:	tst.b	(GEN_FMPEND).l			; an object slot past the last one used:
+	beq.s	GenSprites_bh			; the HUD comes first
+	move.l	a1, (GEN_FMARK).l
+GenSprites_bh:	moveq	#6-1, d6
+	bra	GenSprites_dec
+GenSprites_fma:	add.w	d0, d0				; d0 = OAM slot: look for it from a1
+	add.w	d0, d0
+	addi.l	#W+$0700, d0
+	move.l	d0, (GEN_FMADDR).l
+	move.l	a1, (GEN_FMARK).l
+	rts
+GenSprites_nb:	bsr	GenFuseArea			; previous area -> GEN_OBJAREAP
+	tst.b	(GEN_OAMDIRTY).l		; no build this frame: OAM unchanged ->
+	bne.s	GenSprites_leg			; reuse the list (the area tally stays)
+	moveq	#0, d0				; ring start: slots are not known here, so
+	move.b	(GEN_FLICK).l, d0		; rotate by entries from the HUD
+	add.w	(GEN_FHUD).l, d0
+	lsl.w	#3, d0
+	lea	(GEN_SPRLIST).l, a0
+	adda.w	d0, a0
+	move.l	a0, (GEN_FMARK).l
+	move.w	(GEN_FCOUNT).l, d7
+	bsr	GenFuseRetally			; the SNES order re-decoded OAM: area again
+	bra	GenSprites_end
+GenSprites_leg:	clr.b	(GEN_OAMDIRTY).l		; something wrote OAM directly: decode all of it
+	clr.w	(GEN_FHUD).l
+	clr.b	(GEN_FDROP).l
+	move.l	(GEN_LINEMAP+16).l, (GEN_FLMAP).l
+	move.l	(GEN_LINEMAP+20).l, (GEN_FLMAP+4).l
+	lea	(GEN_OBJAREA).l, a5
+	clr.l	(a5)+
+	clr.l	(a5)+
+	clr.l	(a5)+
+	clr.l	(a5)+
 	lea	(GEN_SPRHIST).l, a5
 	moveq	#32-1, d0
-GenSprites_hc:
-	clr.l	(a5)+
+GenSprites_hc:	clr.l	(a5)+
 	dbf	d0, GenSprites_hc
+	lea	(GEN_SPRLIST).l, a1
+	moveq	#0, d0
+	move.b	(GEN_FLICK).l, d0
+	bsr	GenSprites_fma
+	moveq	#32-1, d6
+GenSprites_dec:
 	lea	(GEN_SPRHIST).l, a5
-	lea	GenSprBandTab, a6		; (tally of this pass is GEN_OBJAREA = GEN_SPRHIST-$30, via a5)
+	lea	GenSprBandTab, a6		; (tally is GEN_OBJAREA = GEN_SPRHIST-$30, via a5)
 	lea	(W+$0700).w, a0			; OAM low table
 	lea	(W+$0900).w, a2			; high table
-	lea	(GEN_SPRLIST).l, a1		; all Genesis sprites, OAM order (no 80 cap here)
 	lea	GenObjPermTab, a3
 	lea	(GEN_OBJATTR).l, a4
-	moveq	#32-1, d6			; default: scan all 32 groups (128 OAM entries)
-	moveq	#0, d0
-	move.b	(GEN_FLICK).l, d0		; flicker rotation start
-	bne.s	GenSprites_rot
-	; No flicker rotation: stop at GEN_OAMEND if CODE_C03DE9 ran this frame
-	andi.w	#$FF, d4
-	beq.s	GenSprites_g0
-	addq.w	#3, d4
-	lsr.w	#2, d4
-	cmpi.w	#32, d4
-	bls.s	GenSprites_ec
-	moveq	#32, d4
-GenSprites_ec:
-	subq.w	#1, d4
-	move.w	d4, d6
-GenSprites_g0:
-	moveq	#0, d4				; starting group = 0
-	bra.s	GenSprites_g
-GenSprites_rot:
-	move.w	d0, d4
-	lsr.w	#2, d4
-	andi.w	#31, d4
-	move.w	d4, d0
-	lsl.w	#4, d0
-	adda.w	d0, a0				; a0 = first entry of the group
-	adda.w	d4, a2				; a2 = its high-table byte
 GenSprites_g:
+	cmpa.l	(GEN_FMADDR).l, a0		; group of slot GEN_FLICK: the ring starts here
+	bne.s	GenSprites_gm
+	move.l	a1, (GEN_FMARK).l
+GenSprites_gm:
 	cmpi.w	#SPRLIST_MAX-16, d7		; room for 4 split sprites
 	bhi	GenSprites_full
 	move.b	(a2)+, d5			; bits 0-1 entry 0, 2-3 entry 1, ...
@@ -2212,10 +2247,11 @@ GenSprites_t0:
 	or.w	(a4,d1.w), d0			; | pure $F800 attr bits
 	andi.w	#$0E, d1			; pal * 2
 	addq.w	#1, -48(a5,d1.w)
+	lsl.w	#8, d1
+	add.w	d1, d2				; palette in x bits 9-11 (src/fuse.asm)
 	move.w	d3, d1
 	lsl.w	#4, d1
-	move.w	6(a6,d1.w), (a1)+		; Genesis y
-	move.w	8(a6,d1.w), (a1)+		; size | y1+64 (clamped)
+	move.l	6(a6,d1.w), (a1)+		; Genesis y, size | y1+64 (clamped)
 	move.w	d0, (a1)+			; tile
 	addi.w	#128+32, d2
 	move.w	d2, (a1)+			; x
@@ -2243,10 +2279,11 @@ GenSprites_bigok:
 	or.w	(a4,d1.w), d0			; | pure $F800 attr bits
 	andi.w	#$0E, d1			; pal * 2
 	addq.w	#4, -48(a5,d1.w)
+	lsl.w	#8, d1
+	add.w	d1, d2				; palette in x bits 9-11
 	move.w	d3, d1
 	lsl.w	#4, d1
-	move.w	6(a6,d1.w), (a1)+		; Genesis y
-	move.w	10(a6,d1.w), (a1)+		; size | y1+64 (clamped)
+	move.l	10(a6,d1.w), (a1)+		; Genesis y, 16x16 size | y1+64 (clamped)
 	move.w	d0, (a1)+			; tile
 	addi.w	#128+32, d2
 	move.w	d2, (a1)+			; x
@@ -2260,6 +2297,8 @@ GenSprites_split:				; odd row or column 15: four 8x8 pieces
 	move.w	(a4,d1.w), -(sp)		; pure $F800 attr bits
 	andi.w	#$0E, d1
 	addq.w	#4, -48(a5,d1.w)		; tally (GEN_OBJAREA = GEN_SPRHIST-$30)
+	lsl.w	#8, d1
+	add.w	d1, d2				; palette in x bits 9-11
 	move.l	a5, -(sp)
 	movea.w	4(sp), a5			; pass attr bits in a5
 	subi.w	#16, d3				; restore signed screen y (-16..223)
@@ -2271,15 +2310,31 @@ GenSprites_skip:
 	lsr.b	#2, d5
 	dbf	d6, GenSprites_e
 	swap	d6
-	addq.w	#1, d4				; next group, wrapping at 32
-	cmpi.w	#32, d4
-	bne.s	GenSprites_gn
-	moveq	#0, d4
-	lea	(W+$0700).w, a0
-	lea	(W+$0900).w, a2
 GenSprites_gn:	dbf	d6, GenSprites_g
+	bra.s	GenSprites_end
 GenSprites_full:				; list full (rare): partition sees it as dropped
+	st	(GEN_FDROP).l
 GenSprites_end:
+	move.w	d7, (GEN_FCOUNT).l
+	bsr	GenObjDyn			; palette lines (last tick's area, as the SNES order)
+	bsr	GenPalPrepare			; colours for the next v-blank
+	move.w	(GEN_FCOUNT).l, d7
+	bsr	GenFuseRemap			; line map changed since the list was built
+	bsr	GenTilePass			; recolor tiles of approximated palettes
+	move.w	(GEN_FCOUNT).l, d7
+	sf	(GEN_FTMOFF).l
+	btst	#4, (W+$BA).w			; SNES TM bit 4 (OBJ enable): hide sprites when off (Pause)
+	bne.s	GenSprites_on
+	moveq	#0, d7
+	st	(GEN_FTMOFF).l			; (the SNES path tallies no area then)
+GenSprites_on:	move.l	(GEN_FMARK).l, d0		; ring start (flicker rotation)
+	subi.l	#GEN_SPRLIST, d0
+	lsr.l	#3, d0
+	tst.w	d7
+	beq.s	GenSprites_r0
+	divu	d7, d0
+	swap	d0				; mod n
+GenSprites_r0:	move.w	d0, (GEN_FRING).l
 	bsr	GenSprPartition			; -> sprite tables, mid-screen split if needed
 	movem.l	(sp)+, d0-d7/a0-a6
 	rts
@@ -2346,6 +2401,8 @@ GenSprPartition_t1:
 	move.l	d0, (GEN_SATBACK).l
 	cmpi.w	#SPRLIST_MAX-4, d7		; list itself was full
 	bhs.s	GenSprPartition_rot
+	tst.b	(GEN_FDROP).l			; the object pass dropped entries
+	bne.s	GenSprPartition_rot
 	tst.b	d2				; dropped some: rotate the build order (flicker)
 	bne.s	GenSprPartition_rot
 	clr.b	(GEN_FLICK).l			; all shown: OAM order (correct layering)
@@ -2365,10 +2422,20 @@ GenSprDummy:
 	rts
 
 ; Copy all GEN_SPRLIST entries to a1 while d6 < d3, linking each to the next
-; index. d7 = list size. Sets d2 when an entry didn't fit. Uses d0-d1, a0.
+; index. d7 = list size, read as a ring from GEN_FRING. Sets d2 when an entry
+; didn't fit. Uses d0-d1, a0.
 GenSprCopy:
+	move.w	(GEN_FRING).l, d0
+	move.w	d0, -(sp)			; second part: entries 0 .. ring start - 1
 	lea	(GEN_SPRLIST).l, a0
+	lsl.w	#3, d0
+	adda.w	d0, a0
 	move.w	d7, d1
+	sub.w	(sp), d1
+	bsr.s	GenSprCopy_p
+	lea	(GEN_SPRLIST).l, a0
+	move.w	(sp)+, d1
+GenSprCopy_p:
 	subq.w	#1, d1
 	bmi.s	GenSprCopy_x
 GenSprCopy_l:
@@ -2391,7 +2458,12 @@ GenSprCopy_over:	moveq	#1, d2
 ; phase-2 count. Sets d2 when something didn't fit. Keeps a2, d5.
 GenSprWrite:
 	movem.l	d4-d5/d7/a3-a6, -(sp)
+	move.w	(GEN_FRING).l, d0		; ring: entries from GEN_FRING, then 0 ..
+	move.w	d0, -(sp)			; (sp) = second part's length
+	sub.w	d0, d7
 	lea	(GEN_SPRLIST).l, a0
+	lsl.w	#3, d0
+	adda.w	d0, a0
 	lea	SATB_T1+MARGIN_SPRITES*8(a2), a1	; span out
 	move.w	SATB_S0(a2), d6			; top index
 	move.w	d6, d3				; bottom index
@@ -2449,6 +2521,13 @@ GenSprWrite_ov:
 	addq.l	#4, a0
 	dbf	d7, GenSprWrite_l
 GenSprWrite_e:
+	move.w	(sp), d7			; second part of the ring left?
+	beq.s	GenSprWrite_e2
+	clr.w	(sp)
+	lea	(GEN_SPRLIST).l, a0
+	subq.w	#1, d7
+	bra	GenSprWrite_l
+GenSprWrite_e2:	addq.l	#2, sp
 	cmpa.w	d4, a6				; fewer spans than reserved (capped list):
 	beq.s	GenSprWrite_sok			; pad with placeholders so the chain holds
 GenSprWrite_pad:	exg	d4, d6			; GenSprDummy writes at a1, index d6
@@ -2702,7 +2781,7 @@ OBJ_HOLD_T	equ	60
 GenObjDyn:
 	tst.b	(GEN_DYNOBJ).l
 	beq	GenObjDyn_x
-	lea	(GEN_OBJAREA).l, a0
+	lea	(GEN_OBJAREAP).l, a0
 	moveq	#-1, d2				; best palette
 	moveq	#0, d3				; its area
 	moveq	#0, d5				; d5 = active non-(1,pinned) palette mask
@@ -2763,11 +2842,7 @@ GenObjDyn_keep:
 	bne.s	GenObjDyn_clr
 GenObjDyn_map:
 	bsr	GenObjSharedL1			; shared Line 1 + weighted LUTs
-GenObjDyn_clr:	lea	(GEN_OBJAREA).l, a0
-	clr.l	(a0)+
-	clr.l	(a0)+
-	clr.l	(a0)+
-	clr.l	(a0)+
+GenObjDyn_clr:					; (reads GEN_OBJAREAP: the area tallied by the previous tick's pass)
 GenObjDyn_x:	rts
 
 ; d0 = sum over indices 1-15 of |dR|+|dG|+|dB| between the SNES colors at a1 and
@@ -2834,3 +2909,21 @@ GenSatDma_noh:
 	move.w	#$8004, (a6)			; H-int off
 	move.w	#$8AFF, (a6)
 	rts
+
+	if DEBUG
+; Debug build only (MM7_DEBUG=1 ./build.sh -> build/mm7_debug.bin). Runs once per tick
+; while Mega Man has HP ($0C2E nonzero, i.e. in a stage and alive): HP full,
+; hit-invincibility timer $0C2F kept >= 2 (no contact damage or spike deaths; he blinks),
+; lives $0B81 = 9. Pits still kill; lives never run out.
+GenDebugCheat:
+	tst.b	(W+$0C2E).w
+	beq.s	GenDebugCheat_x
+	move.b	#$1C, (W+$0C2E).w
+	cmpi.b	#2, (W+$0C2F).w
+	bhs.s	GenDebugCheat_i
+	move.b	#2, (W+$0C2F).w
+GenDebugCheat_i:
+	move.b	#9, (W+$0B81).w
+GenDebugCheat_x:
+	rts
+	endif

@@ -199,9 +199,9 @@ CODE_C2745B:
 	move.b	$33(a5), d0
 	tst.w	d0
 	beq	CODE_C27486
-	move.l	a5, -(sp)
-	move.w	d0, -(sp)
-	movea.l	(sp)+, a5
+	move.l	a5, -(sp)			; PHD
+	lea	(W).w, a5			; PHA : PLD (D = A; was move.w/movea.l,
+	adda.w	d0, a5			; which left 2 bytes and loaded junk)
 	jsr	CODE_C108EF
 	movea.l	(sp)+, a5
 

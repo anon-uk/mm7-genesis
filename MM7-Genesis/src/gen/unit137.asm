@@ -365,6 +365,9 @@ CODE_C30163:
 	rts
 CODE_C30163_cs:
 	move.b	#$40, d0
+	andi.b	#$BF, $14(a5)			; TRB $14
+	ori	#$01, ccr			; SNES carry still set from the CMP
+	rts
 CODE_C30173:
 	move.b	d0, d3				; TRB $14
 	not.b	d3

@@ -100,6 +100,13 @@ GenRamInit:
 	clr.w	(GEN_SATBUF0+SATB_N1).l
 	clr.w	(GEN_SATBUF0+SATB_N2).l
 	clr.w	(GEN_HLEN).l
+	st	(GEN_OAMDIRTY).l		; fused path: decode OAM until the first build
+	clr.b	(GEN_OAMCLEAN).l
+	clr.b	(GEN_FBUILD).l
+	clr.b	(GEN_FTMOFF).l
+	clr.w	(GEN_FCOUNT).l
+	clr.w	(GEN_FHUD).l
+	move.l	#GEN_SPRLIST, (GEN_FMARK).l
 	bsr	GenRecolorInit
 	clr.b	(GEN_BOX).l
 	clr.b	(GEN_FONTTGT).l
@@ -123,6 +130,9 @@ VInt:
 	move.l	sp, (GEN_VSP).l			; own stack: task stacks are only 256 bytes
 	lea	(GEN_VSTACK).l, sp
 	movem.l	d0-d7/a0-a6, -(sp)
+	if DEBUG
+	jsr	DbgWatch			; debug build: hang watchdog
+	endif
 	lea	(VDP_CTRL).l, a6
 	addq.l	#1, (GEN_FRAME).l
 	addq.b	#1, (W+$D3).w			; INC $D3
@@ -562,6 +572,9 @@ GenHdmaTable_done:	rts
 ; Unported routine reached: TRAP_ADDR holds its SNES address. Show a red screen.
 ; ---------------------------------------------------------------------------
 Trap:
+	if DEBUG
+	jmp	DebugCrash			; debug build: crash report screen
+	endif
 	move.w	#$2700, sr
 	lea	(VDP_CTRL).l, a6
 	move.w	#$8144, (a6)

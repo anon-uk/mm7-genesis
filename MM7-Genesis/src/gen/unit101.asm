@@ -212,6 +212,9 @@ CODE_C00C49:
 	move.b	(W+$0B79).w, d0
 	beq	CODE_C00C59
 	clr.b	(W+$0B73).w
+	if DEBUG
+	jsr	GenDebugStage		; debug build: chosen stage
+	endif
 	bra	CODE_C00C81
 
 CODE_C00C59:
