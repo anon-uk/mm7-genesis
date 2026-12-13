@@ -46,9 +46,28 @@ if trig: print(f"trigger: genesis frame {gstart}, snes frame {sstart}")
 G, S = open(gl, "rb").read(), open(sl, "rb").read()
 gf = [G[i:i + 0x2000] for i in range(0, len(G), 0x2000)][gstart:]
 sf = [S[i:i + 0x2000] for i in range(0, len(S), 0x2000)][sstart:]
-IGN = set(range(0x0100, 0x0300)) | {0x34 + s + k for s in range(0, 0x70, 0x10) for k in (0, 1)}
-IGN |= {0xD3, 0xD5} | set(range(0x00, 0x06)) | set(range(0x99, 0xA0))   # + decompressor scratch (port decodes converted data)
-IGN |= {0xD1, 0xE3, 0xE4} | set(range(0x0600, 0x0700))   # queue data (intentional text change); frame counter drifts by load-time differences   # NMI counter / end-of-display IRQ flag: sampling-phase artifacts
+# Ignore list: SNES low-RAM bytes not compared. Everything else is game state and must
+# match exactly (owner's rule, 2026-12-12). Each entry: (first, last, reason).
+# Port-only RAM (GENRAM, $7E:BC00-$E3FF; GEN_VBLQ $7E:FF00-$FFBF) is outside the
+# $0000-$1FFF logged here, so it needs no entry.
+IGNORE = [
+    (0x0000, 0x0005, "decompressor scratch: the port decodes pre-converted data"),
+    (0x0034, 0x0035, "task 0 saved SP: holds a 68k value in the port"),
+    (0x0044, 0x0045, "task 1 saved SP (68k)"), (0x0054, 0x0055, "task 2 saved SP (68k)"),
+    (0x0064, 0x0065, "task 3 saved SP (68k)"), (0x0074, 0x0075, "task 4 saved SP (68k)"),
+    (0x0084, 0x0085, "task 5 saved SP (68k)"), (0x0094, 0x0095, "task 6 saved SP (68k)"),
+    (0x0099, 0x009F, "decompressor scratch: the port decodes pre-converted data"),
+    (0x00D1, 0x00D1, "frame counter: drifts by load-time differences (ticks are aligned instead)"),
+    (0x00D3, 0x00D3, "NMI counter: sampling-phase artifact"),
+    (0x00D5, 0x00D5, "sampling-phase artifact"),
+    (0x00E3, 0x00E4, "end-of-display IRQ flag: sampling-phase artifact"),
+    (0x0100, 0x02FF, "SNES stack page: the port uses 68k stacks"),
+    (0x0600, 0x06FF, "VRAM queue data: intentional text change"),
+    (0x0700, 0x091F, "SNES OAM mirror: rendering output only. tools/oamcheck.py (2026-12-12) shows "
+                     "no code but the port's sprite renderers reads it, so a native sprite path "
+                     "may stop writing it"),
+]
+IGN = {a for lo, hi, _ in IGNORE for a in range(lo, hi + 1)}
 def diff(g, s): return [a for a in range(0x2000) if a not in IGN and g[a] != s[a]]
 # Resynchronising alignment: walk the SNES frames; for each, pick the Genesis frame
 # (moving forward only, within a window) with the fewest differing bytes.

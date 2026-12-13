@@ -1586,6 +1586,7 @@ GenSetPlan_ndyn:
 	clr.l	(a0)+
 	clr.l	(a0)+
 	clr.l	(a0)+
+	clr.b	(OBJ_HOLD).l			; new plan: no anchor hold
 	bsr	GenCramCacheInv
 	bset	#0, (GEN_FLAGS).l		; re-upload the palette (Genesis-only flag)
 	bra	GenObjAttrBuild
@@ -2692,7 +2693,12 @@ GenSection_x:	rts
 ; twice the current one's area). Every other OBJ palette goes to whichever of the
 ; two lines has the closer colors, index by index. Called by GenSprites before it
 ; converts OAM; reads and then clears GEN_OBJAREA.
+; Damping (2026-12-13, fewer visible colour shifts): after a line-1 anchor switch
+; the anchor is held for OBJ_HOLD_T game frames unless it leaves the screen, and
+; GenObjSharedL1 no longer refits when palettes only leave the screen.
 ;---------------------------------------------------------------------------
+OBJ_HOLD	equ	SRAM7F+$FBB0		; byte: frames left before the line-1 anchor may switch again
+OBJ_HOLD_T	equ	60
 GenObjDyn:
 	tst.b	(GEN_DYNOBJ).l
 	beq	GenObjDyn_x
@@ -2721,7 +2727,11 @@ GenObjDyn_fn:	addq.w	#1, d0
 	tst.b	d5
 	beq.s	GenObjDyn_clr			; no other sprites on screen
 	moveq	#0, d7				; d7 = anchor switched
-	moveq	#0, d0
+	lea	(OBJ_HOLD).l, a1
+	tst.b	(a1)
+	beq.s	GenObjDyn_hz
+	subq.b	#1, (a1)
+GenObjDyn_hz:	moveq	#0, d0
 	move.b	(GEN_OBJL1).l, d0
 	cmpi.b	#8, d0
 	bhs.s	GenObjDyn_sw
@@ -2729,18 +2739,25 @@ GenObjDyn_fn:	addq.w	#1, d0
 	beq.s	GenObjDyn_sw
 	cmp.w	d0, d2
 	beq.s	GenObjDyn_keep
+	tst.b	(a1)				; recently switched: hold the anchor
+	bne.s	GenObjDyn_keep
 	add.w	d0, d0
 	move.w	(a0,d0.w), d0			; current anchor's area * 2 >= best: keep
 	add.w	d0, d0
 	cmp.w	d3, d0
 	bhs.s	GenObjDyn_keep
 GenObjDyn_sw:	move.b	d2, (GEN_OBJL1).l
+	move.b	#OBJ_HOLD_T, (a1)
 	moveq	#1, d7
 GenObjDyn_keep:
 	tst.b	d7
 	bne.s	GenObjDyn_map
-	cmp.b	(OBJ_SHCACHE+1).l, d5		; active palette set changed: update immediately
+	move.b	(OBJ_SHCACHE+1).l, d0		; a palette not in the last fit appeared: update now
+	move.b	d0, d1
+	not.b	d1
+	and.b	d5, d1
 	bne.s	GenObjDyn_map
+	move.b	d0, d5				; palettes only left: keep the last fit (no colour shift)
 	moveq	#7, d0				; colors may be reloaded: re-check every 8 frames
 	and.b	(GEN_OBJTICK).l, d0
 	bne.s	GenObjDyn_clr

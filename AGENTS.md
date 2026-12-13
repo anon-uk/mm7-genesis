@@ -14,7 +14,7 @@ in `MM7-Disasm/`.
    other agents pushed. Never force-push, never rewrite history, never reset
    someone else's commits.
 2. **Branches.** One branch per agent session. Do not push to another agent's
-   branch. Claude's current branch: `claude/charming-curie-bffoc5`. Merge into
+   branch. Claude's current branch: `claude/quirky-archimedes-0q3r96`. Merge into
    the main line only when the owner asks.
 3. **Claim before you create.** Translated routines live in `src/gen/unitNNN.asm`.
    Before using a unit number, check `src/gen/` and the claims table below. Claim a
@@ -44,5 +44,5 @@ in `MM7-Disasm/`.
 ## Unit number claims
 | Range | Owner | Purpose |
 |---|---|---|
-| `unit001`–`unit899` | Claude Code | Existing units + stub porting (see HANDOFF). Round-2 stubs still open: shards `c3b` (`unit752+`), `d8` (`unit828+`), `c1`/`c0` leftovers |
+| `unit001`–`unit899` | Claude Code | Existing units. Stub porting finished 2026-11-27: 13,077 routines ported, 0 stubs (see HANDOFF) |
 | `unit900`–`unit999` | unclaimed | Free for any other agent: claim a sub-range here first |

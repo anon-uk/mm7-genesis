@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 /* ======================================================================== */
 /*                            MAIN 68K CORE                                 */
 /* ======================================================================== */
@@ -307,6 +308,36 @@ void m68k_run(unsigned int cycles)
         if (wa == -2) { char *e = getenv("MM7_WATCH"); wa = e ? (int)strtol(e, 0, 16) : -1;
           if (wa >= 0) wf = fopen(getenv("MM7_WATCHLOG") ? getenv("MM7_WATCHLOG") : "watch.txt", "w"); }
         if (wa >= 0 && wf) { int v = work_ram[(wa & 0xFFFF) ^ 1]; if (v != lv) { fprintf(wf, "%06X %02X\n", last, v); fflush(wf); lv = v; } } }
+      { /* MM7 port: MM7_NOOAM=lo-hi (hex work-RAM offsets, e.g. 8700-891F): undo every CPU write
+           to that range after each instruction (= writes discarded); MM7_NOOAMLOG lists writer PCs */
+        extern uint8 work_ram[0x10000]; static int nlo = -2, nhi; static uint8 snap[0x10000]; static FILE *nf;
+        static unsigned char seen[0x200000];
+        if (nlo == -2) { char *e = getenv("MM7_NOOAM"); nlo = -1;
+          if (e && sscanf(e, "%x-%x", &nlo, &nhi) == 2) { nlo &= 0xFFFE; nhi |= 1; memcpy(snap, work_ram, sizeof snap);
+            if (getenv("MM7_NOOAMLOG")) nf = fopen(getenv("MM7_NOOAMLOG"), "w"); } else nlo = -1; }
+        if (nlo >= 0 && memcmp(work_ram + nlo, snap + nlo, nhi - nlo + 1)) {
+          if (nf && getenv("MM7_NOOAMADDR")) { int o; for (o = nlo; o <= nhi; o++) if (work_ram[o] != snap[o])
+              fprintf(nf, "%06X %04X %02X\n", last, (o ^ 1) - 0x8000, work_ram[o]); }
+          else if (nf && last < 0x400000 && !seen[last >> 1]) { seen[last >> 1] = 1; fprintf(nf, "%06X\n", last); fflush(nf); }
+          memcpy(work_ram + nlo, snap + nlo, nhi - nlo + 1); } }
+      { /* MM7 port: MM7_OAMREAD=lo-hi (hex work-RAM offsets): CPU reads of that range return a
+           stale byte (MM7_OAMFILL, hex; default 00) unless the instruction's PC is in MM7_OAMALLOW
+           ("a-b,c-d", hex); MM7_OAMLOG lists the PCs of the substituted reads. Writes are untouched. */
+        extern unsigned int mm7_curpc, mm7_olo, mm7_ohi; extern int mm7_oinit;
+        extern unsigned int mm7_r8(unsigned int), mm7_r16(unsigned int);
+        mm7_curpc = pc;
+        if (mm7_oinit == 0) { char *e = getenv("MM7_OAMREAD"); mm7_oinit = -1;
+          if (e && sscanf(e, "%x-%x", &mm7_olo, &mm7_ohi) == 2) mm7_oinit = 1; }
+        if (mm7_oinit == 1 && m68k.memory_map[0xff].read8 != mm7_r8) {
+          m68k.memory_map[0xff].read8 = mm7_r8; m68k.memory_map[0xff].read16 = mm7_r16; } }
+      { /* MM7 port: MM7_PCLOG=hex,hex,... (up to 8 PCs) MM7_PCLOGF=file: one line per execution of
+           those PCs: "PC tick($D1) A0 D0 D1 D6 D5 D7" (hex) */
+        extern uint8 work_ram[0x10000]; static int np = -1; static unsigned int pcs[8]; static FILE *pf;
+        if (np < 0) { char *e = getenv("MM7_PCLOG"); np = 0;
+          while (e && *e && np < 8 && sscanf(e, "%x", &pcs[np]) == 1) { np++; e = strchr(e, ','); if (!e) break; e++; }
+          if (np) pf = fopen(getenv("MM7_PCLOGF") ? getenv("MM7_PCLOGF") : "pclog.txt", "w"); if (!pf) np = 0; }
+        if (np) { int i; for (i = 0; i < np; i++) if (pc == pcs[i])
+          fprintf(pf, "%06X %02X %08X %08X %08X %08X %08X %08X\n", pc, work_ram[0x80D1 ^ 1], REG_A[0], REG_D[0], REG_D[1], REG_D[6], REG_D[5], REG_D[7]); } }
       if (pc != last && !(bad && lastbad)) mm7_pchist[mm7_pcpos++ & 4095] = pc; last = pc;
       { extern unsigned int *mm7_prof; static unsigned int lpc, lcyc;   /* cycles (incl. DMA stalls) per address */
         if (mm7_prof) { int dc = (int)m68k.cycles - (int)lcyc; if (lpc < 0x400000 && dc > 0 && dc < 2000000) mm7_prof[lpc >> 1] += dc; lpc = pc; lcyc = m68k.cycles; } } }
@@ -427,3 +458,32 @@ void m68k_clear_halt(void)
 /* ======================================================================== */
 /* ============================== END OF FILE ============================= */
 /* ======================================================================== */
+
+/* MM7 port: OAM read substitution (see MM7_OAMREAD in the instruction hook) */
+unsigned int mm7_curpc, mm7_olo, mm7_ohi; int mm7_oinit;
+static unsigned int mm7_al[32][2]; static int mm7_nal = -1, mm7_fill; static FILE *mm7_olf;
+static unsigned char mm7_oseen[0x800000];
+static int mm7_ostale(void)
+{
+  int i;
+  if (mm7_nal < 0) { char *e = getenv("MM7_OAMALLOW"), *f = getenv("MM7_OAMFILL"); mm7_nal = 0;
+    while (e && *e && mm7_nal < 32 && sscanf(e, "%x-%x", &mm7_al[mm7_nal][0], &mm7_al[mm7_nal][1]) == 2) {
+      mm7_nal++; e = strchr(e, ','); if (!e) break; e++; }
+    mm7_fill = f ? (int)strtol(f, 0, 16) : 0;
+    if (getenv("MM7_OAMLOG")) mm7_olf = fopen(getenv("MM7_OAMLOG"), "w"); }
+  for (i = 0; i < mm7_nal; i++) if (mm7_curpc >= mm7_al[i][0] && mm7_curpc <= mm7_al[i][1]) return 0;
+  if (mm7_olf && !mm7_oseen[mm7_curpc >> 1]) { mm7_oseen[mm7_curpc >> 1] = 1; fprintf(mm7_olf, "%06X\n", mm7_curpc); fflush(mm7_olf); }
+  return 1;
+}
+unsigned int mm7_r8(unsigned int a)
+{
+  extern uint8 work_ram[0x10000]; unsigned int o = a & 0xffff;
+  if (o >= mm7_olo && o <= mm7_ohi && mm7_ostale()) return mm7_fill;
+  return READ_BYTE(work_ram, o);
+}
+unsigned int mm7_r16(unsigned int a)
+{
+  extern uint8 work_ram[0x10000]; unsigned int o = a & 0xfffe;
+  if (o + 1 >= mm7_olo && o <= mm7_ohi && mm7_ostale()) return mm7_fill * 0x101;
+  return *(uint16 *)(work_ram + o);
+}
