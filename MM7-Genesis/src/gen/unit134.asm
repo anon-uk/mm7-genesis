@@ -45,8 +45,10 @@ CODE_C25773:
 CODE_C25774:
 	move.w	#$0C00, d1			; REP #$10 : LDX #$0C00
 	jsr	CODE_C30371
-	andi.w	#$00FF, d1			; SEP #$10
-	andi.w	#$00FF, d2
+	move.w	sr, -(sp)			; SEP #$10 leaves flags alone: keep the
+	andi.w	#$00FF, d1			; touch result (carry) of CODE_C30371 for
+	andi.w	#$00FF, d2			; the item pickup callers (bcc/bcs)
+	move.w	(sp)+, ccr
 	rts
 
 CODE_C25780:
