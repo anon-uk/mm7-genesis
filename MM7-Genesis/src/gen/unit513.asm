@@ -89,8 +89,8 @@ CODE_C238DB:
 CODE_C238E8:
 	jsr	CODE_C1083B
 	bne	CODE_C23907
-	move.l	a5, -(sp)
-	move.w	(sp)+, d0
+	move.w	a5, d0				; PHD : PLA (A = D, the slot's SNES address;
+	subi.w	#W&$FFFF, d0			; was move.l/move.w: left 2 bytes on the stack)
 	lea	(W+$001C).w, a0
 	move.b	d0, (a0,d1.w)
 	ror.w	#8, d0

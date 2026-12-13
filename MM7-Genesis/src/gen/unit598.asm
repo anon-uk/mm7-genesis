@@ -319,8 +319,8 @@ CODE_C2D79E:
 	jsr	CODE_C10893			; JSL.l CODE_C10893
 	bne	CODE_C2D7F4
 	; REP.b #$30
-	move.l	a5, -(sp)			; PHD
-	move.w	(sp)+, d0			; PLA
+	move.w	a5, d0				; PHD : PLA (A = D, the slot's SNES address;
+	subi.w	#W&$FFFF, d0			; was move.l/move.w: left 2 bytes on the stack)
 	; STA.w $0032,x
 	lea	(W).w, a0
 	move.b	d0, $32(a0,d1.w)
