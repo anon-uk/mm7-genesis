@@ -2136,6 +2136,9 @@ GenObjTilesDma_done:
 ; ---------------------------------------------------------------------------
 GenSprites:
 	movem.l	d0-d7/a0-a6, -(sp)
+	if DEBUG
+	bsr	GenDebugCheat
+	endif
 	bsr	GenSection
 	clr.b	(GEN_OAMEND).l
 	moveq	#0, d7				; entries in GEN_SPRLIST
@@ -2906,3 +2909,21 @@ GenSatDma_noh:
 	move.w	#$8004, (a6)			; H-int off
 	move.w	#$8AFF, (a6)
 	rts
+
+	if DEBUG
+; Debug build only (MM7_DEBUG=1 ./build.sh -> build/mm7_debug.bin). Runs once per tick
+; while Mega Man has HP ($0C2E nonzero, i.e. in a stage and alive): HP full,
+; hit-invincibility timer $0C2F kept >= 2 (no contact damage or spike deaths; he blinks),
+; lives $0B81 = 9. Pits still kill; lives never run out.
+GenDebugCheat:
+	tst.b	(W+$0C2E).w
+	beq.s	GenDebugCheat_x
+	move.b	#$1C, (W+$0C2E).w
+	cmpi.b	#2, (W+$0C2F).w
+	bhs.s	GenDebugCheat_i
+	move.b	#2, (W+$0C2F).w
+GenDebugCheat_i:
+	move.b	#9, (W+$0B81).w
+GenDebugCheat_x:
+	rts
+	endif

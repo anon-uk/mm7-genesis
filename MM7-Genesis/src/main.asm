@@ -4,6 +4,7 @@
 ; ===========================================================================
 	include	"macros.asm"
 	include	"ram.asm"
+	include	"../build/debug.inc"	; DEBUG equ 0/1 (build.sh, MM7_DEBUG)
 	include	"../build/labels.asm"
 
 	org	0
