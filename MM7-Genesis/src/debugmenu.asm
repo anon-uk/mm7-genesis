@@ -150,16 +150,16 @@ DbgS_0:	dc.b	"< STAGE 00 INTRO >",0
 DbgS_1:	dc.b	"< STAGE 01 FREEZE MAN >",0
 DbgS_2:	dc.b	"< STAGE 02 CLOUD MAN >",0
 DbgS_3:	dc.b	"< STAGE 03 JUNK MAN >",0
-DbgS_4:	dc.b	"< STAGE 04 >",0
-DbgS_5:	dc.b	"< STAGE 05 >",0
-DbgS_6:	dc.b	"< STAGE 06 >",0
+DbgS_4:	dc.b	"< STAGE 04 TURBO MAN >",0
+DbgS_5:	dc.b	"< STAGE 05 SLASH MAN >",0
+DbgS_6:	dc.b	"< STAGE 06 SHADE MAN >",0
 DbgS_7:	dc.b	"< STAGE 07 BURST MAN >",0
-DbgS_8:	dc.b	"< STAGE 08 >",0
-DbgS_9:	dc.b	"< STAGE 09 >",0
-DbgS_A:	dc.b	"< STAGE 0A >",0
-DbgS_B:	dc.b	"< STAGE 0B >",0
-DbgS_C:	dc.b	"< STAGE 0C >",0
-DbgS_D:	dc.b	"< STAGE 0D >",0
+DbgS_8:	dc.b	"< STAGE 08 SPRING MAN >",0
+DbgS_9:	dc.b	"< STAGE 09 ROBOT MUSEUM >",0
+DbgS_A:	dc.b	"< STAGE 0A WILY 1 >",0
+DbgS_B:	dc.b	"< STAGE 0B WILY 2 >",0
+DbgS_C:	dc.b	"< STAGE 0C WILY 3 >",0
+DbgS_D:	dc.b	"< STAGE 0D WILY 4 >",0
 	even
 	include	"debugfont.asm"
 	even
