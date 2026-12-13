@@ -682,3 +682,9 @@ Committed on the owner's instruction as work in progress. **It does not pass eve
   - Measured: 148 vs 167 game ticks / 300 frames (`perf.sh 20`; every enemy palette's tiles must be recoloured), and big multi-palette bosses lose their exact colours (Freeze mini-boss head speckled).
   - The tables are parked in `build/plans/objline_off/`. Move them to `build/plans/` to enable; awaiting the owner's decision.
 - Checks (dynamic line): parity `no divergence`; six covs `TRAP_ADDR=0`; `perf.sh 20` = 167 ticks.
+
+## Cloud Man crash at X=0E20 (2026-12-13)
+- User crash screen: CODE `00C3EA27`, stage 02, X `0E20` Y `0425`. Cause: the last gameplay placeholder trap, `unit750` `CODE_C3E9DB` (STA `$212A` window mask logic). The write is dropped (no Genesis equivalent).
+- The code after it had never run. Second bug fixed there: `PHD / PEA $0000 / PLD` popped a5 immediately, so the loop ran with the object's direct page and the later `PLD` popped the stack twice (would have crashed). Now `move.l a5,-(sp)` / `lea (W).w,a5`, popped once after the loop. Rest of the routine checked against the disassembly.
+- Not reproduced by the bot inputs (they never reach X=0E20). Parity `no divergence`; six covs TRAP_ADDR=0; `lint_stack.py` clean for unit750.
+- Remaining `TRAP_ADDR` writes: `unit100` (C00030/38), `unit111` (C03C05), boot/VRAM-port paths not hit in play.
