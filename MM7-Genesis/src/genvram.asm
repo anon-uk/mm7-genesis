@@ -1559,6 +1559,9 @@ GenSetPlan_c:	move.b	(a0)+, (a1)+
 	move.l	(a0,d0.w), (GEN_TILELINE).l	; per-tile lines (tileplan.py), 0 = none
 	lea	GenPlanSections, a0
 	move.l	(a0,d0.w), (GEN_SECTAB).l	; per-section line 2-3 colors, 0 = none
+	lea	GenPlanObjLine, a0		; fixed sprite line 1 (objfix.asm), 0 = dynamic
+	move.l	(a0,d0.w), (GEN_OBJFIXT).l
+	clr.l	(GEN_OBJFIX).l
 	st	(GEN_SECKEY).l
 	lea	(GEN_LINEMAP+16).l, a0		; OBJ palettes the plan puts on lines 2-3: pinned
 	moveq	#0, d1
@@ -1863,6 +1866,7 @@ GenPaletteSlots_chk:
 	tst.b	d5
 	beq	GenPaletteSlots_x		; 0 slots changed: skip CRAM DMA
 GenPaletteSlots_black:
+	jsr	GenObjFixCram			; fixed sprite line 1 (objfix.asm)
 	; Full-screen SNES fixed-color colour-math (flashes, lightning, fade-to-white, tints)
 	move.b	(W+$BD).w, d0
 	beq	GenPaletteSlots_nomath
@@ -2770,6 +2774,7 @@ GenObjAttrBuild_p:
 ; bytes per section value.
 ;---------------------------------------------------------------------------
 GenSection:
+	jsr	GenObjFixSection
 	movea.l	(GEN_SECTAB).l, a0
 	cmpa.w	#0, a0
 	beq.s	GenSection_x

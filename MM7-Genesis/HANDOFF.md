@@ -665,3 +665,20 @@ Committed on the owner's instruction as work in progress. **It does not pass eve
   - Remaining gap: the SNES screen uses colour math (`$BD = $7F`, add-half of main `$BA = $16` and sub `$BB = $12`), and no planner exists for it (`tileplan.py` only handles stages, `$DF == 6`).
   - Repro: Snes9x / port with `-poke 0-1100:0B73:1 -poke 0-1100:0B79:0` (Genesis `8B72`/`8B78`) and the 5 boot Start presses; screenshot at frame 1500.
 - Checks: parity `no divergence`; six covs `TRAP_ADDR=0`; debug ROM gameplay 3000 frames `TRAP_ADDR=0`.
+
+## Palette re-plan from every checkpoint; fixed sprite line (2026-12-13)
+- **Cause of the bad mid-stage colours:** the plans were built from bot snapshots that rarely got past the first screens, so later stage sections were planned blind (their per-section slot sources were wrong).
+- **Checkpoints:** `$0B74` selects the checkpoint (`CODE_C0212A`, table `DATA_808D1F`). Valid checkpoints per stage: 0:2, 1-8:3, 9:1, A-D:4.
+- **`tools/replan_all.py`** re-records 5 bots x every checkpoint per stage (`snes.sh -every 60`, 8 in parallel; snapshots in `/tmp/mm7_replan`, about 5 min a stage) and re-runs `tileplan.py` into the same plan numbers. `find_bg_set.py` now checks one snapshot per section.
+- **All 14 stage plans rebuilt** (`build/plans/plan{3-7,13-21}.*`); `build.sh` only regenerates plans 3-7 when `ref/` exists, and the original captures in `ref/` are missing from this checkout.
+- **`tools/vis_compare.py ST:CP`** compares from a checkpoint. Mean abs diff, old -> new:
+  - 4c1 84 -> 18, 4c2 60 -> 19; 5c2 101 -> 16; 6c1 48 -> 16, 6c2 45 -> 16; 7c2 37 -> 13;
+  - Ac1 37 -> 32, Ac3 47 -> 14; Bc2 46 -> 12, Bc3 32 -> 16; Cc1 82 -> 15, Cc2 68 -> 39; Dc2 23 -> 10, Dc3 22 -> 9;
+  - stage starts unchanged.
+  - Remaining high values are not palette errors: game-timing differences (00, 2c1/2c2, 3c1 "READY"), the Bass dialogue drawn as the bottom text box instead of the SNES speech bubble (Ac2, Bc1), and SNES colour-math overlays (7c1 translucent layer).
+- **Fixed sprite line 1 (owner's option 2): built but OFF.**
+  - `tools/objline.py` picks 15 real colours per section from enemy sprite pixels (weighted k-medoids).
+  - `src/objfix.asm` puts them on line 1 (`GEN_OBJFIXT`/`GEN_OBJFIX`, hooks in `GenSetPlan`, `GenSection`, `GenPaletteSlots_black`, `GenObjSharedL1`, `GenLoadLineW`). `build.sh` generates `GenPlanObjLine` from `build/plans/objline<N>.asm`.
+  - Measured: 148 vs 167 game ticks / 300 frames (`perf.sh 20`; every enemy palette's tiles must be recoloured), and big multi-palette bosses lose their exact colours (Freeze mini-boss head speckled).
+  - The tables are parked in `build/plans/objline_off/`. Move them to `build/plans/` to enable; awaiting the owner's decision.
+- Checks (dynamic line): parity `no divergence`; six covs `TRAP_ADDR=0`; `perf.sh 20` = 167 ticks.

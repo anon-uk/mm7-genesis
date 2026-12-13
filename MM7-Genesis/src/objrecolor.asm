@@ -971,6 +971,10 @@ GenObjSharedL1_fbn:
 	move.l	(a0)+, (a1)+
 	move.l	(a0)+, (a1)+
 
+	; Fixed line 1 (objfix.asm): keep its colours, only map the palettes onto it
+	tst.l	(GEN_OBJFIX).l
+	bne	GenObjSharedL1_eval
+
 	; ---- 4. Joint 2-pass shared Line-1 fit + line assignment ----
 	move.b	d5, (OBJ_L1MASK).l
 	clr.b	(OBJ_PASSNO).l
@@ -1473,6 +1477,22 @@ GenObjSharedL1_done:
 GenLoadLineW:
 	movem.l	d0-d3/a0-a2, -(sp)
 	move.w	d0, d3				; d3 = line
+	cmpi.w	#1, d3				; fixed line 1 (objfix.asm)?
+	bne.s	GenLoadLineW_nf
+	move.l	(GEN_OBJFIX).l, d1
+	beq.s	GenLoadLineW_nf
+	movea.l	d1, a0
+	addq.l	#2, a0
+	lea	(OBJ_LINEW+2).l, a2
+	moveq	#15-1, d2
+GenLoadLineW_fx:
+	move.w	(a0)+, d1
+	andi.w	#$7FFF, d1
+	move.w	d1, (a2)+
+	dbf	d2, GenLoadLineW_fx
+	movem.l	(sp)+, d0-d3/a0-a2
+	rts
+GenLoadLineW_nf:
 	lsl.w	#4, d0
 	lea	(GEN_SLOTSRC+1).l, a0
 	adda.w	d0, a0

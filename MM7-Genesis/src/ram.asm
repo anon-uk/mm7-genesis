@@ -120,6 +120,8 @@ MAIN_STACK_TOP	equ	GENRAM+$1000	; scheduler / boot stack, GENRAM+$E80-$FFF (384 
 GEN_VBLQ	equ	WRAM7E+$7F00	; $7E:FF00-$FFBF (unused): 24 * 8 bytes v-blank DMA cmds
 VBLQ_MAX	equ	24
 GEN_SPRLIST	equ	GENRAM+$1200	; 128 * 8 bytes: Genesis sprites built from OAM (GenSprites)
+GEN_OBJFIXT	equ	SRAM7F+$FBA8	; long: plan's fixed sprite line 1 table (objfix.asm), 0 = dynamic
+GEN_OBJFIX	equ	SRAM7F+$FBAC	; long: current section's 16 fixed colours, 0 = none
 GEN_OBJBUF	equ	SRAM7F+$FBC0	; $7F:FBC0-$FFBF (unused): 1024-byte OBJ DMA staging buffer
 OBJBUF_MAX	equ	1024
 SPRLIST_MAX	equ	128
