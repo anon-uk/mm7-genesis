@@ -122,6 +122,24 @@ VBLQ_MAX	equ	24
 GEN_SPRLIST	equ	GENRAM+$1200	; 128 * 8 bytes: Genesis sprites built from OAM (GenSprites)
 GEN_OBJFIXT	equ	SRAM7F+$FBA8	; long: plan's fixed sprite line 1 table (objfix.asm), 0 = dynamic
 GEN_OBJFIX	equ	SRAM7F+$FBAC	; long: current section's 16 fixed colours, 0 = none
+; Sprite reuse cache (src/fastmeta.asm GenMetaWalkF_rc), $7F:C800-$DFFF: the SNES never
+; touches it (all 14 stages x checkpoints, 6,720 snapshots; no literal reference in the
+; disassembly or the port; $7F:C000-$C7FF is the SNES's 2 KB table buffer).
+RC_W		equ	SRAM7F+$C800	; long: write pointer in the current region
+RC_P		equ	SRAM7F+$C804	; long: cursor in the previous region
+RC_PE		equ	SRAM7F+$C808	; long: end of the previous region's records
+RC_WE		equ	SRAM7F+$C80C	; long: end of the current region
+RC_BASE		equ	SRAM7F+$C810	; long: current region (RC_R0 or RC_R1)
+RC_KEY0		equ	SRAM7F+$C814	; long: this call's piece list
+RC_KEY3		equ	SRAM7F+$C818	; long: base Y + 16, ($17 & $3E) | mode
+RC_OK		equ	SRAM7F+$C81C	; byte: $5A = records valid
+RC_TRY		equ	SRAM7F+$C81D	; byte: this call missed and may be recorded
+RC_NOSP		equ	SRAM7F+$C81E	; byte: this call split or dropped a piece
+RC_D5		equ	SRAM7F+$C81F	; byte: $15 at the call (debug)
+RC_R0		equ	SRAM7F+$C820	; region 0 ($C820-$D40F)
+RC_R0E		equ	SRAM7F+$D410
+RC_R1		equ	SRAM7F+$D410	; region 1 ($D410-$DFFF)
+RC_R1E		equ	SRAM7F+$E000
 GEN_OBJBUF	equ	SRAM7F+$FBC0	; $7F:FBC0-$FFBF (unused): 1024-byte OBJ DMA staging buffer
 OBJBUF_MAX	equ	1024
 SPRLIST_MAX	equ	128

@@ -2173,6 +2173,9 @@ GenSprites_fma:	add.w	d0, d0				; d0 = OAM slot: look for it from a1
 	move.l	a1, (GEN_FMARK).l
 	rts
 GenSprites_nb:	bsr	GenFuseArea			; previous area -> GEN_OBJAREAP
+	if FUSE=0
+	bra.s	GenSprites_leg			; old path: the walker wrote OAM, decode it all
+	endif
 	tst.b	(GEN_OAMDIRTY).l		; no build this frame: OAM unchanged ->
 	bne.s	GenSprites_leg			; reuse the list (the area tally stays)
 	moveq	#0, d0				; ring start: slots are not known here, so
@@ -2734,6 +2737,10 @@ GenSpritesSplit_d:
 ; Rebuild GEN_OBJATTR (128 words, indexed by attr & $FE) from GEN_LINEMAP (OBJ palette -> line).
 ; SNES attr byte vhoopppN (bits 7..1) -> Genesis priority (SNES priority 3), line, flips ($F800).
 GenObjAttrBuild:
+	if FUSE
+	clr.b	(RC_OK).l			; reuse cache: entries carry the old attr bits
+	move.l	(RC_P).l, (RC_PE).l
+	endif
 	movem.l	d0-d3/a0-a1, -(sp)
 	lea	(GEN_OBJATTR).l, a0
 	lea	(GEN_LINEMAP+16).l, a1

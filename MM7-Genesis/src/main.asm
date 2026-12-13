@@ -340,6 +340,7 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	even
 	include	"pausearrow.asm"
 	include	"objfix.asm"
+	include	"rcache.asm"			; sprite reuse cache (fused path)
 	if DEBUG
 	include	"debugmenu.asm"		; debug build only
 	endif
