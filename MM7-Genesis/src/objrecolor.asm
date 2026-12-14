@@ -444,19 +444,16 @@ GenObjWantKey:
 	andi.w	#$1FF, d1
 	cmpi.w	#32, d1				; tiles 0..31 ($6000-$61FF) are always Mega Man (Line 0)
 	blo.s	GenObjWantKey_off
-	lea	(OBJ_TILEPAL).l, a2
-	moveq	#0, d0
-	move.b	(a2,d1.w), d0
+	bsr	GenTilePalGuess			; d0 = palette (a neighbour's if not drawn yet)
 	cmpi.b	#1, d0
 	beq.s	GenObjWantKey_off
 	btst	d0, (GEN_OBJPIN).l
 	bne.s	GenObjWantKey_off
 	move.l	d3, -(sp)
+	move.w	d0, -(sp)
 	bsr	GenObjTileMask			; d0.w = tile's 16-bit color mask
 	move.w	d0, d3
-	lea	(OBJ_TILEPAL).l, a2
-	moveq	#0, d0
-	move.b	(a2,d1.w), d0
+	move.w	(sp)+, d0
 	cmpi.b	#8, d0
 	blo.s	GenObjWantKey_pal
 	lea	(OBJ_TILESTATE).l, a2		; palette unknown yet: check existing tilestate
@@ -479,6 +476,48 @@ GenObjWantKey_chk:
 GenObjWantKey_x:
 	move.l	(sp)+, d3
 GenObjWantKey_off:
+	rts
+
+; d1 = tile (32-511): d0 = OBJ_TILEPAL[d1]. A tile not drawn yet (255) takes the
+; palette of a drawn tile next to it (its 16x16 block, then the blocks left and
+; right), so a new animation frame is recoloured as it is uploaded instead of up to
+; 8 frames later (GenTilePass). Uses a2.
+GenTilePalGuess:
+	lea	(OBJ_TILEPAL).l, a2
+	moveq	#0, d0
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_x
+	move.w	d1, -(sp)
+	eori.w	#1, d1
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_r
+	eori.w	#$11, d1			; t ^ 16
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_r
+	eori.w	#1, d1				; t ^ 17
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_r
+	move.w	(sp), d1
+	subq.w	#2, d1				; t - 2 (tiles >= 32 here)
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_r
+	addq.w	#4, d1				; t + 2
+	cmpi.w	#512, d1
+	bhs.s	GenTilePalGuess_u
+	move.b	(a2,d1.w), d0
+	cmpi.b	#8, d0
+	blo.s	GenTilePalGuess_r
+GenTilePalGuess_u:
+	moveq	#-1, d0
+	andi.w	#$FF, d0
+GenTilePalGuess_r:
+	move.w	(sp)+, d1
+GenTilePalGuess_x:
 	rts
 
 ; Main-loop helper (GenVblPrepare): stage tile d1 (0-511) from source a0 into buffer a1

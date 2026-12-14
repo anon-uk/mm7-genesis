@@ -758,3 +758,11 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
 - `CODE_C0015B` call in c0_gfxload.asm is now always jsr (out of bsr range).
 - Next: recolour on upload (Roll's hair), Light lab cutscene BG colours (user
   screenshot: Wily on the monitor), stage select (Wave 2 portraits, colour-math tint).
+
+## New sprite tiles recoloured on upload (2026-12-14)
+- Roll's hair (intro tank ride) went pale on new animation frames. A tile not yet drawn
+  has OBJ_TILEPAL = 255, so GenObjWantKey uploaded it plain, and GenTilePass fixed it
+  up to 8 frames later. `GenTilePalGuess` (objrecolor.asm) now takes the palette of a drawn
+  neighbour (t^1, t^16, t^17, t-2, t+2) for such tiles; GenTilePass still confirms.
+  Screenshots at frames 600-1000 of cov1: pale-hair frames gone in most samples.
+- Perf 186. Parity no divergence; six covs TRAP=0, satbad 0.
