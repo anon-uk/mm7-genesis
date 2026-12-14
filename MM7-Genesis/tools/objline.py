@@ -35,13 +35,35 @@ def medoids(hist, k=15):
         cent = new
     return sorted(cent, key=lambda c: -sum(hist[b] for b in cols if min(cent, key=lambda m: dist(g[b], g[m])) == c))
 
+def order(cs, hi):
+    """Slot order for the chosen colours: put each colour at the palette index its pixels use most
+    (weighted by pixels mapped to it), so the dominant enemy palette maps index for index onto line 1
+    and its tiles need no runtime recolouring (OBJ_LUTDIFF identity)."""
+    if not cs: return cs
+    g = {c: c9(c) for c in cs}
+    W = {}                                        # (chosen colour, slot) -> weight
+    for (c, q), n in hi.items():
+        cc = c9(c); m = min(cs, key=lambda k: dist(cc, g[k]))
+        W[(m, q)] = W.get((m, q), 0) + n * (4 if c == m else 1)   # exact colour at its own index: identity
+    slot = {}; used = set()
+    for (m, q), n in sorted(W.items(), key=lambda t: -t[1]):
+        if m in slot or q in used: continue
+        slot[m] = q; used.add(q)
+    free = [q for q in range(1, 16) if q not in used]
+    for m in cs:
+        if m not in slot: slot[m] = free.pop(0)
+    out = [0] * 15
+    for m, q in slot.items(): out[q - 1] = m
+    return out
+
 def main(snapdir, stage, plan_no, out):
     w16 = lambda r, a: struct.unpack_from("<H", r, a)[0]
     per = {}                                      # section -> {snes colour: weight}
+    pidx = {}                                     # section -> {(colour, index): weight}
     for vf in sorted(glob.glob(os.path.join(snapdir, "*.vram"))):
         r = open(vf[:-5] + ".ram", "rb").read()
         if r[0xDF] != 6 or r[0xB73] != stage or r[0xAD] != 0x0F: continue
-        v = open(vf, "rb").read(); h = per.setdefault(r[SECTION], {}); cache = {}
+        v = open(vf, "rb").read(); h = per.setdefault(r[SECTION], {}); hi = pidx.setdefault(r[SECTION], {}); cache = {}
         for i in range(128):
             x, y, t, a = r[0x700 + i * 4: 0x704 + i * 4]
             if 224 <= y < 240: continue
@@ -57,6 +79,7 @@ def main(snapdir, stage, plan_no, out):
                         if q:
                             c = w16(r, 0x300 + (0x80 + p * 16 + q) * 2) & 0x7FFF
                             h[c] = h.get(c, 0) + 1
+                            hi[(c, q)] = hi.get((c, q), 0) + 1
     allh = {}
     for h in per.values():
         for c, n in h.items(): allh[c] = allh.get(c, 0) + n
@@ -68,7 +91,8 @@ def main(snapdir, stage, plan_no, out):
         f.write(f"ObjLine{plan_no}:\n\tdc.w\t{nsec}\n")
         for s in range(nsec):
             cs = medoids(per[s]) if per.get(s) else glob_set
-            cs = (cs + [0] * 15)[:15]
+            hi = pidx.get(s) or {k: n for d in pidx.values() for k, n in d.items()}
+            cs = order(cs[:15], hi)
             f.write("\tdc.w\t$0000," + ",".join(f"${c:04X}" for c in cs) + f"\t; section {s}\n")
     print(f"stage {stage:X}: {nsec} sections, sprite colours seen {len(allh)}")
 

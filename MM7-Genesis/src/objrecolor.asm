@@ -58,6 +58,7 @@ OBJ_OSUM	equ	GENRAM+$4A0		; 8 words: line owners' checksums then
 OBJ_TMP		equ	GENRAM+$4B0		; 32 bytes: recolor buffer (v-blank)
 OBJ_TMP2	equ	GENRAM+$4D0		; 32 bytes: two tables (GenObjLuts)
 OBJ_NPOOL	equ	GENRAM+$4F0		; word: pool slots in use
+OBJ_PFAIL	equ	GENRAM+$4F2		; byte: OBJ_PASS in which allocation failed (fail fast)
 
 ; Recolor 32 bytes a0 -> a1 through the 16-byte table a2. Keeps a0-a2.
 GenRecolor:
@@ -187,15 +188,23 @@ GenPoolSlot:
 	moveq	#0, d0
 	move.b	(a0,d1.w), d0
 	bne.s	GenPoolSlot_have
+	move.b	(OBJ_PASS).l, d0		; already failed in this pass: fail fast
+	cmp.b	(OBJ_PFAIL).l, d0
+	beq.s	GenPoolSlot_none
 	lea	(OBJ_POOLUSE).l, a1		; find a free slot
 	moveq	#0, d0
+	cmpi.w	#OBJ_POOL_N, (OBJ_NPOOL).l	; full: no free slot to find
+	bhs.s	GenPoolSlot_ev
 GenPoolSlot_f:	tst.b	(a1,d0.w)
 	beq.s	GenPoolSlot_new
 	addq.w	#1, d0
 	cmpi.w	#OBJ_POOL_N, d0
 	blo.s	GenPoolSlot_f
-	bsr	GenPoolEvict			; full: free a slot not drawn for 2 passes
+GenPoolSlot_ev:
+	bsr	GenPoolEvict
 	bpl.s	GenPoolSlot_new
+	move.b	(OBJ_PASS).l, (OBJ_PFAIL).l
+GenPoolSlot_none:
 	movem.l	(sp)+, d0/a0
 	ori.b	#$04, ccr			; Z: none
 	rts
@@ -314,16 +323,24 @@ GenPoolSlotMain:
 	moveq	#0, d0
 	move.b	(a0,d1.w), d0
 	bne.s	GenPoolSlotMain_have
+	move.b	(OBJ_PASS).l, d0		; already failed in this pass: fail fast
+	cmp.b	(OBJ_PFAIL).l, d0
+	beq.s	GenPoolSlotMain_none
 	lea	(OBJ_POOLUSE).l, a1
 	moveq	#0, d0
+	cmpi.w	#OBJ_POOL_N, (OBJ_NPOOL).l	; full: no free slot to find
+	bhs.s	GenPoolSlotMain_ev
 GenPoolSlotMain_f:
 	tst.b	(a1,d0.w)
 	beq.s	GenPoolSlotMain_new
 	addq.w	#1, d0
 	cmpi.w	#OBJ_POOL_N, d0
 	blo.s	GenPoolSlotMain_f
-	bsr.s	GenPoolEvictMain
+GenPoolSlotMain_ev:
+	bsr	GenPoolEvictMain
 	bpl.s	GenPoolSlotMain_new
+	move.b	(OBJ_PASS).l, (OBJ_PFAIL).l
+GenPoolSlotMain_none:
 	movem.l	(sp)+, d0/a0
 	ori.b	#$04, ccr			; Z: none
 	rts
@@ -671,6 +688,7 @@ GenRecolorInit_u:	clr.l	(a0)+
 	clr.w	(OBJ_NPOOL).l
 	clr.w	(OBJ_RQ).l
 	clr.b	(OBJ_PASS).l
+	st	(OBJ_PFAIL).l
 	clr.b	(OBJ_DIRTY).l
 	clr.b	(OBJ_SETTLE).l
 	rts
