@@ -2393,6 +2393,7 @@ GenSprites_end:
 	bsr	GenFuseRemap			; line map changed since the list was built
 	bsr	GenTilePass			; recolor tiles of approximated palettes
 	move.w	(GEN_FCOUNT).l, d7
+	bsr	GenSprMerge			; side-by-side 16x16 pairs -> 32x16
 	sf	(GEN_FTMOFF).l
 	btst	#4, (W+$BA).w			; SNES TM bit 4 (OBJ enable): hide sprites when off (Pause)
 	bne.s	GenSprites_on
@@ -2408,6 +2409,129 @@ GenSprites_on:	move.l	(GEN_FMARK).l, d0		; ring start (flicker rotation)
 GenSprites_r0:	move.w	d0, (GEN_FRING).l
 	bsr	GenSprPartition			; -> sprite tables, mid-screen split if needed
 	movem.l	(sp)+, d0-d7/a0-a6
+	rts
+
+; ---------------------------------------------------------------------------
+; GenSprMerge: two 16x16 entries side by side (same y, line, priority, flips,
+; SNES palette; x 16 apart; tiles 4 apart, as GenObjPermTab lays out SNES
+; blocks T and T+2) -> one 32x16 sprite. Same pixels, same order against the
+; other sprites, fewer sprites (less flicker). Keeps GEN_FMARK, GEN_FHUD and
+; the GEN_SPRHIST band tallies in step. In/out: d7 = entries.
+; ---------------------------------------------------------------------------
+GenSprMerge:
+	cmpi.w	#80-MARGIN_SPRITES, d7		; only past the 80-sprite limit (it costs time)
+	bls	GenSprMerge_r
+	movem.l	d0-d6/a0-a1, -(sp)
+	move.l	(GEN_FMARK).l, d4
+	subi.l	#GEN_SPRLIST, d4
+	lsr.l	#3, d4				; d4 = ring start index (original order)
+	move.w	(GEN_FHUD).l, d5		; d5 = first HUD index (original order)
+	lea	(GEN_SPRLIST).l, a0
+	move.w	d7, d6
+	subq.w	#2, d6				; pairs (A, B) to test
+GenSprMerge_s:	move.l	(a0), d0			; scan: nothing moves until the first merge
+	cmp.l	8(a0), d0
+	beq.s	GenSprMerge_sc
+GenSprMerge_sn:	addq.l	#8, a0
+	dbf	d6, GenSprMerge_s
+	bra.s	GenSprMerge_x
+GenSprMerge_sc:	bsr.s	GenSprMergeTry
+	bne.s	GenSprMerge_sn
+	movea.l	a0, a1				; write position
+	addq.w	#2, d6				; entries from A on
+GenSprMerge_mg:	move.l	d0, (a1)+			; merged pair
+	move.l	d1, (a1)+
+	lea	16(a0), a0
+	bsr	GenSprMergeDrop
+	subq.w	#2, d6
+GenSprMerge_c:	subq.w	#1, d6				; d6 = entries left at a0
+	bmi.s	GenSprMerge_cx
+	beq.s	GenSprMerge_c1
+	move.l	(a0), d0
+	cmp.l	8(a0), d0
+	bne.s	GenSprMerge_c1
+	bsr.s	GenSprMergeTry
+	bne.s	GenSprMerge_c1
+	addq.w	#1, d6
+	bra.s	GenSprMerge_mg
+GenSprMerge_c1:	move.l	(a0)+, (a1)+
+	move.l	(a0)+, (a1)+
+	bra.s	GenSprMerge_c
+GenSprMerge_cx:	move.w	d7, (GEN_FCOUNT).l
+GenSprMerge_x:	movem.l	(sp)+, d0-d6/a0-a1
+GenSprMerge_r:	rts
+
+; A at a0, B at 8(a0), d0 = A's first long (= B's). Z set if they merge:
+; d0/d1 = the 32x16 entry. Uses d2-d3.
+GenSprMergeTry:
+	move.w	d0, d2
+	clr.b	d2
+	cmpi.w	#$0500, d2			; 16x16
+	bne.s	GenSprMergeTry_r
+	move.l	4(a0), d1
+	move.l	12(a0), d2
+	move.l	d1, d3
+	eor.l	d2, d3
+	andi.l	#$F800FE00, d3			; same attributes, same palette (x bits 9-15)
+	bne.s	GenSprMergeTry_r
+	move.w	d2, d3
+	sub.w	d1, d3
+	cmpi.w	#16, d3				; B 16 px right of A
+	bne.s	GenSprMergeTry_r
+	swap	d1
+	swap	d2
+	move.w	d2, d3
+	sub.w	d1, d3				; B tile - A tile
+	btst	#11, d1
+	bne.s	GenSprMergeTry_hf
+	subq.w	#4, d3
+	bne.s	GenSprMergeTry_r
+	bra.s	GenSprMergeTry_h
+GenSprMergeTry_hf:
+	addq.w	#4, d3				; h-flipped: B holds the first tiles
+	bne.s	GenSprMergeTry_r
+	move.w	d2, d1
+GenSprMergeTry_h:
+	move.l	a0, d2				; B must not be the first HUD entry
+	subi.l	#GEN_SPRLIST-8, d2
+	lsr.l	#3, d2
+	cmp.w	d5, d2
+	bne.s	GenSprMergeTry_ok
+	moveq	#1, d2				; Z clear: no merge
+	rts
+GenSprMergeTry_ok:
+	swap	d1
+	ori.w	#$0800, d0			; 32x16
+	moveq	#0, d2				; Z set
+GenSprMergeTry_r:
+	rts
+
+; B (original index (a0 - 8 - list) / 8) removed: mark, HUD start, band tallies, count.
+GenSprMergeDrop:
+	move.l	a1, -(sp)
+	move.l	a0, d2
+	subi.l	#GEN_SPRLIST+8, d2
+	lsr.l	#3, d2
+	cmp.w	d4, d2
+	bhs.s	GenSprMergeDrop_m
+	subq.l	#8, (GEN_FMARK).l
+GenSprMergeDrop_m:
+	cmp.w	d5, d2
+	bhs.s	GenSprMergeDrop_h
+	subq.w	#1, (GEN_FHUD).l
+GenSprMergeDrop_h:
+	move.l	d0, d2
+	swap	d2
+	subi.w	#112, d2
+	lsl.w	#4, d2
+	lea	GenSprBandTab, a1
+	move.w	(a1,d2.w), d3
+	move.w	4(a1,d2.w), d2
+	lea	(GEN_SPRHIST).l, a1
+	subq.w	#1, (a1,d3.w)
+	subq.w	#1, 64(a1,d2.w)
+	subq.w	#1, d7
+	movea.l	(sp)+, a1
 	rts
 
 ;---------------------------------------------------------------------------

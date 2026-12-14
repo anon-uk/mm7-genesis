@@ -97,6 +97,9 @@ GenFuseRetally_l:
 	tst.b	2(a0)				; 16x16: 4 cells
 	beq.s	GenFuseRetally_s
 	moveq	#4, d1
+	btst	#3, 2(a0)			; 32x16 (GenSprMerge): 8 cells
+	beq.s	GenFuseRetally_s
+	moveq	#8, d1
 GenFuseRetally_s:
 	add.w	d1, (a1,d0.w)
 	addq.l	#8, a0

@@ -739,3 +739,22 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   - Checks: `rendercmp.py` old vs new with a script that opens the menu, moves the cursor, closes it and runs (Freeze Man): 1,070 paired ticks, 0 screen mismatches; parity `no divergence`; six covs `TRAP_ADDR=0`; perf 191.
 - **Stage 4 (Turbo Man) sky/clouds** lilac/teal on the Genesis: background plan issue, present before these changes.
 - **Open owner requests:** sprite flicker; removing the black side borders ("show the whole stage"): see chat (H32 mode trade-off vs flicker; wider view would change game logic).
+
+## Sprite flicker: 32x16 merge (2026-12-14)
+- `GenSprMerge` (src/genvram.asm, after GenTilePass) runs when the list has more than
+  80 - MARGIN_SPRITES entries. It joins two consecutive 16x16 entries with the same y,
+  attributes and SNES palette, x 16 apart and tiles 4 apart (GenObjPermTab puts SNES
+  blocks T and T+2 in consecutive Genesis tiles), into one 32x16 sprite. H-flipped
+  pairs use the right piece's tile. The pixels and the order against other sprites stay the same.
+  The pass keeps GEN_FMARK, GEN_FHUD, GEN_FCOUNT and the GEN_SPRHIST band tallies in step and
+  never merges across the HUD boundary.
+- A reused list (no build this tick) may hold 32x16 entries: GenFuseRetally (8 cells),
+  GenTilePass and GenObjSharedL1 (SNES tiles +2,+3,+18,+19) handle size bit 3.
+- cov1, 12,000 frames: ticks over 80 sprites 6051 -> 3841; flicker ticks 947 -> 461;
+  line > 20 sprites 530 -> 333. Perf 191 -> 184 (the pass costs ~7k cycles a tick
+  when it runs). Parity no divergence; six covs TRAP=0, satbad 0. rendercmp vs the
+  previous ROM: 2,492 of 11,945 ticks differ. The one inspected (frame 560) has the same list,
+  tiles and CRAM; only the SAT and split differ, so the change is the old ROM dropping sprites.
+- `CODE_C0015B` call in c0_gfxload.asm is now always jsr (out of bsr range).
+- Next: recolour on upload (Roll's hair), Light lab cutscene BG colours (user
+  screenshot: Wily on the monitor), stage select (Wave 2 portraits, colour-math tint).

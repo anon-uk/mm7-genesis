@@ -15,11 +15,7 @@ CODE_C016D4:
 	move.b	#$37, (W+$2C).w			; start CODE_C01637 in slot $90
 	move.b	#$16, (W+$2D).w
 	move.w	#$0060, d1
-	if DEBUG
-	jsr	CODE_C0015B			; (debug build: out of bsr range)
-	else
-	bsr	CODE_C0015B
-	endif
+	jsr	CODE_C0015B			; (out of bsr range)
 	lea	(SNESROM).l, a0
 	move.b	(a0,d2.l), (W+$98).w		; set number
 CODE_C016EC:

@@ -769,6 +769,13 @@ GenTilePass_e:
 	move.b	1(a1), d0
 	or.b	16(a1), d0
 	or.b	17(a1), d0
+	btst	#3, d5				; 32x16 (GenSprMerge): SNES tiles +2,+3,+18,+19 too
+	beq.s	GenTilePass_f16
+	or.b	2(a1), d0
+	or.b	3(a1), d0
+	or.b	18(a1), d0
+	or.b	19(a1), d0
+GenTilePass_f16:	tst.b	d0
 	beq	GenTilePass_n
 GenTilePass_slow:
 	move.w	d4, d6
@@ -788,6 +795,11 @@ GenTilePass_slow:
 	move.w	d3, d0
 	addi.w	#17, d0
 	bsr.s	GenTilePass_t
+	btst	#3, d5
+	beq.s	GenTilePass_n
+	addq.w	#2, d3				; 32x16: the right block
+	bsr.s	GenTilePass_t4
+	subq.w	#2, d3
 GenTilePass_n:	addq.l	#8, a0
 	dbf	d7, GenTilePass_e
 GenTilePass_seg:
@@ -799,6 +811,17 @@ GenTilePass_seg:
 	bpl	GenTilePass_e
 	addq.l	#2, sp
 GenTilePass_x:	rts
+
+GenTilePass_t4:	move.w	d3, d0
+	bsr.s	GenTilePass_t
+	move.w	d3, d0
+	addq.w	#1, d0
+	bsr.s	GenTilePass_t
+	move.w	d3, d0
+	addi.w	#16, d0
+	bsr.s	GenTilePass_t
+	move.w	d3, d0
+	addi.w	#17, d0				; (falls into GenTilePass_t)
 
 ; tile d0, palette d4, d6.w = OBJ_LUTDIFF[d4], a2=OBJ_TILESTATE, a3=OBJ_TILEMASK, a6=OBJ_TILEPAL.
 ; Keeps d3-d7/a0/a2-a6.
@@ -920,7 +943,7 @@ GenObjSharedL1_cw:
 	lea	(GEN_SPRLIST).l, a0		; list entries (palette in x bits 9-11)
 	move.w	(GEN_FCOUNT).l, d6
 	subq.w	#1, d6
-	bmi.s	GenObjSharedL1_oe
+	bmi	GenObjSharedL1_oe
 GenObjSharedL1_oam:
 	moveq	#0, d1
 	move.b	6(a0), d1
@@ -949,6 +972,20 @@ GenObjSharedL1_oam:
 	bsr	GenAddTileMaskWt
 	move.w	d3, d0
 	addi.w	#17, d0
+	bsr	GenAddTileMaskWt
+	btst	#3, d4				; 32x16 (GenSprMerge): the right block
+	beq.s	GenObjSharedL1_onx
+	move.w	d3, d0
+	addq.w	#2, d0
+	bsr	GenAddTileMaskWt
+	move.w	d3, d0
+	addq.w	#3, d0
+	bsr	GenAddTileMaskWt
+	move.w	d3, d0
+	addi.w	#18, d0
+	bsr	GenAddTileMaskWt
+	move.w	d3, d0
+	addi.w	#19, d0
 	bsr	GenAddTileMaskWt
 GenObjSharedL1_onx:
 	addq.l	#8, a0
