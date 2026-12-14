@@ -1842,26 +1842,27 @@ GenPaletteSlots_cgo:
 	lea	SnesToGenColor, a2
 	lea	(GEN_CRAMSRC).l, a4
 	moveq	#0, d5				; dirty flag
-	moveq	#64-1, d6
-GenPaletteSlots_fast:
+	moveq	#16-1, d6
+	bra.s	GenPaletteSlots_q
+GenPaletteSlots_new:				; d1 = new colour; a4 = past its GEN_CRAMSRC word
+	move.w	d1, -2(a4)
+	ror.w	#8, d1
+	add.w	d1, d1				; strip bit 15 + *2 for 64 KB table
+	andi.l	#$FFFF, d1
+	move.w	(a2,d1.l), GEN_CRAMBUF-GEN_CRAMSRC-2(a4)
+	moveq	#1, d5
+	rts
+GenPaletteSlots_q:				; 4 slots per pass; unchanged slot = 48 cycles
+	rept	4
 	moveq	#0, d0
 	move.b	(a3)+, d0
 	add.w	d0, d0
-	moveq	#0, d1
 	move.w	(a0,d0.w), d1			; little-endian BGR555 (even-aligned)
-	cmp.w	(a4), d1
-	beq.s	GenPaletteSlots_same
-	move.w	d1, (a4)+
-	ror.w	#8, d1
-	add.w	d1, d1				; strip bit 15 + *2 for 64 KB table
-	move.w	(a2,d1.l), (a1)+
-	moveq	#1, d5
-	dbf	d6, GenPaletteSlots_fast
-	bra.s	GenPaletteSlots_chk
-GenPaletteSlots_same:
-	addq.l	#2, a4
-	addq.l	#2, a1
-	dbf	d6, GenPaletteSlots_fast
+	cmp.w	(a4)+, d1
+	beq.s	*+4
+	bsr.s	GenPaletteSlots_new
+	endr
+	dbf	d6, GenPaletteSlots_q
 GenPaletteSlots_chk:
 	tst.b	d5
 	beq	GenPaletteSlots_x		; 0 slots changed: skip CRAM DMA
@@ -2358,11 +2359,13 @@ GenSprites_r0:	move.w	d0, (GEN_FRING).l
 ; Tables are double-buffered (GEN_SATCUR front for the interrupts, GEN_SATBACK).
 ;---------------------------------------------------------------------------
 SPR_GUARD	equ	40
+SATCHECK	equ	0		; 1 = test build: GenSatDma reads table 1 back from VRAM
 SPR_MULTIPLEX	equ	1		; 0 = no mid-screen split (faster: ~120 vs ~98 ticks per 300 frames)
 GEN_SPRHIST	equ	GENRAM+$140			; 32 words start bands, 32 words end bands
 
 GenSprPartition:				; d7 = sprites in GEN_SPRLIST
 	movea.l	(GEN_SATBACK).l, a2
+	sf	SATB_UP(a2)			; new contents: GenSatDma uploads all of it
 	lea	SATB_T1(a2), a1
 	lea	GenMarginSat, a0
 	moveq	#MARGIN_SPRITES*2-1, d0
@@ -2914,8 +2917,15 @@ GenPalDist_p:	add.w	d3, d0
 ; NMI: upload sprite table 1 (every frame: the H-int overwrote part of it) and
 ; arm the H-int for the mid-screen part.
 GenSatDma:
+	tst.b	(GEN_DISP_OFF).l		; forced blank: bulk loads may touch VRAM,
+	beq.s	GenSatDma_on			; so upload the whole table next time
+	sf	(GEN_SATBUF0+SATB_UP).l
+	sf	(GEN_SATBUF1+SATB_UP).l
+GenSatDma_on:
 	btst	#4, (W+$BA).w			; SNES OBJ layer off: margin only
 	bne.s	GenSatDma_obj
+	sf	(GEN_SATBUF0+SATB_UP).l		; the margin / arrow overwrite the table
+	sf	(GEN_SATBUF1+SATB_UP).l
 	jsr	GenPauseArrow			; Pause menu: + the selection arrow (pausearrow.asm)
 	beq	GenSatDma_noh
 	lea	GenMarginSatOff, a0
@@ -2927,10 +2937,24 @@ GenSatDma_obj:
 	movea.l	(GEN_SATCUR).l, a2
 	move.w	SATB_N1(a2), d4
 	beq.s	GenSatDma_noh
+	moveq	#0, d0				; first entry to upload
+	bset	#0, SATB_UP(a2)
+	beq.s	GenSatDma_t1			; new table: all of it
+	move.w	SATB_N2(a2), d0			; uploaded before (lag frame): only what the
+	beq.s	GenSatDma_noh			; H-int overwrote, entries s0 .. n1-1
+	move.w	SATB_S0(a2), d0
+	sub.w	d0, d4
+	bls.s	GenSatDma_t2
+GenSatDma_t1:
 	lsl.w	#3, d4
-	lea	SATB_T1(a2), a0
-	move.w	#VRAM_SAT, d0
+	lsl.w	#3, d0
+	lea	SATB_T1(a2,d0.w), a0
+	addi.w	#VRAM_SAT, d0
 	bsr	GenDma
+GenSatDma_t2:
+	if SATCHECK
+	bsr	GenSatCheck
+	endif
 	move.w	SATB_N2(a2), d4
 	beq.s	GenSatDma_noh
 	lsl.w	#3, d4
@@ -2955,6 +2979,31 @@ GenSatDma_noh:
 	move.w	#$8004, (a6)			; H-int off
 	move.w	#$8AFF, (a6)
 	rts
+
+	if SATCHECK
+; Test build: VRAM entries 0 .. n1-1 must equal table 1 (a2) after GenSatDma's
+; upload or skip; counts mismatching frames in GENRAM+$13D.
+GenSatCheck:
+	movem.l	d0-d1/a0, -(sp)
+	move.l	#$40000003+((VRAM_SAT&$3FFF)<<16)-$40000000, (VDP_CTRL).l
+	lea	SATB_T1(a2), a0
+	move.w	SATB_N1(a2), d1
+	lsl.w	#2, d1
+	subq.w	#1, d1
+GenSatCheck_l:
+	move.w	(VDP_DATA).l, d0
+	cmp.w	(a0)+, d0
+	bne.s	GenSatCheck_bad
+	dbf	d1, GenSatCheck_l
+	bra.s	GenSatCheck_x
+GenSatCheck_bad:
+	addq.b	#1, (GENRAM+$13D).l
+	bcc.s	GenSatCheck_x
+	st	(GENRAM+$13D).l
+GenSatCheck_x:
+	movem.l	(sp)+, d0-d1/a0
+	rts
+	endif
 
 	if DEBUG
 ; Debug build only (MM7_DEBUG=1 ./build.sh -> build/mm7_debug.bin). Runs once per tick

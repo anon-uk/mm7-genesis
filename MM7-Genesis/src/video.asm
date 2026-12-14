@@ -99,6 +99,8 @@ GenRamInit:
 	move.l	#GEN_SATBUF1, (GEN_SATBACK).l
 	clr.w	(GEN_SATBUF0+SATB_N1).l
 	clr.w	(GEN_SATBUF0+SATB_N2).l
+	sf	(GEN_SATBUF0+SATB_UP).l
+	sf	(GEN_SATBUF1+SATB_UP).l
 	clr.w	(GEN_HLEN).l
 	st	(GEN_OAMDIRTY).l		; fused path: decode OAM until the first build
 	clr.b	(GEN_OAMCLEAN).l

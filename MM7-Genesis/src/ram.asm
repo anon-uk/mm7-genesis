@@ -90,6 +90,7 @@ SATB_N1		equ	0
 SATB_S0		equ	2
 SATB_N2		equ	4
 SATB_H		equ	6
+SATB_UP		equ	8	; byte: bit 0 = table 1 is in VRAM (GenSatDma)
 SATB_T1		equ	16
 SATB_T2		equ	16+640
 GEN_OBJATTR	equ	GENRAM+$1000	; 128 words (256B): SNES OBJ attr (bits 7..1) -> Genesis $F800 bits
