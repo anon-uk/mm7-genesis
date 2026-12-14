@@ -203,8 +203,11 @@ CODE_C01637:
 CODE_C01637_var:
 	cmpi.w	#$FFFF, (a0)
 	beq.s	CODE_C01637_novar
+	cmpi.w	#$FFFE, (a0)			; any stage (Stage Select set 26)
+	beq.s	CODE_C01637_vany
 	cmp.w	(a0), d3
 	bne.s	CODE_C01637_vnext
+CODE_C01637_vany:
 	cmp.w	2(a0), d0
 	bne.s	CODE_C01637_vnext
 	move.w	4(a0), d3			; switch to its palette plan (tiles + plan together)

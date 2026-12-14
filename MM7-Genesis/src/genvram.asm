@@ -1758,13 +1758,8 @@ GenPlans:
 	dc.b	$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$3A,$3B,$3C,$3D,$3E,$3F
 	dc.b	$50,$51,$52,$53,$54,$55,$56,$57,$58,$59,$5A,$5B,$5C,$5D,$5E,$5F
 	dc.w	$0000
-; 9: Stage Select - per-tile recolored Set 26 (TileLines9, 97.0% exact Wave 1 px) + OBJ0 pink cursor
-	dc.b	0,0,1,0,2,1,2,0, 0,0,0,0,0,0,0,0, 3,3,3,3,3,3,3,3
-	dc.b	$00,$1A,$19,$17,$18,$1B,$16,$1C,$1D,$14,$13,$11,$46,$4F,$49,$12
-	dc.b	$00,$3F,$34,$37,$36,$54,$31,$32,$35,$33,$61,$52,$55,$3D,$3E,$49
-	dc.b	$00,$3F,$41,$43,$47,$44,$46,$42,$48,$6C,$45,$64,$65,$6B,$37,$67
-	dc.b	$00,$81,$82,$83,$84,$85,$86,$22,$23,$24,$21,$2D,$25,$2F,$26,$00
-	dc.w	$0000
+; 9: Stage Select (generated, tools/stagesel_plan.py)
+	include	"../build/plans/plan9.asm"
 ; 10: Password screen - line 0 = OBJ3 (warm character portraits), line 1 = BG1 (sky/clouds/city),
 ;     line 2 = BG4 (silver cabinet/gold latches/red button), line 3 = BG6 (orange PASSWORD LED)
 	dc.b	2,1,3,1,2,2,3,3, 2,2,2,2,2,2,2,2, 0,0,0,0,0,0,0,0

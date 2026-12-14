@@ -766,3 +766,20 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   neighbour (t^1, t^16, t^17, t-2, t+2) for such tiles; GenTilePass still confirms.
   Screenshots at frames 600-1000 of cov1: pale-hair frames gone in most samples.
 - Perf 186. Parity no divergence; six covs TRAP=0, satbad 0.
+
+## Stage Select colours: new plan 9 (2026-12-14)
+- The screen is BG2, plus BG1 for the Wave 2 corner portraits, and the OBJ palette 0 cursor.
+  BG3 and colour math ($BC=$02, $BD=$7F) change no pixel (checked with the
+  snes9x layer/transparency options off). CGRAM is the same on all three layouts (Wave 1,
+  Wave 2, Wily). All BG tiles come from set 26 (loaded only by unit159, right after GenSetPlan(9)).
+- `tools/stagesel_plan.py` reads SNES snapshots (`snes.sh -f 1500 -i build/run/in_fm_boot.txt
+  -poke 0-1100:0B73:1 -poke 0-1100:0B79:0 [-poke 0-1100:0B7A:1 -poke 0-1100:0B7B:1
+  [-poke 0-1100:0B7C:1]] -r X.ram -v X.vram`). It assigns each tile a line and a slot remap
+  (k-means over tiles and line colours; line 3 slots 1-6 hold the cursor). Writes
+  build/plans/plan9.json and plan9.asm. gfxconv VARIANTS: (9, $FFFE = any stage, 26, $1100);
+  CODE_C01637 accepts stage $FFFE. The old tl9.bin path is removed.
+- Mean abs pixel diff vs Snes9x: Wave 1 63 -> 10.8, Wave 2 12.4. Genesis pokes for Wave 2:
+  -poke 0-1100:8B7B:1 -poke 0-1100:8B7A:1 (SNES $0B7A/$0B7B, address ^ 1).
+- Parity no divergence; six covs TRAP=0.
+- Next: same method for PLAN_LAB (Weapon Get / Light's lab: user screenshots show the BG
+  badly wrong), the Freeze Man mid-boss colours, and a colour audit of every stage.
