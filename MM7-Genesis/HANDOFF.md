@@ -783,3 +783,17 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
 - Parity no divergence; six covs TRAP=0.
 - Next: same method for PLAN_LAB (Weapon Get / Light's lab: user screenshots show the BG
   badly wrong), the Freeze Man mid-boss colours, and a colour audit of every stage.
+
+## Stage map renderer: tools/stagemap.py (2026-12-14)
+- Static whole-stage colour check, SNES vs Genesis, no playing through. `python3 tools/stagemap.py all`
+  (or `STAGE [CP ...]`, `--rom`, `-o`, `--snap`). Boots both ROMs into each stage/checkpoint with the
+  vis_compare pokes, dumps RAM + VRAM, and rebuilds the full BG1/BG2 level from RAM: screen grids
+  $7E:2000/$2400 (size from ROM DATA_809195/DATA_8091B1, bank $81), screens $7E:2800 + s*$200,
+  16x16 blocks from the ROM table at [$E7] (TL, TR, BL, BR words). Genesis colours follow GenMapWord
+  (GEN_TILELINE, solid table at +1024, GEN_LINEMAP) with Genesis VRAM and CRAM.
+- Output in build/run/stagemap (not committed): `STcC_snes.png`, `STcC_gen.png`, `STcC_cmp.png`
+  (SNES / Genesis / red diff, half size) and the worst screens by mean |diff|.
+- Only tiles loaded for that checkpoint's section are valid; compare the section around the
+  camera. Genesis RAM holds the SNES level data at offset ($8000 + addr) & $FFFF; the core's CRAM
+  dump is little-endian 9-bit BBBGGGRRR. Checked against real screenshots at the camera (Freeze cp0).
+- Not covered yet: sprites/enemies (needs spawn tables + metasprites) and BG3.
