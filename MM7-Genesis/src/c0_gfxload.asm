@@ -19,7 +19,7 @@ CODE_C016D4:
 	lea	(SNESROM).l, a0
 	move.b	(a0,d2.l), (W+$98).w		; set number
 CODE_C016EC:
-	bsr	CODE_C00114
+	jsr	CODE_C00114
 	tst.b	(W+$0090).w			; wait for the decompression task to finish
 	bne	CODE_C016EC
 	addq.w	#1, d2

@@ -20,6 +20,9 @@ GEN_LINEMAP	equ	GENRAM+$030	; 24 bytes: Genesis line for SNES BG pal 0-7, BG3 pa
 GEN_SLOTSRC	equ	GENRAM+$048	; 64 bytes: SNES CGRAM index shown in each Genesis color slot
 GEN_SET		equ	GENRAM+$088	; long: GenSetTable record of the set last decompressed
 GEN_WINDOW	equ	GENRAM+$08C	; word: VDP reg $92xx value for the BG3 window (0 = off)
+GEN_QKDEST	equ	GENRAM+$4F4	; word: tilemap cache key, $FFFF = none (GenQCache)
+GEN_QKA		equ	GENRAM+$4F6	; long
+GEN_QKB		equ	GENRAM+$4FA	; long
 GEN_PLAN	equ	GENRAM+$08E	; byte: active palette plan
 GEN_BG3SC	equ	GENRAM+$08F	; byte: SNES $2109 (BG3 map base/size) shadow
 ; SNES hardware math registers, emulated in software (see helpers.asm)

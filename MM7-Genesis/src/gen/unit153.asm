@@ -339,6 +339,7 @@ CODE_C04A0B:
 ; -- CODE_C04A39: backup Genesis Plane A ($C000) & Plane B ($E000) -> $7F:8100 --
 ; Called during forced blank ($AD bit 7 set). Preserves all regs except d0 = $01.
 CODE_C04A39:
+	jsr	GenQCacheInv			; Genesis: planes rewritten (tilemap cache)
 	movem.l	d1-d3/a0-a1/a6, -(sp)
 	move.w	sr, -(sp)
 	move.w	#$2700, sr

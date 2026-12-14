@@ -122,6 +122,7 @@ GenRamInit:
 	clr.l	(GEN_LASTMATH).l
 	clr.b	(GEN_OAMEND).l
 	bsr	GenCramCacheInv
+	jsr	GenQCacheInv
 	moveq	#PLAN_DEFAULT, d0
 	bra	GenSetPlan
 
@@ -159,6 +160,10 @@ VInt_frame:
 	move.w	#$8134, (a6)
 	st.b	(GEN_DISP_OFF).l
 VInt_frame_on:
+	tst.b	(GEN_DISP_OFF).l		; blanked: bulk loads may write the planes
+	beq.s	VInt_frame_qc
+	jsr	GenQCacheInv
+VInt_frame_qc:
 	bsr	GenPalUpload			; CRAM DMA of colours prepared by GenPalPrepare
 	clr.b	(W+$C9).w
 	bsr	GenScroll			; $AE-$B9 -> plane scroll
@@ -492,6 +497,7 @@ GenScroll_v:
 GenTilemapClears:
 	move.b	(W+$CA).w, d2
 	beq.s	GenTilemapClears_done
+	jsr	GenQCacheInv
 	lsr.b	#1, d2
 	bcc.s	GenTilemapClears_n1
 	move.w	#VRAM_PLANE_A, d0

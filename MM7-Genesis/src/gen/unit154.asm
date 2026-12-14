@@ -7,6 +7,7 @@
 ; -- CODE_C04A6C (D=0000): restore Plane A ($C000) & Plane B ($E000) from $7F:8100 --
 ; Called during forced blank ($AD bit 7 set).
 CODE_C04A6C:
+	jsr	GenQCacheInv			; Genesis: planes rewritten (tilemap cache)
 	movem.l	d1-d5/a0/a6, -(sp)
 	move.w	sr, -(sp)
 	move.w	#$2700, sr

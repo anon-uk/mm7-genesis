@@ -243,6 +243,7 @@ GenQueueEntry:
 	beq	GenQueueEntry_done
 GenQueueEntry_mgo:
 	; tilemap, already Genesis words: one DMA per row of a 32-column half
+	jsr	GenQCacheInv
 	move.w	d0, d1
 	lsr.w	#1, d4
 GenQueueEntry_row:
@@ -339,6 +340,14 @@ GenQueueEntry_rom:
 	cmpi.b	#1, d7
 	beq	GenQueueEntry_done		; 2bpp tiles from ROM: not seen yet
 	; tilemap in SNES format: convert word by word
+	cmpi.b	#3, d7				; BG3 (window): never cached
+	beq.s	GenQueueEntry_nqc
+	bsr	GenQCache			; same map, same place, nothing else wrote
+	beq	GenQueueEntry_done		; the planes since: VRAM already has it
+	bra.s	GenQueueEntry_qc
+GenQueueEntry_nqc:
+	jsr	GenQCacheInv
+GenQueueEntry_qc:
 	move.w	d7, d3
 	moveq	#0, d5
 	moveq	#0, d6
@@ -376,6 +385,58 @@ GenQueueEntry_mskip:
 	addq.w	#1, d1
 	dbf	d4, GenQueueEntry_mw
 GenQueueEntry_done:
+	rts
+
+; Tilemap upload cache (VInt path). The SNES menus re-send a whole 4 KB map
+; every frame; converting it word by word costs ~3 frames on the 68000. Key: a
+; Fletcher-style checksum of the source words folded with destination, size,
+; source address, plane, GEN_TILELINE and the BG line map. Any other plane write
+; (pre-converted rows, prepared DMAs, clears, pause backup/restore, plan change,
+; forced blank, another map entry) invalidates it.
+; In: d0 SNES word address, d4 bytes, a0 source, a4 plane. Z set = skip.
+GenQCache:
+	movem.l	d0-d5/a0-a1, -(sp)
+	move.w	d0, d1
+	swap	d1
+	move.w	d4, d1
+	add.l	a0, d1
+	add.l	a4, d1
+	add.l	(GEN_TILELINE).l, d1
+	lea	(GEN_LINEMAP).l, a1
+	add.l	(a1)+, d1
+	add.l	(a1)+, d1
+	move.l	d1, d2
+	move.w	d4, d3
+	lsr.w	#2, d3
+	bra.s	GenQCache_n
+GenQCache_l:	move.l	(a0)+, d5
+	add.l	d5, d1
+	add.l	d1, d2
+GenQCache_n:	dbf	d3, GenQCache_l
+	btst	#1, d4
+	beq.s	GenQCache_e
+	add.w	(a0), d1
+	add.l	d1, d2
+GenQCache_e:
+	cmp.w	(GEN_QKDEST).l, d0
+	bne.s	GenQCache_new
+	cmp.l	(GEN_QKA).l, d1
+	bne.s	GenQCache_new
+	cmp.l	(GEN_QKB).l, d2
+	bne.s	GenQCache_new
+	movem.l	(sp)+, d0-d5/a0-a1
+	ori.b	#$04, ccr			; Z: skip
+	rts
+GenQCache_new:
+	move.w	d0, (GEN_QKDEST).l
+	move.l	d1, (GEN_QKA).l
+	move.l	d2, (GEN_QKB).l
+	movem.l	(sp)+, d0-d5/a0-a1
+	andi.b	#$FB, ccr			; NZ: convert
+	rts
+
+GenQCacheInv:
+	move.w	#$FFFF, (GEN_QKDEST).l
 	rts
 
 ; a0 = Genesis address of the entry's source (bank d5, offset d6)
@@ -1469,6 +1530,7 @@ GenPrepFlushIn_h:
 GenVblExec:
 	move.w	(GEN_VBLQN).l, d7
 	beq.s	GenVblExec_done
+	jsr	GenQCacheInv			; prepared DMAs may write the planes
 	lea	(GEN_VBLQ).l, a2
 	subq.w	#1, d7
 GenVblExec_l:
@@ -1540,6 +1602,7 @@ GenVblExec_fbe0:
 ; 64 color-slot sources (SNES CGRAM index per Genesis slot) and a window word.
 ; ---------------------------------------------------------------------------
 GenSetPlan:					; d0 = plan number
+	jsr	GenQCacheInv
 	move.b	d0, (GEN_PLAN).l
 	andi.w	#$FF, d0
 	mulu.w	#24+64+2, d0
