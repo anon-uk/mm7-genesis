@@ -27,8 +27,8 @@ B = T + ("/bin-linux" if sys.platform.startswith("linux") else "/bin")
 SFC = os.path.join(ROOT, "../MM7-Disasm/MM7/AsarScripts/MM7.sfc")
 GENRAM = 0x3C00
 
-def snap(st, cp, d, gen_rom):
-    sf, gf = 842 + 700, 597 + 704
+def snap(st, cp, d, gen_rom, late=0):
+    sf, gf = 842 + 700 + late, 597 + 704 + late
     a = subprocess.Popen([T + "/snes.sh", "-f", str(sf), "-i", "build/run/in_fm_boot.txt", "-trigger", "DF:6,AD:F",
                           "-i2", "build/run/audit/sw1.txt", "-ticks", "D1", "-poke", f"0-99999:B73:{st:02X}",
                           "-poke", "0-99999:C2E:1C", "-poke", f"0-99999:B74:{cp:02X}", "-r", d + "/s.ram", "-v", d + "/s.vram",
@@ -167,7 +167,12 @@ def main():
     for st, cp in jobs:
         tag = f"{st:02X}c{cp}"
         d = snapdir or os.path.join(out, "snap_" + tag); os.makedirs(d, exist_ok=True)
-        if not snapdir: snap(st, cp, d, gen_rom)
+        if not snapdir:
+            for late in (0, 400, 800):   # some stages are still fading in at the usual frame
+                snap(st, cp, d, gen_rom, late)
+                ok = [np.asarray(Image.open(f"{d}/{k}.png").convert("L")).mean() > 4 for k in "sg"]
+                if all(ok): break
+            else: print(f"{tag}: WARNING screen still blank (SNES ok={ok[0]}, Genesis ok={ok[1]}); result unreliable")
         simg, gimg, L = build(st, cp, d, gen_rom)
         H = min(simg.shape[0], gimg.shape[0]); W = min(simg.shape[1], gimg.shape[1])
         simg, gimg = simg[:H, :W], gimg[:H, :W]
