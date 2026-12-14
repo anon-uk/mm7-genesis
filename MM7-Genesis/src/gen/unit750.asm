@@ -179,8 +179,7 @@ CODE_C3EA08:
 	; STA.w $00C1
 	move.b	d0, (W+$00C1).w
 	move.b	#$01, d0		; LDA.b #$01
-	move.l	#$00C3EA27, (TRAP_ADDR).l		; STA !REGISTER_BGWindowLogicSettings: PPU/CPU register write
-	jmp	Trap
+	; STA !REGISTER_BGWindowLogicSettings ($212A): window mask logic only; no Genesis equivalent, dropped
 	jsr	CODE_C31016		; JSL.l CODE_C31016
 	; STZ.b $04
 	clr.w	$04(a5)
@@ -249,7 +248,6 @@ CODE_C3EA6E:
 	STW	d0, (W+$0004).w
 	move.l	a5, -(sp)		; PHD
 	lea	(W).w, a5		; PEA $0000 / PLD (D = 0)
-	movea.l	(sp)+, a5		; PLD
 	move.b	#$7F, d0		; LDA.b #$7FE100>>16
 	; PHA / PLB: DB = $7F, no code (addresses below are explicit)
 CODE_C3EAA8:

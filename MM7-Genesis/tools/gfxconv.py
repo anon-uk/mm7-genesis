@@ -224,6 +224,10 @@ def build_variants(outdir):
         # per plan: 1024 bytes BG tile -> Genesis line ($FF = use the palette's line), then
         # 128 bytes for solid tiles 0-15: [SNES palette * 16 + tile] -> line << 4 | slot. Read by GenMapWord.
         tabs = {plan: tl for plan, stage, s, name, n, tl in recs if tl}
+        # Stage Select (plan 9): its tile -> line table is a saved file, not built from a variant
+        # set (set 26 itself needs no recolouring). Lost from this list in the source import.
+        tl9 = os.path.join(outdir, "tl9.bin")
+        if os.path.exists(tl9): tabs[9] = open(tl9, "rb").read()
         f.write("GenPlanTiles:\t\t\t\t; per plan: tile -> line table, or 0\n")
         for plan in range(32): f.write(f"\tdc.l\t{'TileLines%d' % plan if plan in tabs else 0}\n")
         for plan, tl in tabs.items():

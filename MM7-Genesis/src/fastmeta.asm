@@ -511,6 +511,9 @@ GenMetaWalkF_n0:
 	move.b	-1(a1), d6			; count byte: 0 = 256 (d6 was reused above)
 	subq.w	#1, d6
 	andi.w	#$FF, d6
+	sf	(RC_NOSP).l
+	jmp	GenMetaWalkF_rc			; reuse cache (rcache.asm): a hit continues at GenMetaWalkF_end
+GenMetaWalkF_rcx:
 	tst.b	d7
 	bne	GenMetaWalkF_l1
 GenMetaWalkF_l0:
@@ -681,6 +684,7 @@ GenMetaWalkF_q1:	bsr	GenMetaWalkF_sp
 ; Split 16x16 piece (odd row / column 15): four 8x8 entries (rare).
 ; d0 = Genesis tile | attr, d1 = X + 16, Y + 16 in d2.
 GenMetaWalkF_sp:
+	st	(RC_NOSP).l			; split or dropped piece: this call is not cached
 	move.w	d6, d7
 	lsl.w	#3, d7
 	lea	32(a2,d7.w), a6			; room for these 4 and 1 per piece left?
@@ -716,6 +720,10 @@ GenMetaWalkF_sp2:
 	rts
 
 GenMetaWalkF_end:
+	tst.b	(RC_TRY).l
+	beq.s	GenMetaWalkF_en
+	jsr	GenRcStore
+GenMetaWalkF_en:
 	subi.w	#16, d1				; back to X, Y
 	subi.w	#16, d2
 	move.l	a2, (GEN_FPTR).l
@@ -751,4 +759,5 @@ GenMetaWalkF_nx:
 	movea.l	(sp)+, a4
 	clr.b	(W+$19).w
 	bra	GenMetaWalk_done
+
 	endif

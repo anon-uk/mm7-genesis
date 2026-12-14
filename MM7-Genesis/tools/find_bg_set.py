@@ -7,11 +7,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gfxconv as G
 def find_sets(snapdir, stage):
     """[(identical tiles, set, tiles, VRAM word)], best first. Only usable snapshots (mode 6, stage, brightness F)."""
-    snap = None
+    snaps, seen = [], set()           # one snapshot per stage section ($0B7E): sections load other sets
     for vf in sorted(glob.glob(os.path.join(snapdir, "*.vram"))):
         r = open(vf[:-5] + ".ram", "rb").read(0x2000)
-        if r[0xDF] == 6 and r[0xB73] == stage and r[0xAD] == 0x0F: snap = open(vf, "rb").read(); break
-    if snap is None: return []
+        if r[0xDF] == 6 and r[0xB73] == stage and r[0xAD] == 0x0F and r[0xB7E] not in seen:
+            seen.add(r[0xB7E]); snaps.append(open(vf, "rb").read())
+    best = {}
+    for snap in snaps:
+        for n, s, tiles, w in _find(snap):
+            if (s, w) not in best or n > best[(s, w)][0]: best[(s, w)] = (n, s, tiles, w)
+    return sorted(best.values(), reverse=True)
+
+def _find(snap):
     R = G.rom(); T = G.gfx_table(); out = []
     for s in range(len(T)):
         a, size = T[s]

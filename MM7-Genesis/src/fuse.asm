@@ -52,6 +52,7 @@ GenFuseBegin_m:	moveq	#0, d0
 	movem.l	d0-d3, -(a0)
 	move.l	(GEN_LINEMAP+16).l, (GEN_FLMAP).l
 	move.l	(GEN_LINEMAP+20).l, (GEN_FLMAP+4).l
+	jsr	GenRcBegin			; reuse cache: last build's records -> lookup
 	movem.l	(sp)+, d0-d7/a0
 	endif
 	rts

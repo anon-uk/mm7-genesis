@@ -1559,6 +1559,9 @@ GenSetPlan_c:	move.b	(a0)+, (a1)+
 	move.l	(a0,d0.w), (GEN_TILELINE).l	; per-tile lines (tileplan.py), 0 = none
 	lea	GenPlanSections, a0
 	move.l	(a0,d0.w), (GEN_SECTAB).l	; per-section line 2-3 colors, 0 = none
+	lea	GenPlanObjLine, a0		; fixed sprite line 1 (objfix.asm), 0 = dynamic
+	move.l	(a0,d0.w), (GEN_OBJFIXT).l
+	clr.l	(GEN_OBJFIX).l
 	st	(GEN_SECKEY).l
 	lea	(GEN_LINEMAP+16).l, a0		; OBJ palettes the plan puts on lines 2-3: pinned
 	moveq	#0, d1
@@ -1863,6 +1866,7 @@ GenPaletteSlots_chk:
 	tst.b	d5
 	beq	GenPaletteSlots_x		; 0 slots changed: skip CRAM DMA
 GenPaletteSlots_black:
+	jsr	GenObjFixCram			; fixed sprite line 1 (objfix.asm)
 	; Full-screen SNES fixed-color colour-math (flashes, lightning, fade-to-white, tints)
 	move.b	(W+$BD).w, d0
 	beq	GenPaletteSlots_nomath
@@ -2169,6 +2173,9 @@ GenSprites_fma:	add.w	d0, d0				; d0 = OAM slot: look for it from a1
 	move.l	a1, (GEN_FMARK).l
 	rts
 GenSprites_nb:	bsr	GenFuseArea			; previous area -> GEN_OBJAREAP
+	if FUSE=0
+	bra.s	GenSprites_leg			; old path: the walker wrote OAM, decode it all
+	endif
 	tst.b	(GEN_OAMDIRTY).l		; no build this frame: OAM unchanged ->
 	bne.s	GenSprites_leg			; reuse the list (the area tally stays)
 	moveq	#0, d0				; ring start: slots are not known here, so
@@ -2624,6 +2631,11 @@ GenSprChooseH_span:
 ; Black right margin (H40 shows 320 px, the playfield is 256; the left margin is
 ; the window plane, GenWindowMargin): 7 high-priority 32x32 sprites, tiles MARGIN_TILE.. (color 15 of line 3, kept black
 ; by GenPaletteSlots).
+	if DEBUG
+MARGIN_SPRITES	equ	8			; + the debug wrench icon (bottom-left margin)
+	else
+MARGIN_SPRITES	equ	7			; black right-margin sprites
+	endif
 GenMarginSat:					; right margin: y, size 4x4 | link, priority + line 3 + tile, x
 	dc.w	128, $0F01, $E000|MARGIN_TILE, 416
 	dc.w	160, $0F02, $E000|MARGIN_TILE, 416
@@ -2632,6 +2644,25 @@ GenMarginSat:					; right margin: y, size 4x4 | link, priority + line 3 + tile, 
 	dc.w	256, $0F05, $E000|MARGIN_TILE, 416
 	dc.w	288, $0F06, $E000|MARGIN_TILE, 416
 	dc.w	320, $0F07, $E000|MARGIN_TILE, 416
+	if DEBUG
+	dc.w	128+204, $0008, $E000|WRENCH_TILE, 128+12
+	endif
+; The same with the chain ended (link 0): GenSatDma uses it while the SNES OBJ
+; layer is off (TM bit 4 of $BA clear, e.g. Pause menu), whose loop builds no
+; sprite table: the last gameplay table would otherwise stay on screen.
+GenMarginSatOff:
+	dc.w	128, $0F01, $E000|MARGIN_TILE, 416
+	dc.w	160, $0F02, $E000|MARGIN_TILE, 416
+	dc.w	192, $0F03, $E000|MARGIN_TILE, 416
+	dc.w	224, $0F04, $E000|MARGIN_TILE, 416
+	dc.w	256, $0F05, $E000|MARGIN_TILE, 416
+	dc.w	288, $0F06, $E000|MARGIN_TILE, 416
+	if DEBUG
+	dc.w	320, $0F07, $E000|MARGIN_TILE, 416
+	dc.w	128+204, $0000, $E000|WRENCH_TILE, 128+12
+	else
+	dc.w	320, $0F00, $E000|MARGIN_TILE, 416
+	endif
 
 ; d0 = SNES tile s, a5 = pure $F800 attr bits, d2 = x, d3 = y (-16..223), d7 = count, a1 = SAT out.
 ; Pieces: s (top left), s+1, s+16, s+17; flips swap their positions.
@@ -2706,6 +2737,10 @@ GenSpritesSplit_d:
 ; Rebuild GEN_OBJATTR (128 words, indexed by attr & $FE) from GEN_LINEMAP (OBJ palette -> line).
 ; SNES attr byte vhoopppN (bits 7..1) -> Genesis priority (SNES priority 3), line, flips ($F800).
 GenObjAttrBuild:
+	if FUSE
+	clr.b	(RC_OK).l			; reuse cache: entries carry the old attr bits
+	move.l	(RC_P).l, (RC_PE).l
+	endif
 	movem.l	d0-d3/a0-a1, -(sp)
 	lea	(GEN_OBJATTR).l, a0
 	lea	(GEN_LINEMAP+16).l, a1
@@ -2746,6 +2781,7 @@ GenObjAttrBuild_p:
 ; bytes per section value.
 ;---------------------------------------------------------------------------
 GenSection:
+	jsr	GenObjFixSection
 	movea.l	(GEN_SECTAB).l, a0
 	cmpa.w	#0, a0
 	beq.s	GenSection_x
@@ -2878,6 +2914,16 @@ GenPalDist_p:	add.w	d3, d0
 ; NMI: upload sprite table 1 (every frame: the H-int overwrote part of it) and
 ; arm the H-int for the mid-screen part.
 GenSatDma:
+	btst	#4, (W+$BA).w			; SNES OBJ layer off: margin only
+	bne.s	GenSatDma_obj
+	jsr	GenPauseArrow			; Pause menu: + the selection arrow (pausearrow.asm)
+	beq	GenSatDma_noh
+	lea	GenMarginSatOff, a0
+	move.w	#MARGIN_SPRITES*8, d4
+	move.w	#VRAM_SAT, d0
+	bsr	GenDma
+	bra	GenSatDma_noh
+GenSatDma_obj:
 	movea.l	(GEN_SATCUR).l, a2
 	move.w	SATB_N1(a2), d4
 	beq.s	GenSatDma_noh
@@ -2924,6 +2970,36 @@ GenDebugCheat:
 	move.b	#2, (W+$0C2F).w
 GenDebugCheat_i:
 	move.b	#9, (W+$0B81).w
+	move.l	a0, -(sp)			; all 15 weapon slots ($0B82+2n: $FF, $0B83+2n: bit 7 owned
+	lea	(W+$0B82).w, a0			; + energy); only slots not owned yet, so energy use works
+GenDebugCheat_w:
+	tst.b	1(a0)
+	bmi.s	GenDebugCheat_n
+	st	(a0)
+	move.b	#$9C, 1(a0)
+GenDebugCheat_n:
+	addq.l	#2, a0
+	cmpa.w	#(W+$0BA0)&$FFFF, a0
+	blo.s	GenDebugCheat_w
+	movea.l	(sp)+, a0
+	cmpi.b	#4, (W+$0BA0).w			; E tanks
+	bhs.s	GenDebugCheat_e
+	move.b	#4, (W+$0BA0).w
+GenDebugCheat_e:
+	tst.b	(W+$0BA1).w			; W tank
+	bne.s	GenDebugCheat_wt
+	move.b	#1, (W+$0BA1).w
+GenDebugCheat_wt:
+	tst.b	(W+$0BA2).w			; S tank
+	bne.s	GenDebugCheat_st
+	move.b	#1, (W+$0BA2).w
+GenDebugCheat_st:
+	tst.b	(W+$0BA3).w			; Beat ($84 when given by the game)
+	bmi.s	GenDebugCheat_bt
+	move.b	#$84, (W+$0BA3).w
+GenDebugCheat_bt:
+	st	(W+$0BA4).w			; all 8 shop items (bits set by the shop's TSB)
 GenDebugCheat_x:
 	rts
 	endif
+

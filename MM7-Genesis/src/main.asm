@@ -335,8 +335,12 @@ SfxData:					; = SFX_BASE ($300000): sound-effect PCM
 	include	"../build/plans/plan18_sec.asm"
 	include	"../build/plans/plan19_sec.asm"
 	include	"../build/plans/plan20_sec.asm"
+	include	"../build/plans/objlines.asm"	; fixed sprite line 1 tables (objline.py) + GenPlanObjLine
 	include	"bandtab.asm"			; GenSprBandTab (tools/make_bandtab.py)
 	even
+	include	"pausearrow.asm"
+	include	"objfix.asm"
+	include	"rcache.asm"			; sprite reuse cache (fused path)
 	if DEBUG
 	include	"debugmenu.asm"		; debug build only
 	endif

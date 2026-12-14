@@ -220,6 +220,7 @@ DebugCrash_h:	bra.s	DebugCrash_h
 
 ; v-blank watchdog (debug build), called from VInt with registers saved
 DbgWatch:
+	bsr	DbgWrench
 	move.b	(W+$D1).w, d0
 	cmp.b	(DBG_WDTICK).l, d0
 	beq.s	DbgWatch_same
@@ -296,4 +297,56 @@ DbgS_C:	dc.b	"< STAGE 0C WILY 3 >",0
 DbgS_D:	dc.b	"< STAGE 0D WILY 4 >",0
 	even
 	include	"debugfont.asm"
+	even
+
+; DbgWrench (v-blank): the debug-mode wrench icon (sprite in GenMarginSat,
+; bottom-left margin). Its tile is drawn in the brightest colour of sprite
+; line 3, so no game colour has to be reserved. Rewritten every frame (VdpInit
+; clears VRAM).
+DbgWrench:
+	movem.l	d0-d6/a0, -(sp)
+	lea	(GEN_CRAMBUF+48*2+2).l, a0	; line 3, colours 1..14
+	moveq	#1, d1				; d1 = index of the brightest
+	moveq	#-1, d2				; d2 = its brightness
+	moveq	#1, d3
+DbgWrench_s:	move.w	(a0)+, d4			; Genesis colour ----BBB-GGG-RRR-
+	moveq	#0, d0
+	moveq	#3-1, d5
+DbgWrench_c:	lsr.w	#1, d4
+	move.w	d4, d6
+	andi.w	#7, d6
+	add.w	d6, d0				; d0 = R + G + B
+	lsr.w	#3, d4
+	dbf	d5, DbgWrench_c
+	cmp.w	d2, d0
+	ble.s	DbgWrench_n
+	move.w	d0, d2
+	move.w	d3, d1
+DbgWrench_n:	addq.w	#1, d3
+	cmpi.w	#15, d3
+	blo.s	DbgWrench_s
+	move.l	#$5A600003, (VDP_CTRL).l	; VRAM write $DA60 (WRENCH_TILE)
+	lea	DbgWrenchBits(pc), a0
+	moveq	#8-1, d3
+DbgWrench_r:	move.b	(a0)+, d2			; 8 pixels, bit 7 = left
+	moveq	#0, d0
+	moveq	#8-1, d4
+DbgWrench_p:	lsl.l	#4, d0
+	add.b	d2, d2
+	bcc.s	DbgWrench_0
+	or.b	d1, d0
+DbgWrench_0:	dbf	d4, DbgWrench_p
+	move.l	d0, (VDP_DATA).l
+	dbf	d3, DbgWrench_r
+	movem.l	(sp)+, d0-d6/a0
+	rts
+DbgWrenchBits:					; wrench, head top right
+	dc.b	%00000101
+	dc.b	%00000111
+	dc.b	%00001110
+	dc.b	%00011100
+	dc.b	%00111000
+	dc.b	%01110000
+	dc.b	%11100000
+	dc.b	%01000000
 	even

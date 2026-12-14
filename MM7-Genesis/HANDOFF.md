@@ -652,3 +652,72 @@ Committed on the owner's instruction as work in progress. **It does not pass eve
   - `unit525` `CODE_C2745B`: `PHD : PHA : PLD` became `move.l a5 / move.w d0 / movea.l (sp)+,a5` (left 2 bytes, a5 = junk); now `lea (W).w,a5 / adda.w d0,a5`.
   - A grep for the same push/pop size mismatches across all units finds no others.
 - Checks: parity `no divergence`; six covs `TRAP_ADDR=0`. Debug ROM rebuilt. Not yet re-tested in Shade Man at X=$0A1E (no scripted route there); owner to retest.
+
+## Pause menu, debug extras, Stage Select table (2026-12-13)
+- **Pause menu stray sprite fixed** (all ROMs): the Pause / Weapon Select loop builds no sprite table, so the last gameplay table (Mega Man) stayed on screen. `GenSatDma` now uploads only the margin sprites while the SNES OBJ layer is off (`$BA` bit 4 clear), from the new ROM table `GenMarginSatOff`.
+- **Weapon Select cursor** (all ROMs, Genesis-only): the SNES darkens the unselected entries through a colour-math window (HDMA table `$7F:B300`, `CODE_C04BF2`), which the port does not draw. `src/pausearrow.asm` `GenPauseArrow` puts an arrow sprite left of the same rectangle (`DATA_80969A`, index from `$1F90`/`$1F91`/`$1F94`). The tile is at `ARROW_TILE` (VRAM `$DAE0`, off-screen window row 21): its outline uses line 3 colour 15 (black) and its fill the brightest of line 3 colours 1-14. It shows no arrow for the `$34` bit 7 layouts.
+- **Debug ROM**:
+  - all 15 weapon slots (`$0B82+2n = $FF`, `$0B83+2n` bit 7 + energy);
+  - E/W/S tanks at least 4/1/1 (`$0BA0-$0BA2`), Beat `$0BA3 = $84`, all shop items `$0BA4 = $FF` (in `GenDebugCheat`);
+  - Mega Man no longer blinks while invincible (`unit127` `CODE_C13265`, `if DEBUG`, a5 = `$0C00`);
+  - wrench icon in the bottom-left margin as the debug marker: entry 8 of `GenMarginSat` (`MARGIN_SPRITES` = 8 in debug; moved from `macros.asm` to `genvram.asm`), tile `WRENCH_TILE` (VRAM `$DA60`), drawn each v-blank by `DbgWrench` in the brightest line 3 colour.
+- **Stage Select**: `tools/gfxconv.py` no longer emitted `TileLines9` (the plan 9 tile-to-line table `build/gfx/tl9.bin`; lost in the source import), so plan 9 ran without it. It is restored: the mean pixel error against Snes9x dropped from 75 to 63 (`ss_s` vs `ss_g`), but this is still far from the 10.9 the 2026-11-23 entry reports.
+  - Remaining gap: the SNES screen uses colour math (`$BD = $7F`, add-half of main `$BA = $16` and sub `$BB = $12`), and no planner exists for it (`tileplan.py` only handles stages, `$DF == 6`).
+  - Repro: Snes9x / port with `-poke 0-1100:0B73:1 -poke 0-1100:0B79:0` (Genesis `8B72`/`8B78`) and the 5 boot Start presses; screenshot at frame 1500.
+- Checks: parity `no divergence`; six covs `TRAP_ADDR=0`; debug ROM gameplay 3000 frames `TRAP_ADDR=0`.
+
+## Palette re-plan from every checkpoint; fixed sprite line (2026-12-13)
+- **Cause of the bad mid-stage colours:** the plans were built from bot snapshots that rarely got past the first screens, so later stage sections were planned blind (their per-section slot sources were wrong).
+- **Checkpoints:** `$0B74` selects the checkpoint (`CODE_C0212A`, table `DATA_808D1F`). Valid checkpoints per stage: 0:2, 1-8:3, 9:1, A-D:4.
+- **`tools/replan_all.py`** re-records 5 bots x every checkpoint per stage (`snes.sh -every 60`, 8 in parallel; snapshots in `/tmp/mm7_replan`, about 5 min a stage) and re-runs `tileplan.py` into the same plan numbers. `find_bg_set.py` now checks one snapshot per section.
+- **All 14 stage plans rebuilt** (`build/plans/plan{3-7,13-21}.*`); `build.sh` only regenerates plans 3-7 when `ref/` exists, and the original captures in `ref/` are missing from this checkout.
+- **`tools/vis_compare.py ST:CP`** compares from a checkpoint. Mean abs diff, old -> new:
+  - 4c1 84 -> 18, 4c2 60 -> 19; 5c2 101 -> 16; 6c1 48 -> 16, 6c2 45 -> 16; 7c2 37 -> 13;
+  - Ac1 37 -> 32, Ac3 47 -> 14; Bc2 46 -> 12, Bc3 32 -> 16; Cc1 82 -> 15, Cc2 68 -> 39; Dc2 23 -> 10, Dc3 22 -> 9;
+  - stage starts unchanged.
+  - Remaining high values are not palette errors: game-timing differences (00, 2c1/2c2, 3c1 "READY"), the Bass dialogue drawn as the bottom text box instead of the SNES speech bubble (Ac2, Bc1), and SNES colour-math overlays (7c1 translucent layer).
+- **Fixed sprite line 1 (owner's option 2): built but OFF.**
+  - `tools/objline.py` picks 15 real colours per section from enemy sprite pixels (weighted k-medoids).
+  - `src/objfix.asm` puts them on line 1 (`GEN_OBJFIXT`/`GEN_OBJFIX`, hooks in `GenSetPlan`, `GenSection`, `GenPaletteSlots_black`, `GenObjSharedL1`, `GenLoadLineW`). `build.sh` generates `GenPlanObjLine` from `build/plans/objline<N>.asm`.
+  - Measured: 148 vs 167 game ticks / 300 frames (`perf.sh 20`; every enemy palette's tiles must be recoloured), and big multi-palette bosses lose their exact colours (Freeze mini-boss head speckled).
+  - The tables are parked in `build/plans/objline_off/`. Move them to `build/plans/` to enable; awaiting the owner's decision.
+- Checks (dynamic line): parity `no divergence`; six covs `TRAP_ADDR=0`; `perf.sh 20` = 167 ticks.
+
+## Cloud Man crash at X=0E20 (2026-12-13)
+- User crash screen: CODE `00C3EA27`, stage 02, X `0E20` Y `0425`. Cause: the last gameplay placeholder trap, `unit750` `CODE_C3E9DB` (STA `$212A` window mask logic). The write is dropped (no Genesis equivalent).
+- The code after it had never run. Second bug fixed there: `PHD / PEA $0000 / PLD` popped a5 immediately, so the loop ran with the object's direct page and the later `PLD` popped the stack twice (would have crashed). Now `move.l a5,-(sp)` / `lea (W).w,a5`, popped once after the loop. Rest of the routine checked against the disassembly.
+- Not reproduced by the bot inputs (they never reach X=0E20). Parity `no divergence`; six covs TRAP_ADDR=0; `lint_stack.py` clean for unit750.
+- Remaining `TRAP_ADDR` writes: `unit100` (C00030/38), `unit111` (C03C05), boot/VRAM-port paths not hit in play.
+
+## Phase 1 checks redone; sprite reuse cache (2026-12-13)
+- **Tools.** `tools/oamcheck.py`: `ROMA`/`ROMB` (two builds in lockstep), `IGN=lo-hi,...`, `RENDER=1` (screen per tick), `DUMP`/`DUMPAT` (PNGs). `tools/mdrun.c`: `-fbfull file` (per frame: u16 w, u16 h, RGB565 rows); rebuild with `tools/setup_linux.sh`. New `tools/rendercmp.py ROMA ROMB FRAMES args`: pairs ticks by identical game state (SNES $0000-$1FFF minus syncdiff's IGNORE and $0500-$06FF) instead of tick number, then compares the screens (or with `LIST=1` the finished sprite list: `GEN_SPRLIST`, `GEN_FCOUNT`, `GEN_FRING`); `SHOTS=k` saves PNGs. Negative control (a ROM with GenSprBandTab y + 1): caught on every sprite frame.
+- **FUSE=0 was broken** since Phase 1: `GenSprites` decodes OAM only when `GEN_OAMDIRTY` is set, which nothing sets in a FUSE=0 build, so it drew no sprites. Fixed (`if FUSE=0: bra GenSprites_leg`); FUSE=1 ROM byte-identical.
+- **Game state, Phase 1 vs old path** (six 30,000-frame covs, lockstep, OC=400): identical on every tick except (a) `$D3` NMI counter, (b) stale bytes past the end of the VRAM queues (`$0500-$05FF`, `$7E:E000+`: consumed up to `$CB`/`$CD`, then left), and (c) ~50 ticks per run around a lag frame (tick 519: the sample frame is mid-tick, `$D4`). **The earlier "late game-state drift" is not a game-state change**: no divergence outside these. (The broken FUSE=0 build was used for this lockstep run; its game code is the same, it only skipped the decode.)
+- **Render, Phase 1 vs fixed FUSE=0** (`rendercmp.py`, six covs): 14,000-19,000 ticks pair per run (the slower FUSE=0 lags differently later, shifting inputs), 3-7 screen mismatches per run. All inspected ones are one case: a tick with more than 112 list entries. The old SNES-order decode drops the object slots just before the ring start (`GEN_FLICK`), the fused path drops HUD groups (e.g. Mad Grinder fight: health bar segments missing for one frame instead of part of Mega Man). **Not fixed** (needs ring-order truncation within the 128-entry buffer); about 1 frame in 3,000, only during heavy overflow.
+- **Sprite reuse cache** (`src/rcache.asm`, hooks in `src/fastmeta.asm` GenMetaWalkF_ok/_sp/_end, `GenFuseBegin`, `GenObjAttrBuild`; RAM `RC_*` in `src/ram.asm`, `$7F:C800-$DFFF`, verified unused by the SNES: 6,720 stage snapshots, no literal reference). Each fast-path call of the fused walker is recorded (key: piece list (ROM only), d3, tile row a4, base Y + 16, ($17 & $3E) | mode; results: entries, final d1/d2, 16x16 count, the `$15` bits). The next build looks calls up in order (record at the cursor or the next one) and copies the entries, rebuilding the band tallies from each entry's y. Not cached: X = -16 pieces, splits/drops, calls without entries. Records are double-buffered (two 3 KB regions, swapped in `GenFuseBegin`); `GenObjAttrBuild` invalidates. Measured reuse beforehand: 74-80% of sprites equal a previous-tick sprite when OAM changes.
+- **Result:** `perf.sh` 167 -> **189 ticks/300 frames**; parity `no divergence`. Cache vs pre-cache ROM (`rendercmp.py`, six covs): 29,887-29,914 of ~29,900 ticks pair by game state per run; 12 screen mismatches in all, each on a tick where the frame offset between the runs changes (a lag frame: the screen shows a tick-old sprite there). The finished sprite list (`rendercmp.py LIST=1`, sampled where a frame ends with `$D4 = 0`) matches on every paired tick: **0 mismatches in ~179,000 ticks** (six covs; negative control caught). Six covs `TRAP_ADDR=0`. FUSE=0 build unchanged by the cache (code under `if FUSE`).
+- Todo: the >112-entry HUD/object drop order above; measure the cache on heavier scenes (perf.sh covers the intro only); next speed candidates (HANDOFF "speed" list): skip unchanged SAT/CRAM uploads, map-tile lookup cache (`CODE_C1070E` family ~10k cycles/tick), palette slot caching.
+
+## Next speed work: brief for another agent (2026-12-14; not started)
+Owner approved three speed fixes. Not started; free for any agent (e.g. Antigravity). Work on your own branch, per `AGENTS.md`.
+
+**Goal.** Raise `tools/perf.sh` above 189 ticks/300 frames (target 300 = full speed; about 18% fewer cycles per tick needed) **without changing game state**. The owner's rule: native rewrites are allowed only if the game state matches the SNES exactly.
+
+**Baseline to beat.** Commit 72136ce: `perf.sh` 189. Pre-cache profile (intro, cycles per tick): sprites ~55k, `CODE_C1070E` family ~10.5k, `GenDma` 8.6k, `GenPaletteSlots` 5.5k, ~32% idle. Profile again first; numbers here are from before the sprite cache.
+
+**Order (do one, verify, commit, then the next):**
+1. **Skip unchanged SAT/CRAM uploads** (`src/genvram.asm`: `GenVblPrepare` and the VInt upload path, `GenDma`). Keep a checksum or dirty flag of the last uploaded sprite table (`GEN_SPRLIST` + count) and `GEN_CRAMBUF`; skip the DMA when nothing changed. Pitfall: anything that writes VRAM/CRAM outside this path (pause menu plane save, stage load, forced blank via `GEN_DISP_OFF`, fades) must clear the "last uploaded" state, or a stale screen stays up.
+2. **Map-tile lookup cache** (`CODE_C10703` / `CODE_C1070E` / `_7f` / `_got` / `_slow` in `src/gen/unit117.asm`). Memoise the last lookups by input coordinates/layer. Must be invalidated whenever the level map or the screen/room pointers change (room transitions, destructible blocks, boss doors); find every writer of the source tables before caching. Results must be bit-identical to the uncached call, including flags/registers the callers read.
+3. **Palette slot caching** (`GenPaletteSlots`, `src/genvram.asm` ~line 1812). It already records `$BD-$C0` in `GEN_LASTMATH` and `$AD` in `GEN_LAST_AD` and has a colour-math invalidation; extend it to skip the rebuild when CGRAM, those registers and the slot map are unchanged. Don't change the palette re-plan or the parked "Option 2" fixed enemy colour line (Decisions table).
+
+**Free RAM.** `$7F:C000-$C7FF` is the SNES 2 KB table buffer (taken); `$7F:C800-$DFFF` is used by the sprite cache (`RC_*`). Find other space in `src/ram.asm` and prove the SNES never touches it before using it (the cache used 6,720 stage snapshots plus a literal-reference grep).
+
+**Checks after each fix (all required, see `CLAUDE.md` and `docs/project/verification.md`):**
+- `./build.sh` succeeds; `tools/perf.sh` shows the gain (also try a busier stage, not just the intro).
+- Parity: `OC=400 TRIGGER=DF:6,AD:F PLAY=build/run/in_play_t.txt TICKS=D1 python3 tools/syncdiff.py 2200 build/run/in_start.txt` prints `no divergence`.
+- Six covs (`in_cov1..6`, 30,000 frames) end with `TRAP_ADDR = 0` (RAM dump offset 0x4D90).
+- Render: `tools/rendercmp.py OLD.bin NEW.bin 30000 <cov args>` for all six covs, screens and `LIST=1`. Expect only lag-frame mismatches (inspect each with `SHOTS=k`). Run a negative control once (a deliberately wrong ROM must be caught).
+- `FUSE=0` build still assembles and draws sprites.
+- Rebuild the debug ROM; log results here; commit and push.
+
+**Stop and ask the owner** if a fix needs a game-state change, a Decisions-table change, or the checks show a mismatch you can't explain.
