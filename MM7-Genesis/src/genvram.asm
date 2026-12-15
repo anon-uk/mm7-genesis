@@ -1875,6 +1875,12 @@ GenPaletteSlots:
 	move.b	(W+$BF).w, d0
 	lsl.w	#8, d0
 	move.b	(W+$C0).w, d0
+	cmp.l	(GEN_LASTMATH).l, d0		; colour-math changed (e.g. a flash ended)?
+	beq.s	GenPaletteSlots_sm		; GEN_CRAMBUF still holds the old tint:
+	move.l	d0, -(sp)
+	bsr	GenCramCacheInv			; rebuild every slot from CGRAM
+	move.l	(sp)+, d0
+GenPaletteSlots_sm:
 	move.l	d0, (GEN_LASTMATH).l
 	move.b	(W+$AD).w, d7
 	andi.w	#$0F, d7
@@ -2570,6 +2576,10 @@ GenSprPartition_m:	move.l	(a0)+, (a1)+
 GenSprPartition_split:
 	bsr	GenSprChooseH			; d5 = H, d3 = sprites spanning the split zone
 	move.w	d5, SATB_H(a2)
+	tst.w	d3				; band counts gone negative: no spans (a negative
+	bpl.s	GenSprPartition_sp		; s0 below the margin made the pad loop run
+	moveq	#0, d3				; through all of RAM)
+GenSprPartition_sp:
 	addq.w	#MARGIN_SPRITES, d3		; s0 = first entry replaced mid-screen
 	cmpi.w	#79, d3
 	bls.s	GenSprPartition_s0
@@ -2721,12 +2731,12 @@ GenSprWrite_e:
 	bra	GenSprWrite_l
 GenSprWrite_e2:	addq.l	#2, sp
 	cmpa.w	d4, a6				; fewer spans than reserved (capped list):
-	beq.s	GenSprWrite_sok			; pad with placeholders so the chain holds
+	bls.s	GenSprWrite_sok			; pad with placeholders so the chain holds
 GenSprWrite_pad:	exg	d4, d6			; GenSprDummy writes at a1, index d6
 	bsr	GenSprDummy
 	exg	d4, d6
 	cmpa.w	d4, a6
-	bne.s	GenSprWrite_pad
+	bhi.s	GenSprWrite_pad			; until d4 >= s0 (never an exact-match loop)
 GenSprWrite_sok:
 	cmpa.w	d6, a6				; no top entries: placeholder keeps s0 linked
 	bne.s	GenSprWrite_t

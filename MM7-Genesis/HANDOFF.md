@@ -797,3 +797,19 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   camera. Genesis RAM holds the SNES level data at offset ($8000 + addr) & $FFFF; the core's CRAM
   dump is little-endian 9-bit BBBGGGRRR. Checked against real screenshots at the camera (Freeze cp0).
 - Not covered yet: sprites/enemies (needs spawn tables + metasprites) and BG3.
+
+## Cloud Man fixes; stagemap checks (2026-12-15)
+- **Screen flash stuck white** (Cloud Man's lightning, any SNES fixed-colour flash): GenPaletteSlots
+  applied the colour math in GEN_CRAMBUF and only rebuilt slots whose CGRAM changed, so when the
+  flash ended the tinted colours stayed (600+ frames of white-grey, sprites invisible). Now any
+  change of ($BD,$BE,$BF,$C0) invalidates the cache and rebuilds every slot.
+- **Hang at Cloud Man checkpoint 1** (pre-existing, not from GenSprMerge): GenSprWrite's pad loop
+  ran until d4 == s0 exactly; with s0 below MARGIN_SPRITES (span count from GenSprChooseH negative,
+  inferred, not traced) it wrote 65536 placeholder entries through RAM ($0300-$0AFF trashed,
+  $CB = $B9, GenVramQueue then loops forever). GenSprPartition clamps a negative span count to 0
+  and the pad loop stops at d4 >= s0. Open: why the band count goes negative.
+- stagemap.py: scores screens near the camera (the loaded section) and all level screens
+  separately; warns when SNES and Genesis snapshots differ in section, camera (> 256 px) or level
+  data; retries later frames while the Genesis is fading/flashing, else rebuilds full-brightness
+  colours from GEN_SLOTSRC + snes2gen_pal.bin; Wily 3 ($C) has 3 checkpoints, not 4.
+- Checks: parity no divergence; six covs TRAP 0, satbad 0.

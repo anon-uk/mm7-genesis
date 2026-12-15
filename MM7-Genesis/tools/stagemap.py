@@ -16,7 +16,9 @@ right, so render one checkpoint per section.
 Output per checkpoint (OUTDIR, default build/run/stagemap):
   STcC_snes.png, STcC_gen.png  full maps
   STcC_cmp.png                 SNES / Genesis / diff heat map, stacked (half size)
-and a per-screen table of mean |diff| (worst first).
+and mean |diff| near the camera (the section whose tiles are loaded) and over all
+level screens, with the worst screens near the camera. Warns when the two snapshots
+are not at the same place (section, camera or level data differ).
 """
 import os, subprocess, sys
 import numpy as np
@@ -134,6 +136,14 @@ def build(st, cp, d, gen_rom):
     simg = compose([render(L[i][0], st_t, spal, cg) for i in range(2)], cg[0])
     # Genesis: GenMapWord's line choice
     gt = gen_tiles(g_v); cram = gen_cram(g_v)
+    if (g_ram[0x80AD] & 15) != 15 or g_ram[0x80BD]:
+        # mid-fade or flash: CRAM is scaled. Rebuild full-brightness colours the way GenPaletteSlots
+        # does (GEN_SLOTSRC CGRAM index per slot, SnesToGenColor table); fixed-line overrides are lost.
+        tab = open(os.path.join(ROOT, "build/snes2gen_pal.bin"), "rb").read()
+        cg = lambda i: g_ram[0x8300 + 2 * i] | (g_ram[0x8301 + 2 * i] & 0x7F) << 8
+        gw = [tab[2 * cg(g_ram[GENRAM + 0x48 + k])] << 8 | tab[2 * cg(g_ram[GENRAM + 0x48 + k]) + 1] for k in range(64)]
+        cram = np.array([[((w >> sh) & 7) * 255 // 7 for sh in (1, 5, 9)] for w in gw], np.uint8)
+        print("   (Genesis snapshot mid-fade/flash: colours rebuilt at full brightness)")
     lm = np.array([g_ram[GENRAM + 0x30 + i] & 3 for i in range(8)], np.int32)
     tlp = int.from_bytes(g_ram[GENRAM + 0x104:GENRAM + 0x108], "big")
     tl = np.frombuffer(grom[tlp:tlp + 1024], np.uint8).astype(np.int32) if tlp else None
@@ -160,7 +170,7 @@ def main():
     if "-o" in a: i = a.index("-o"); out = a[i + 1]; del a[i:i + 2]
     if "--snap" in a: i = a.index("--snap"); snapdir = a[i + 1]; del a[i:i + 2]
     if "--rom" in a: i = a.index("--rom"); gen_rom = os.path.abspath(a[i + 1]); del a[i:i + 2]
-    NCP = {0: 2, 9: 1, 10: 4, 11: 4, 12: 4, 13: 4}
+    NCP = {0: 2, 9: 1, 10: 4, 11: 4, 12: 3, 13: 4}   # Wily 3 ($C) has 3
     jobs = ([(st, cp) for st in range(14) for cp in range(NCP.get(st, 3))] if a[0] == "all"
             else [(int(a[0], 16), cp) for cp in ([int(x) for x in a[1:]] or [0])])
     os.makedirs(out, exist_ok=True)
@@ -171,7 +181,9 @@ def main():
             for late in (0, 400, 800):   # some stages are still fading in at the usual frame
                 snap(st, cp, d, gen_rom, late)
                 ok = [np.asarray(Image.open(f"{d}/{k}.png").convert("L")).mean() > 4 for k in "sg"]
-                if all(ok): break
+                gr = open(d + "/g.ram", "rb").read()
+                if all(ok) and (gr[0x80AD] & 15) == 15 and not gr[0x80BD]: break   # Genesis not mid-fade/flash
+                if all(ok) and late == 800: break
             else: print(f"{tag}: WARNING screen still blank (SNES ok={ok[0]}, Genesis ok={ok[1]}); result unreliable")
         simg, gimg, L = build(st, cp, d, gen_rom)
         H = min(simg.shape[0], gimg.shape[0]); W = min(simg.shape[1], gimg.shape[1])
@@ -182,15 +194,30 @@ def main():
         cmp = Image.fromarray(np.concatenate([simg, gimg, heat], 0)); cmp = cmp.resize((W // 2, 3 * H // 2), Image.NEAREST)
         cmp.save(f"{out}/{tag}_cmp.png")
         same = int((L[0][0] != L[0][1]).sum() + (L[1][0] != L[1][1]).sum())
-        print(f"{tag}: map {W // 256}x{H // 256} screens, mean|diff| {diff.mean():.1f}, cells >40: {100 * (diff > 40).mean():.1f}%"
-              + (f"  (tile words differ SNES/Genesis: {same})" if same else ""))
+        sr, gr = open(d + "/s.ram", "rb").read(), open(d + "/g.ram", "rb").read()
+        sw = lambda a: sr[a] | sr[a + 1] << 8
+        gw = lambda a: gr[(0x8000 + a) & 0xFFFF] | gr[(0x8001 + a) & 0xFFFF] << 8
+        scam, gcam = (sw(0xAE), sw(0xB0)), (gw(0xAE), gw(0xB0))
+        ssec, gsec = sr[0xB7E], gr[0x8B7E]
+        # score only screens that hold level data, and separately the ones near the camera (the loaded section)
         rows = []
         for sy in range(H // 256):
             for sx in range(W // 256):
-                blk = diff[sy * 256:(sy + 1) * 256, sx * 256:(sx + 1) * 256]
-                if simg[sy * 256:(sy + 1) * 256, sx * 256:(sx + 1) * 256].std() < 1: continue   # empty screen
-                rows.append((blk.mean(), sx, sy))
-        for m, sx, sy in sorted(rows, reverse=True)[:8]: print(f"   screen ({sx:2},{sy:2})  mean|diff| {m:5.1f}")
+                ys, xs = slice(sy * 256, (sy + 1) * 256), slice(sx * 256, (sx + 1) * 256)
+                if simg[ys, xs].std() < 1 and gimg[ys, xs].std() < 1: continue   # empty screen
+                near = abs(sx - scam[0] // 256) <= 2 and abs(sy - scam[1] // 256) <= 1
+                rows.append((diff[ys, xs].mean(), sx, sy, near))
+        allm = np.mean([r[0] for r in rows]) if rows else 0.0
+        nr = [r for r in rows if r[3]]; nearm = np.mean([r[0] for r in nr]) if nr else 0.0
+        print(f"{tag}: map {W // 256}x{H // 256} screens, near camera mean|diff| {nearm:.1f} ({len(nr)} screens), "
+              f"all level screens {allm:.1f} ({len(rows)})")
+        warn = []
+        if ssec != gsec: warn.append(f"section SNES {ssec} / Genesis {gsec}")
+        if abs(scam[0] - gcam[0]) > 256 or abs(scam[1] - gcam[1]) > 256:
+            warn.append(f"camera SNES {scam[0]},{scam[1]} / Genesis {gcam[0]},{gcam[1]}")
+        if same > 64: warn.append(f"{same} tile words differ")
+        if warn: print("   WARNING snapshots out of step (" + "; ".join(warn) + "): colours not comparable")
+        for m, sx, sy, near in sorted(nr, reverse=True)[:5]: print(f"   screen ({sx:2},{sy:2})  mean|diff| {m:5.1f}")
 
 if __name__ == "__main__":
     main()
