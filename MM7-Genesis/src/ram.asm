@@ -69,6 +69,7 @@ MAPBUF_MAX	equ	512
 GEN_VSTACK	equ	GENRAM+$1A00	; VInt stack top (GENRAM+$1900-$19FF; 256 bytes)
 GEN_CRAMBUF	equ	GENRAM+$1600	; 128 bytes: Genesis colours for the next v-blank (GenPalPrepare)
 GEN_PALREADY	equ	GENRAM+$1F5	; byte: GEN_CRAMBUF ready to upload
+GEN_MMPAL	equ	GENRAM+$1FA	; byte: SNES OBJ palette of Mega Man (exact on line 0): 1, 0 in Auto's shop
 GEN_LASTMATH	equ	GENRAM+$1F6	; long: last ($BD,$BE,$BF,$C0) uploaded for colour-math tint
 ; sprite table buffers (multiplexing): +0 n1.w (entries in table 1), +2 s0.w (first
 ; entry replaced mid-screen), +4 n2.w (phase-2 entries), +6 split line.w,
@@ -127,6 +128,7 @@ GEN_SPRLIST	equ	GENRAM+$1200	; 128 * 8 bytes: Genesis sprites built from OAM (Ge
 GEN_OBJFIXT	equ	SRAM7F+$FBA8	; long: plan's fixed sprite line 1 table (objfix.asm), 0 = dynamic
 GEN_OBJFIX	equ	SRAM7F+$FBAC	; long: current section's 16 fixed colours, 0 = none
 GEN_FMERGE	equ	SRAM7F+$FBB2	; word: 16x16 pairs merged by the current GenMetaWalkF call (GenFMerge)
+GEN_BOXUP	equ	SRAM7F+$FBB7	; byte: dialogue box at the top (rows 0-7, Auto's shop), else rows 20-27
 GEN_OBJBAKE	equ	SRAM7F+$FBB8	; long: plan's baked sprite tile table (objbake.asm), 0 = none
 ; Sprite reuse cache (src/fastmeta.asm GenMetaWalkF_rc), $7F:C800-$DFFF: the SNES never
 ; touches it (all 14 stages x checkpoints, 6,720 snapshots; no literal reference in the

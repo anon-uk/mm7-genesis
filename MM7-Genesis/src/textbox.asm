@@ -373,8 +373,10 @@ GenBoxPrepare_map:
 GenBoxPrepare_bld:
 	bsr	GenBoxRowBuild
 	move.w	d3, d0
+	tst.b	(GEN_BOXUP).l			; box at the top: rows 0-7
+	bne.s	GenBoxPrepare_up
 	addi.w	#BOX_ROW, d0
-	lsl.w	#7, d0
+GenBoxPrepare_up:	lsl.w	#7, d0
 	addi.w	#VRAM_WINDOW+8, d0
 	moveq	#64, d4
 	bsr	GenVblAdd
@@ -418,8 +420,10 @@ GenBoxCompose_do:
 	movea.l	sp, a0
 	bsr	GenBoxRowBuild
 	move.w	d3, d0
+	tst.b	(GEN_BOXUP).l			; box at the top: rows 0-7
+	bne.s	GenBoxCompose_up
 	addi.w	#BOX_ROW, d0
-	lsl.w	#7, d0
+GenBoxCompose_up:	lsl.w	#7, d0
 	addi.w	#VRAM_WINDOW+8, d0
 	moveq	#64, d4
 	move.w	d3, -(sp)

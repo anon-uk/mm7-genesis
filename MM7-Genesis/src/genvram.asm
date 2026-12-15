@@ -75,12 +75,23 @@ GenMapAddr_left:	lsr.w	#5, d0
 	beq.s	GenMapAddr_scrolls		; window rows 0-19 unchanged (GenBoxCompose copies
 	cmpi.w	#BOX_ROW, d0			; the visible part to rows 20-27); rows 20+ dropped
 	bhs.s	GenMapAddr_dummy
+	tst.b	(GEN_BOXUP).l			; box at the top: rows 0-7 are the box, no copy
+	bne.s	GenMapAddr_dbox
 	st	(GEN_BOXDIRTY).l
 	move.l	d1, -(sp)
 	move.l	(GEN_BOXROWS).l, d1
 	bset	d0, d1
 	move.l	d1, (GEN_BOXROWS).l
 	move.l	(sp)+, d1
+	bra.s	GenMapAddr_scrolls
+GenMapAddr_dbox:				; box at the top: hidden copy in window rows 8-27
+	st	(GEN_BOXDIRTY).l
+	move.l	d1, -(sp)
+	move.l	(GEN_BOXROWS).l, d1
+	bset	d0, d1
+	move.l	d1, (GEN_BOXROWS).l
+	move.l	(sp)+, d1
+	addq.w	#BOX_ROWS, d0
 	bra.s	GenMapAddr_scrolls
 GenMapAddr_dummy:
 	move.w	#$D050, d0
@@ -1604,6 +1615,11 @@ GenVblExec_fbe0:
 GenSetPlan:					; d0 = plan number
 	jsr	GenQCacheInv
 	move.b	d0, (GEN_PLAN).l
+	move.b	#1, (GEN_MMPAL).l		; Mega Man's OBJ palette: 1, but 0 in Auto's shop
+	cmpi.b	#PLAN_SHOP, d0
+	bne.s	GenSetPlan_mm
+	clr.b	(GEN_MMPAL).l
+GenSetPlan_mm:
 	andi.w	#$FF, d0
 	mulu.w	#24+64+2, d0
 	lea	GenPlans, a0
@@ -1687,6 +1703,7 @@ PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, 
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
 PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
 PLAN_STAGE5	equ	21			; stage $5 (generated)
+PLAN_SHOP	equ	22			; Auto's shop (generated, scene_plan.py; set 127 switches to it)
 PLAN_STAGED	equ	20			; stage $D (generated)
 PLAN_STAGEC	equ	19			; stage $C (generated)
 PLAN_STAGEB	equ	18			; stage $B (generated)
@@ -1807,6 +1824,8 @@ GenPlans:
 	include	"../build/plans/plan20.asm"
 ; 21: stage $5 (generated)
 	include	"../build/plans/plan21.asm"
+; 22: Auto's shop (generated, tools/scene_plan.py)
+	include	"../build/plans/plan22.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).
@@ -2085,15 +2104,21 @@ GenWindowPrepare:
 	btst	#2, (W+$BA).w
 	beq	GenWindowPrepare_off
 	cmpi.b	#$0A, (GEN_BG3SC).l
-	bne.s	GenWindowPrepare_plan
+	bne	GenWindowPrepare_plan
 	tst.b	(GEN_DYNOBJ).l			; stage: text box at the bottom (rows 20-27)
 	bne.s	GenWindowPrepare_box
 	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; Dr. Light's Lab / Weapon Get also uses bottom text box
 	beq.s	GenWindowPrepare_box
 	move.w	#$920A, (GEN_BOXWIN).l		; dialogue rows 0-9 (non-stage screens)
-	bra.s	GenWindowPrepare_nobox
+	bra	GenWindowPrepare_nobox
 GenWindowPrepare_box:
 	move.w	#$9280|BOX_ROW, (GEN_BOXWIN).l
+	sf	(GEN_BOXUP).l
+	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l	; Auto's shop: the bubble is in the upper half,
+	bne.s	GenWindowPrepare_bdn		; the characters stand on the bottom rows
+	move.w	#$9200|BOX_ROWS, (GEN_BOXWIN).l	; window rows 0-7
+	st	(GEN_BOXUP).l
+GenWindowPrepare_bdn:
 	tst.b	(GEN_BOX).l
 	bne.s	GenWindowPrepare_have
 	st	(GEN_BOX).l			; box opens: font background white, full compose
@@ -2976,8 +3001,15 @@ GenObjAttrBuild_h:
 GenObjAttrBuild_v:
 	move.b	d0, d2
 	andi.b	#$30, d2
+	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l	; Auto's shop: BG1 is all high priority
+	bne.s	GenObjAttrBuild_p3		; (scene_plan.py --prio), so SNES priority
+	tst.b	d2				; 1-3 is in front and 0 behind it, as on the SNES
+	beq.s	GenObjAttrBuild_p
+	bra.s	GenObjAttrBuild_hi
+GenObjAttrBuild_p3:
 	cmpi.b	#$30, d2
 	bne.s	GenObjAttrBuild_p
+GenObjAttrBuild_hi:
 	ori.w	#$8000, d1
 GenObjAttrBuild_p:
 	move.w	d1, (a0)+
@@ -3034,7 +3066,7 @@ GenObjDyn:
 	moveq	#0, d3				; its area
 	moveq	#0, d5				; d5 = active non-(1,pinned) palette mask
 	moveq	#0, d0
-GenObjDyn_f:	cmpi.w	#1, d0
+GenObjDyn_f:	cmp.b	(GEN_MMPAL).l, d0		; Mega Man's palette stays on line 0
 	beq.s	GenObjDyn_fn
 	btst	d0, (GEN_OBJPIN).l		; pinned on a background line by the plan
 	bne.s	GenObjDyn_fn

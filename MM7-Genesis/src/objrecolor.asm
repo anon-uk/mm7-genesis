@@ -441,12 +441,12 @@ GenPoolEvictMain_hit:
 GenObjWantKey:
 	moveq	#0, d2
 	tst.b	(GEN_DYNOBJ).l
-	beq.s	GenObjWantKey_off
+	beq	GenObjWantKey_off
 	andi.w	#$1FF, d1
 	cmpi.w	#32, d1				; tiles 0..31 ($6000-$61FF) are always Mega Man (Line 0)
 	blo.s	GenObjWantKey_off
 	bsr	GenTilePalGuess			; d0 = palette (a neighbour's if not drawn yet)
-	cmpi.b	#1, d0
+	cmp.b	(GEN_MMPAL).l, d0		; Mega Man: exact on line 0
 	beq.s	GenObjWantKey_off
 	btst	d0, (GEN_OBJPIN).l
 	bne.s	GenObjWantKey_off
@@ -1575,14 +1575,19 @@ GenObjSharedL1_cso:
 	; ---- 6. Commit GEN_LINEMAP+16, OBJ_LUT, OBJ_LUTDIFF, OBJ_KEY, OBJ_DIRTY ----
 	clr.b	(OBJ_LINEMOD).l
 	lea	(GEN_LINEMAP+16).l, a3
-	; Always ensure Mega Man (palette 1) is exact on Line 0
-	tst.b	1(a3)
+	; Always ensure Mega Man (palette GEN_MMPAL, normally 1) is exact on Line 0
+	moveq	#0, d0
+	move.b	(GEN_MMPAL).l, d0
+	tst.b	(a3,d0.w)
 	beq.s	GenObjSharedL1_mm0
-	clr.b	1(a3)
+	clr.b	(a3,d0.w)
 	st	(OBJ_LINEMOD).l
 GenObjSharedL1_mm0:
-	clr.b	(OBJ_KEY+1).l
-	clr.w	(OBJ_LUTDIFF+2).l
+	lea	(OBJ_KEY).l, a0
+	clr.b	(a0,d0.w)
+	add.w	d0, d0
+	lea	(OBJ_LUTDIFF).l, a0
+	clr.w	(a0,d0.w)
 
 	move.b	(OBJ_ACTMASK).l, d5
 	moveq	#0, d4				; palette p = 0..7

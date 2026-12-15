@@ -175,8 +175,8 @@ GenMapWord_pal:	lsr.w	#8, d2
 	add.w	d5, d2
 	lea	(GEN_LINEMAP).l, a3
 	move.b	(a3,d2.w), d2
-GenMapWord_line:	andi.w	#3, d2
-	ror.w	#3, d2				; line -> bits 13-14
+GenMapWord_line:	andi.w	#7, d2				; bit 2 (tile tables only): high priority
+	ror.w	#3, d2				; line -> bits 13-14, bit 2 -> 15
 	or.w	d2, d0
 	rts
 
