@@ -1616,9 +1616,14 @@ GenSetPlan:					; d0 = plan number
 	jsr	GenQCacheInv
 	move.b	d0, (GEN_PLAN).l
 	move.b	#1, (GEN_MMPAL).l		; Mega Man's OBJ palette: 1, but 0 in Auto's shop
-	cmpi.b	#PLAN_SHOP, d0
-	bne.s	GenSetPlan_mm
-	clr.b	(GEN_MMPAL).l
+	cmpi.b	#PLAN_SHOP, d0			; and in the intro story (plans 24-29)
+	beq.s	GenSetPlan_m0
+	cmpi.b	#PLAN_INTRO, d0
+	blo.s	GenSetPlan_mm
+GenSetPlan_m0:	clr.b	(GEN_MMPAL).l
+	cmpi.b	#PLAN_TRIAL, d0			; intro trial: line 0 is BG palette 4, the sprites
+	bne.s	GenSetPlan_mm			; go to line 1 (no OBJ palette 7 there)
+	move.b	#7, (GEN_MMPAL).l
 GenSetPlan_mm:
 	andi.w	#$FF, d0
 	mulu.w	#24+64+2, d0
@@ -1703,6 +1708,9 @@ PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, 
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
 PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
 PLAN_STAGE5	equ	21			; stage $5 (generated)
+PLAN_INTRO	equ	24			; intro story: 24-29 (generated, tools/intro_plan.py; tile/map sets switch)
+PLAN_TRIAL	equ	26			; intro: trial (BG1 + hidden BG2 newspaper)
+PLAN_NEWS	equ	29			; intro: newspaper (BG2 alone, TM $16)
 PLAN_SHOP	equ	22			; Auto's shop (generated, scene_plan.py; set 127 switches to it)
 PLAN_STAGED	equ	20			; stage $D (generated)
 PLAN_STAGEC	equ	19			; stage $C (generated)
@@ -1828,6 +1836,13 @@ GenPlans:
 	include	"../build/plans/plan22.asm"
 ; 23: Password screen (generated, tools/scene_plan.py)
 	include	"../build/plans/plan23.asm"
+; 24-29: intro story scenes (generated, tools/intro_plan.py)
+	include	"../build/plans/plan24.asm"
+	include	"../build/plans/plan25.asm"
+	include	"../build/plans/plan26.asm"
+	include	"../build/plans/plan27.asm"
+	include	"../build/plans/plan28.asm"
+	include	"../build/plans/plan29.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).
@@ -1916,12 +1931,15 @@ GenPaletteSlots_sm:
 	btst	#1, (W+$BC).w
 	bne.s	GenPaletteSlots_cgo
 	tst.b	(W+$C5).w
-	bne.s	GenPaletteSlots_cgo
+	beq.s	GenPaletteSlots_c5
+	cmpi.b	#PLAN_INTRO, (GEN_PLAN).l	; intro: the colour window only keeps the bars black
+	blo.s	GenPaletteSlots_cgo
+GenPaletteSlots_c5:
 	move.b	(W+$BE).w, d0
 	or.b	(W+$BF).w, d0
 	or.b	(W+$C0).w, d0
 	beq.s	GenPaletteSlots_cgo
-	bsr.s	GenCramCacheInv
+	bsr	GenCramCacheInv
 GenPaletteSlots_cgo:
 	lea	(GEN_CRAMBUF).l, a1		; colours go to a RAM buffer (DMA'd in v-blank)
 	lea	(GEN_SLOTSRC).l, a3
@@ -1961,7 +1979,10 @@ GenPaletteSlots_black:
 	btst	#1, (W+$BC).w			; subscreen mode (not fixed color)?
 	bne	GenPaletteSlots_nomath
 	tst.b	(W+$C5).w			; window-clipped (speech bubble)?
-	bne	GenPaletteSlots_nomath
+	beq.s	GenPaletteSlots_w0
+	cmpi.b	#PLAN_INTRO, (GEN_PLAN).l	; intro story: the window only keeps the letterbox
+	blo	GenPaletteSlots_nomath		; bars out, and they are the backdrop (entry 0, kept)
+GenPaletteSlots_w0:
 	moveq	#0, d2
 	move.b	(W+$BE).w, d2			; R (0..31)
 	moveq	#0, d3
@@ -1980,6 +2001,7 @@ GenPaletteSlots_black:
 	lsl.w	#8, d4
 	add.w	d4, d4				; Genesis B ($0E00)
 	lea	(GEN_CRAMBUF).l, a1
+	move.w	(a1), -(sp)			; backdrop, restored for the intro plans
 	moveq	#64-1, d6
 	tst.b	d0				; bit 7: 0 = add, 1 = subtract
 	bmi.s	GenPaletteSlots_sub
@@ -2009,7 +2031,7 @@ GenPaletteSlots_ab:
 	or.w	d0, d1
 	move.w	d1, (a1)+
 	dbf	d6, GenPaletteSlots_add
-	bra.s	GenPaletteSlots_nomath
+	bra.s	GenPaletteSlots_mend
 GenPaletteSlots_sub:
 	move.w	(a1), d0
 	move.w	d0, d1
@@ -2033,6 +2055,11 @@ GenPaletteSlots_sb:
 	or.w	d0, d1
 	move.w	d1, (a1)+
 	dbf	d6, GenPaletteSlots_sub
+GenPaletteSlots_mend:
+	move.w	(sp)+, d0
+	cmpi.b	#PLAN_INTRO, (GEN_PLAN).l
+	blo.s	GenPaletteSlots_nomath
+	move.w	d0, (GEN_CRAMBUF).l
 GenPaletteSlots_nomath:
 	clr.w	(GEN_CRAMBUF+$7E).l		; line 3 slot 15: always black (margin sprites)
 	st	(GEN_PALREADY).l
@@ -2103,10 +2130,37 @@ Round5to3:
 ; BG3 -> window plane. Split into GenWindowPrepare (main loop, before map
 ; conversion so GEN_BOX is current) and GenWindow (v-blank, VDP writes + compose).
 GenWindowPrepare:
+	move.b	(GEN_PLAN).l, d0
+	cmpi.b	#PLAN_INTRO, d0			; intro plans live while the intro runs ($DF = 2);
+	blo.s	GenWindowPrepare_go		; it ends (or start is pressed) into the title
+	cmpi.b	#2, (W+$DF).w
+	beq.s	GenWindowPrepare_in
+	moveq	#PLAN_TITLE, d0
+	bra.s	GenWindowPrepare_sw
+GenWindowPrepare_in:
+	cmpi.b	#PLAN_TRIAL, d0			; intro trial <-> newspaper: same map sets, the
+	beq.s	GenWindowPrepare_tr		; newspaper is BG2 alone (TM $16): its own plan
+	cmpi.b	#PLAN_NEWS, d0
+	bne.s	GenWindowPrepare_go
+	cmpi.b	#$16, (W+$BA).w
+	beq.s	GenWindowPrepare_go
+	moveq	#PLAN_TRIAL, d0
+	bra.s	GenWindowPrepare_sw
+GenWindowPrepare_tr:
+	cmpi.b	#$16, (W+$BA).w
+	bne.s	GenWindowPrepare_go
+	moveq	#PLAN_NEWS, d0
+GenWindowPrepare_sw:
+	movem.l	d0-d7/a0-a6, -(sp)
+	jsr	GenSetPlan
+	movem.l	(sp)+, d0-d7/a0-a6
+GenWindowPrepare_go:
 	btst	#2, (W+$BA).w
 	beq	GenWindowPrepare_off
 	cmpi.b	#$0A, (GEN_BG3SC).l
 	bne	GenWindowPrepare_plan
+	cmpi.b	#PLAN_INTRO, (GEN_PLAN).l	; intro story: captions in the plan's window (rows 20-27)
+	bhs	GenWindowPrepare_plan
 	tst.b	(GEN_DYNOBJ).l			; stage: text box at the bottom (rows 20-27)
 	bne.s	GenWindowPrepare_box
 	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; Dr. Light's Lab / Weapon Get also uses bottom text box

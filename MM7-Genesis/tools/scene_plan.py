@@ -16,6 +16,8 @@ Snapshots are path prefixes with .ram (SNES WRAM, CGRAM copy at $0300) and .vram
 BG1 map at VRAM word $5000, BG2 at $5800 (each when enabled in TM = $BA), tiles at word $1000.
 --obj=W: also fit the other sprite palettes' colours (weight W per pixel) into lines 2-3;
 GenObjSceneLine maps a palette to line 1, 2 or 3, whichever fits best.
+--exact=P:L[,P:L] (intro_plan.py): SNES BG palette P is line L slot for slot (live colours, so
+it may change between the scenes the plan covers); no other tile or sprite uses line L.
 --prio: every BG tile high priority (line bit 2), for screens where SNES OBJ priority 0
 sprites hide behind BG1 (the plan's GenObjAttrBuild rule then puts priority 1-3 in front).
 Writes build/plans/plan<PLAN>.json (for gfxconv.py --variants) and plan<PLAN>.asm.
@@ -27,12 +29,12 @@ from planner import c9, dist, tile_px
 STABLE0 = [1, 2, 3, 10, 11, 12, 13, 14, 15]
 WHITE, BLACK = (31, 31, 31), (0, 0, 0)
 
-def load(prefix):
+def load(prefix, layers=3):
     v = open(prefix + ".vram", "rb").read(); r = open(prefix + ".ram", "rb").read()
     cg = [struct.unpack_from("<H", r, 0x300 + i * 2)[0] for i in range(256)]
     cells = []
     for base, bit in ((0x5000, 1), (0x5800, 2)):
-        if not r[0xBA] & bit: continue
+        if not r[0xBA] & bit & layers: continue
         for k in range(1024):
             w = struct.unpack_from("<H", v, (base + k) * 2)[0]
             cells.append((w & 0x3FF, (w >> 10) & 7))
@@ -61,8 +63,8 @@ def obj_hist(v, r, cg, skip):
                         if i: out[p][c9(cg[0x80 + p * 16 + i])] += 1
     return out
 
-def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
-    snaps = [load(p) for p in prefixes]
+def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window=0, layers=3):
+    snaps = [load(p, layers) for p in prefixes]
     cg = snaps[0][1]
     col = lambda p, i: c9(cg[p * 16 + i])
     use = collections.defaultdict(collections.Counter)     # tile -> palette -> cells
@@ -71,8 +73,11 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
         for t, p in cells:
             use[t][p] += 1
             if t not in px: px[t] = tile_px(v, t)
-    units = {}
+    exact = dict(exact or [])               # SNES BG palette -> line, slot for slot
+    units = {}; exact_t = {}
     for t, pc in use.items():
+        if pc.most_common(1)[0][0] in exact:
+            exact_t[t] = pc.most_common(1)[0][0]; continue
         p = pc.most_common(1)[0][0]
         if len(pc) > 1: print(f"tile {t}: palettes {dict(pc)}, using {p}", file=sys.stderr)
         h = collections.Counter()
@@ -93,6 +98,9 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
              3: {1: (c9(cg[1]), 1), 2: (c9(cg[2]), 2), 3: (c9(cg[3]), 3), 14: (WHITE, None), 15: (BLACK, None)}}
     free = {0: [], 2: list(range(1, 16)), 3: list(range(4, 14))}
     LINES = (0, 2, 3)
+    for P, XL in exact.items():
+        fixed[XL] = {i: (col(P, i), P * 16 + i) for i in range(1, 16)}; free[XL] = []
+        LINES = tuple(L for L in LINES if L != XL)
     allowed = {t: LINES for t in tl}
     if objw:                               # sprite colours on lines 2-3 (GenObjSceneLine)
         for v, _, _, r in snaps:
@@ -102,7 +110,7 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
                 for c, n in h.items():
                     tl[key][c] += n * objw
                     src.setdefault(c, 0x80 + p * 16 + [i for i in range(1, 16) if c9(cg[0x80 + p * 16 + i]) == c][0])
-                allowed[key] = (2, 3)
+                allowed[key] = tuple(L for L in (2, 3) if L in LINES)
 
     def palette(L, chosen):                 # slot -> colour for the line
         d = {s: c for s, (c, _) in fixed[L].items()}
@@ -166,13 +174,17 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
         Lp = L | (4 if prio else 0)          # bit 2: high priority (GenMapWord)
         if t < 16: solid[p * 16 + t] = [Lp, rm[t]]
         else: tj[t] = [Lp, rm]
+    for t, p in exact_t.items():
+        Lp = exact[p] | (4 if prio else 0)
+        if t < 16: solid[p * 16 + t] = [Lp, t]
+        else: tj[t] = [Lp, list(range(16))]
     json.dump({"remap": {}, "owner": {}, "tiles": tj, "solid": solid},
               open(os.path.join(out, f"plan{plan}.json"), "w"))
     srcrow = {}
-    for L in LINES:
+    for L in sorted(set(LINES) | set(exact.values())):
         row = [0] * 16
         for s, (c, sc) in fixed[L].items(): row[s] = sc or 0
-        for s, c in zip(free[L], ch[L]): row[s] = src[c]
+        for s, c in zip(free[L], ch.get(L, [])): row[s] = src[c]
         for s in range(1, 16):
             if L == 0 and s not in fixed[0]: row[s] = MM + s
         srcrow[L] = row
@@ -184,14 +196,15 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
         f.write("\tdc.b\t" + ",".join(["2"] * 8 + ["3"] * 8 + [str(int(p != mm)) for p in range(8)]) + "\n")
         for L in range(4):
             f.write("\tdc.b\t" + ",".join("$%02X" % x for x in srcrow[L]) + "\n")
-        f.write("\tdc.w\t$0000\n")
+        f.write("\tdc.w\t$%04X\n" % window)
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    mm, prio, objw = 1, False, 0
+    mm, prio, objw, exact = 1, False, 0, None
     while a[0].startswith("--"):
         o = a.pop(0)
         if o.startswith("--mm="): mm = int(o[5:])
         elif o == "--prio": prio = True
         elif o.startswith("--obj="): objw = float(o[6:])
-    main(int(a[0]), a[1], a[2:], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans"), mm, prio, objw)
+        elif o.startswith("--exact="): exact = [tuple(int(x) for x in e.split(":")) for e in o[8:].split(",")]
+    main(int(a[0]), a[1], a[2:], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans"), mm, prio, objw, exact)
