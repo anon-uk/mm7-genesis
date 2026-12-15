@@ -3204,25 +3204,49 @@ GenSatCheck_x:
 ; lives $0B81 = 9. Pits still kill; lives never run out.
 GenDebugCheat:
 	tst.b	(W+$0C2E).w
-	beq.s	GenDebugCheat_x
+	beq	GenDebugCheat_x
 	move.b	#$1C, (W+$0C2E).w
 	cmpi.b	#2, (W+$0C2F).w
 	bhs.s	GenDebugCheat_i
 	move.b	#2, (W+$0C2F).w
 GenDebugCheat_i:
 	move.b	#9, (W+$0B81).w
-	move.l	a0, -(sp)			; all 15 weapon slots ($0B82+2n: $FF, $0B83+2n: bit 7 owned
-	lea	(W+$0B82).w, a0			; + energy); only slots not owned yet, so energy use works
+	movem.l	d0-d2/a0, -(sp)			; all 15 weapon slots ($0B82+2n: $FF, $0B83+2n: bit 7 owned
+	lea	(W+$0B82).w, a0			; + energy); only slots not owned yet, so energy use works.
+	moveq	#-1, d2				; Owning slot n = stage n's boss beaten (CODE_C03530):
+	move.b	(W+$0B73).w, d0			; never give the current robot-master stage's slot,
+	subq.b	#1, d0				; and take it back if the cheat gave it (DBG_GAVE)
+	cmpi.b	#8, d0
+	bhs.s	GenDebugCheat_ns		; not stages 1-8: no slot held back
+	moveq	#0, d2
+	move.b	(W+$0B73).w, d2
+GenDebugCheat_ns:
+	moveq	#0, d1				; slot number
 GenDebugCheat_w:
+	cmp.w	d1, d2
+	bne.s	GenDebugCheat_g
+	move.w	(DBG_GAVE).l, d0
+	btst	d1, d0
+	beq.s	GenDebugCheat_n			; not ours (none, or won from the boss): leave it
+	bclr	d1, d0
+	move.w	d0, (DBG_GAVE).l
+	clr.b	(a0)
+	clr.b	1(a0)
+	bra.s	GenDebugCheat_n
+GenDebugCheat_g:
 	tst.b	1(a0)
 	bmi.s	GenDebugCheat_n
 	st	(a0)
 	move.b	#$9C, 1(a0)
+	move.w	(DBG_GAVE).l, d0
+	bset	d1, d0
+	move.w	d0, (DBG_GAVE).l
 GenDebugCheat_n:
+	addq.w	#1, d1
 	addq.l	#2, a0
 	cmpa.w	#(W+$0BA0)&$FFFF, a0
 	blo.s	GenDebugCheat_w
-	movea.l	(sp)+, a0
+	movem.l	(sp)+, d0-d2/a0
 	cmpi.b	#4, (W+$0BA0).w			; E tanks
 	bhs.s	GenDebugCheat_e
 	move.b	#4, (W+$0BA0).w

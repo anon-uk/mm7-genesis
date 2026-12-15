@@ -820,3 +820,8 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   Wily 1/2/4 3, Wily 3 2). Kept in `$7F:FBBF` (bit 7 = pending); `GenDebugCp` (hooked under
   `if DEBUG` at the end of CODE_C00C81 in unit101, after it clears `$0B74`) sets `$0B74` once.
 - Checked: menu -> Freeze Man -> BOSS starts at the boss corridor, TRAP 0. Normal ROM unchanged.
+- Fix (same day): bosses never appeared in the debug build. Owning weapon slot n ($0B83+2n bit 7)
+  means stage n's boss is beaten (CODE_C03530), and GenDebugCheat gave every slot. The cheat now
+  skips the current stage's slot (stages 1-8) and takes it back if it gave it earlier
+  (`DBG_GAVE`, `$7F:FBBC` word, cleared by the menu); a weapon won from the boss is kept.
+  Checked: Freeze Man and Cloud Man appear and fight from the BOSS start.

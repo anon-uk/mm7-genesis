@@ -9,6 +9,7 @@
 DBG_STAGE	equ	SRAM7F+$FBBE		; byte (unused SRAM, see HANDOFF)
 DBG_WDCNT	equ	SRAM7F+$FBB4		; word: v-blanks without a game tick
 DBG_WDTICK	equ	SRAM7F+$FBB6		; byte: last tick ($D1) seen
+DBG_GAVE	equ	SRAM7F+$FBBC		; word: weapon slots given by GenDebugCheat (bit n = slot n)
 DBG_CP		equ	SRAM7F+$FBBF		; byte: checkpoint, bit 7 = not yet applied
 DBG_NSTAGE	equ	14			; stages $00-$0D ($0E/$0F start nothing on the SNES)
 
@@ -140,6 +141,7 @@ DebugMenu_go:
 	move.b	d6, (DBG_STAGE).l
 	ori.b	#$80, d5			; pending until GenDebugCp
 	move.b	d5, (DBG_CP).l
+	clr.w	(DBG_GAVE).l			; no weapons given by the cheat yet
 DebugMenu_rel:	bsr	DbgVbl			; wait for Start to be released
 	bsr	DbgPad
 	tst.b	d0
