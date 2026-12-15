@@ -1,12 +1,15 @@
 ; ---------------------------------------------------------------------------
 ; Debug build only (MM7_DEBUG=1): stage select shown at power-on, before the game
-; boots. Left/Right (or Up/Down) picks NORMAL GAME or stage $00-$0D, Start begins.
-; The choice is kept in DBG_STAGE; GenDebugStage (called where a new game sets
-; stage 0, CODE_C00C49) replaces the stage number. $FF = normal game.
+; boots. Left/Right picks NORMAL GAME or stage $00-$0D, Up/Down the checkpoint
+; (START, CHECKPOINT n, BOSS = the stage's last checkpoint, its boss room), Start
+; begins. The choice is kept in DBG_STAGE / DBG_CP; GenDebugStage (called where a
+; new game sets stage 0, CODE_C00C49) replaces the stage number, GenDebugCp (end of
+; CODE_C00C81, which clears $0B74) sets the checkpoint once. $FF = normal game.
 ; ---------------------------------------------------------------------------
 DBG_STAGE	equ	SRAM7F+$FBBE		; byte (unused SRAM, see HANDOFF)
 DBG_WDCNT	equ	SRAM7F+$FBB4		; word: v-blanks without a game tick
 DBG_WDTICK	equ	SRAM7F+$FBB6		; byte: last tick ($D1) seen
+DBG_CP		equ	SRAM7F+$FBBF		; byte: checkpoint, bit 7 = not yet applied
 DBG_NSTAGE	equ	14			; stages $00-$0D ($0E/$0F start nothing on the SNES)
 
 GenDebugStage:
@@ -20,6 +23,16 @@ GenDebugStage_x:
 	move.b	(sp)+, d0
 	rts
 
+GenDebugCp:					; after CODE_C00C81 clears $0B74
+	tst.b	(DBG_CP).l
+	bpl.s	GenDebugCp_x			; nothing pending (or already used)
+	andi.b	#$7F, (DBG_CP).l
+	move.b	(DBG_CP).l, (W+$0B74).w
+GenDebugCp_x:	rts
+
+; Last checkpoint (boss room) per stage $00-$0D
+DbgCpMax:	dc.b	1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 3, 3, 2, 3
+	even
 DebugMenu:					; after VdpInit; interrupts off, display off
 	movem.l	d0-d7/a0-a6, -(sp)
 	lea	(VDP_CTRL).l, a5
@@ -38,11 +51,15 @@ DebugMenu_f:	move.l	(a0)+, (a6)
 	lea	DbgTxtHelp, a0
 	move.w	#20*64+4, d1
 	bsr	DbgPrint
+	lea	DbgTxtHelp3, a0
+	move.w	#21*64+4, d1
+	bsr	DbgPrint
 	lea	DbgTxtHelp2, a0
 	move.w	#22*64+4, d1
 	bsr	DbgPrint
 	move.w	#$8144, (a5)			; display on, no interrupts
 	moveq	#-1, d6				; choice: -1 = normal game
+	moveq	#0, d5				; checkpoint
 	moveq	#-1, d7				; previous pad (all held: wait for a release)
 DebugMenu_l:
 	lea	DbgTxtBlank, a0
@@ -56,6 +73,30 @@ DebugMenu_l:
 	movea.l	(a0,d0.w), a0
 	move.w	#13*64+4, d1
 	bsr	DbgPrint
+	lea	DbgTxtBlank, a0			; checkpoint line
+	move.w	#15*64+4, d1
+	bsr	DbgPrint
+	tst.w	d6
+	bmi.s	DebugMenu_nocp
+	lea	DbgCpStart, a0
+	tst.w	d5
+	beq.s	DebugMenu_cp
+	lea	DbgCpBoss, a0
+	lea	DbgCpMax, a1
+	cmp.b	(a1,d6.w), d5
+	beq.s	DebugMenu_cp
+	lea	DbgCpN, a0			; patch the digit in a RAM copy
+	lea	(GEN_OBJBUF).l, a1		; (unused before the game starts)
+	movea.l	a1, a2
+DebugMenu_cpc:	move.b	(a0)+, (a1)+
+	bne.s	DebugMenu_cpc
+	move.b	d5, d0
+	addi.b	#'0', d0
+	move.b	d0, 13(a2)
+	movea.l	a2, a0
+DebugMenu_cp:	move.w	#15*64+4, d1
+	bsr	DbgPrint
+DebugMenu_nocp:
 	bsr	DbgVbl
 	bsr	DbgPad				; d0 = held (active high)
 	move.b	d0, d1
@@ -64,24 +105,41 @@ DebugMenu_l:
 	move.b	d0, d7
 	btst	#7, d1
 	bne.s	DebugMenu_go
-	moveq	#$05, d2			; Up or Left
-	and.b	d1, d2
+	btst	#0, d1				; Up: checkpoint - 1
+	beq.s	DebugMenu_u
+	subq.w	#1, d5
+	bpl.s	DebugMenu_u
+	moveq	#0, d5
+DebugMenu_u:
+	btst	#1, d1				; Down: checkpoint + 1 (up to the boss room)
+	beq.s	DebugMenu_d
+	tst.w	d6
+	bmi.s	DebugMenu_d
+	lea	DbgCpMax, a1
+	cmp.b	(a1,d6.w), d5
+	bhs.s	DebugMenu_d
+	addq.w	#1, d5
+DebugMenu_d:
+	btst	#2, d1				; Left: stage - 1
 	beq.s	DebugMenu_n
+	moveq	#0, d5
 	subq.w	#1, d6
 	cmpi.w	#-1, d6
 	bge.s	DebugMenu_n
 	moveq	#DBG_NSTAGE-1, d6
 DebugMenu_n:
-	moveq	#$0A, d2			; Down or Right
-	and.b	d1, d2
-	beq.s	DebugMenu_l
+	btst	#3, d1				; Right: stage + 1
+	beq	DebugMenu_l
+	moveq	#0, d5
 	addq.w	#1, d6
 	cmpi.w	#DBG_NSTAGE, d6
-	blt.s	DebugMenu_l
+	blt	DebugMenu_l
 	moveq	#-1, d6
-	bra.s	DebugMenu_l
+	bra	DebugMenu_l
 DebugMenu_go:
 	move.b	d6, (DBG_STAGE).l
+	ori.b	#$80, d5			; pending until GenDebugCp
+	move.b	d5, (DBG_CP).l
 DebugMenu_rel:	bsr	DbgVbl			; wait for Start to be released
 	bsr	DbgPad
 	tst.b	d0
@@ -277,7 +335,11 @@ DbgTxtTab:
 	dc.l	DbgS_N, DbgS_0, DbgS_1, DbgS_2, DbgS_3, DbgS_4, DbgS_5, DbgS_6
 	dc.l	DbgS_7, DbgS_8, DbgS_9, DbgS_A, DbgS_B, DbgS_C, DbgS_D
 DbgTxtTitle:	dc.b	"DEBUG - STAGE SELECT",0
-DbgTxtHelp:	dc.b	"LEFT-RIGHT: CHOOSE   START: PLAY",0
+DbgTxtHelp:	dc.b	"LEFT-RIGHT: STAGE   START: PLAY",0
+DbgTxtHelp3:	dc.b	"UP-DOWN: CHECKPOINT OR BOSS",0
+DbgCpStart:	dc.b	"< START >",0
+DbgCpBoss:	dc.b	"< BOSS >",0
+DbgCpN:		dc.b	"< CHECKPOINT 0 >",0
 DbgTxtHelp2:	dc.b	"FULL HP - NO HITS - 9 LIVES",0
 DbgTxtBlank:	dc.b	"                                ",0
 DbgS_N:	dc.b	"< NORMAL GAME >",0

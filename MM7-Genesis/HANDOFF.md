@@ -813,3 +813,10 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   data; retries later frames while the Genesis is fading/flashing, else rebuilds full-brightness
   colours from GEN_SLOTSRC + snes2gen_pal.bin; Wily 3 ($C) has 3 checkpoints, not 4.
 - Checks: parity no divergence; six covs TRAP 0, satbad 0.
+
+## Debug menu: checkpoint / boss select (2026-12-15)
+- Debug ROM menu: Left/Right = stage, Up/Down = START / CHECKPOINT n / BOSS (the stage's last
+  checkpoint: the corridor before the boss door; table DbgCpMax: intro 1, stages 1-8 2, museum 0,
+  Wily 1/2/4 3, Wily 3 2). Kept in `$7F:FBBF` (bit 7 = pending); `GenDebugCp` (hooked under
+  `if DEBUG` at the end of CODE_C00C81 in unit101, after it clears `$0B74`) sets `$0B74` once.
+- Checked: menu -> Freeze Man -> BOSS starts at the boss corridor, TRAP 0. Normal ROM unchanged.

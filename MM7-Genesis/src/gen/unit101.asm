@@ -243,6 +243,9 @@ CODE_C00C81:
 	clr.b	(W+$E1).w
 	clr.b	(W+$E2).w
 	clr.b	(W+$0B74).w
+	if DEBUG
+	jsr	GenDebugCp		; debug build: chosen checkpoint
+	endif
 	move.b	#$01, d0
 	move.b	d0, (W+$0B75).w
 	rts
