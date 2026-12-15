@@ -126,6 +126,7 @@ VBLQ_MAX	equ	24
 GEN_SPRLIST	equ	GENRAM+$1200	; 128 * 8 bytes: Genesis sprites built from OAM (GenSprites)
 GEN_OBJFIXT	equ	SRAM7F+$FBA8	; long: plan's fixed sprite line 1 table (objfix.asm), 0 = dynamic
 GEN_OBJFIX	equ	SRAM7F+$FBAC	; long: current section's 16 fixed colours, 0 = none
+GEN_OBJBAKE	equ	SRAM7F+$FBB8	; long: plan's baked sprite tile table (objbake.asm), 0 = none
 ; Sprite reuse cache (src/fastmeta.asm GenMetaWalkF_rc), $7F:C800-$DFFF: the SNES never
 ; touches it (all 14 stages x checkpoints, 6,720 snapshots; no literal reference in the
 ; disassembly or the port; $7F:C000-$C7FF is the SNES's 2 KB table buffer).

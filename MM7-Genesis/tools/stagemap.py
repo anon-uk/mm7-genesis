@@ -211,8 +211,8 @@ def build(st, cp, d, gen_rom):
         # mid-fade or flash: CRAM is scaled. Rebuild full-brightness colours the way GenPaletteSlots
         # does (GEN_SLOTSRC CGRAM index per slot, SnesToGenColor table); fixed-line overrides are lost.
         tab = open(os.path.join(ROOT, "build/snes2gen_pal.bin"), "rb").read()
-        cg = lambda i: g_ram[0x8300 + 2 * i] | (g_ram[0x8301 + 2 * i] & 0x7F) << 8
-        gw = [tab[2 * cg(g_ram[GENRAM + 0x48 + k])] << 8 | tab[2 * cg(g_ram[GENRAM + 0x48 + k]) + 1] for k in range(64)]
+        gcg = lambda i: g_ram[0x8300 + 2 * i] | (g_ram[0x8301 + 2 * i] & 0x7F) << 8
+        gw = [tab[2 * gcg(g_ram[GENRAM + 0x48 + k])] << 8 | tab[2 * gcg(g_ram[GENRAM + 0x48 + k]) + 1] for k in range(64)]
         cram = np.array([[((w >> sh) & 7) * 255 // 7 for sh in (1, 5, 9)] for w in gw], np.uint8)
         print("   (Genesis snapshot mid-fade/flash: colours rebuilt at full brightness)")
     lm = np.array([g_ram[GENRAM + 0x30 + i] & 3 for i in range(8)], np.int32)

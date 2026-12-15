@@ -865,3 +865,31 @@ Phases
 3. Runtime: slot table per section (fixed colours), OBJ bake lookup in GenObjTileUp, per-tile line in
    GenSprites, fixed-line fallback LUT; remove GenObjSharedL1 refit and line borrowing.
 4. All stages + menus/cutscenes plans; stagemap.py all, parity, six covs, perf; debug ROM; HANDOFF.
+
+### Status 2026-12-15: baked sprite tiles landed (phases 1-3 for sprites, all 14 stage plans)
+What was built (simpler than the design above; the design above stays as the longer-term plan for BG):
+- The "predefined list" for sprites is each stage plan's fixed line 1 (objline<N>.asm, 15 colours per
+  section, unchanged). `tools/objbake.py collect ST` gathers every on-screen OBJ tile from the SNES
+  recordings; `tools/objbake.py bake all` writes `build/plans/objbake<N>.asm`: per section, tile
+  content hash -> remap (colour index -> line-1 slot, nearest colour by planner.dist), from the
+  majority palette the tile was drawn with. Excluded: contents ever drawn with palette 1 (Mega Man) or
+  3 (HUD), flash palettes. ~114 KB ROM for all plans (ROM now 3.99 MB; still under 4 MB, no mapper).
+  build.sh collects them into objbakes.asm / GenPlanObjBake; GenSetPlan sets GEN_OBJBAKE ($7F:FBB8).
+- Runtime (src/objbake.asm, hooks in objrecolor.asm): GenObjWantKey looks an uploaded tile up
+  (tiles >= 32, palette not 1/pinned); a hit returns key $80|section and the remap, and
+  GenObjTileUp / GenObjStageTile upload it remapped with no pool copy. Baked tiles are never
+  recoloured by the runtime path (GenTilePass skips them, GenRecolorQueue converts them only when the
+  section changes, through the plan's section-to-section slot table). Tiles not in the table keep
+  the runtime LUT path. With a bake table, objfix's "palette identical to line 0" shortcut is off
+  (baked tiles hold line-1 slots).
+- Effect: steady-state colours are the same as the runtime LUTs gave (stagemap.py sweep: sprite and
+  BG scores unchanged within noise; the sprite score there is dominated by timing / position
+  differences, not colour). What changes: new animation frames and spawns show final colours on the
+  first frame (no plain-then-recoloured frame), tiles shared by two palettes no longer flip, and the
+  128-slot recolour pool is no longer exhausted by enemy tiles. 120-270 tiles baked per stage at once.
+- Known gap: the white hit flash (OBJ palette 0 = white) does not show on baked tiles. Possible fix:
+  blink the sprite (skip it in GenSprites on alternate frames) while palette 0 is the flash palette.
+- Checks: parity no divergence; six covs TRAP 0 / satbad 0; perf 185 vs 184 game ticks / 300 frames.
+- Regenerate after re-planning objline: `python3 tools/objbake.py bake all` (needs
+  build/run/objbake/obsST.pkl from `collect`, which needs /tmp/mm7_replan recordings).
+- Also fixed: tools/stagemap.py crashed in the mid-fade branch (name clash `cg`).

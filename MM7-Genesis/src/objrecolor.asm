@@ -449,6 +449,16 @@ GenObjWantKey:
 	beq.s	GenObjWantKey_off
 	btst	d0, (GEN_OBJPIN).l
 	bne.s	GenObjWantKey_off
+	move.w	d0, -(sp)
+	jsr	GenObjBakeFind			; baked content (objbake.asm): key $80, a2 = remap
+	beq.s	GenObjWantKey_nb
+	addq.l	#2, sp
+	moveq	#0, d2
+	move.b	d0, d2				; $80 | section
+	rts
+GenObjWantKey_nb:
+	move.w	(sp)+, d0
+	moveq	#0, d2
 	move.l	d3, -(sp)
 	move.w	d0, -(sp)
 	bsr	GenObjTileMask			; d0.w = tile's 16-bit color mask
@@ -459,6 +469,10 @@ GenObjWantKey:
 	lea	(OBJ_TILESTATE).l, a2		; palette unknown yet: check existing tilestate
 	move.b	(a2,d1.w), d2
 	beq.s	GenObjWantKey_x
+	bpl.s	GenObjWantKey_uk
+	moveq	#0, d2				; was baked: plain
+	bra.s	GenObjWantKey_x
+GenObjWantKey_uk:
 	move.w	d2, d0
 	andi.w	#$000F, d0
 	subq.w	#1, d0
@@ -528,6 +542,7 @@ GenObjStageTile:
 	bsr	GenObjWantKey
 	tst.b	d2
 	beq.s	GenObjStageTile_plain
+	bmi.s	GenObjStageTile_bake
 	movea.l	a1, a3				; save output buffer
 	bsr	GenPoolSlotMain			; a1 = pool copy
 	beq.s	GenObjStageTile_full
@@ -558,6 +573,18 @@ GenObjStageTile_plain:
 	tst.b	(a2,d1.w)
 	bmi.s	GenObjStageTile_cp
 	bsr	GenPoolFree
+	bra.s	GenObjStageTile_cp
+GenObjStageTile_bake:				; a2 = remap: stage it remapped, no pool copy
+	bsr	GenRecolor
+	lea	(OBJ_TILESTATE).l, a2
+	move.b	d2, (a2,d1.w)
+	lea	(OBJ_TILESLOT).l, a2
+	tst.b	(a2,d1.w)
+	bmi.s	GenObjStageTile_bx
+	bsr	GenPoolFree
+GenObjStageTile_bx:
+	movem.l	(sp)+, d0-d2/a0-a3
+	rts
 GenObjStageTile_cp:
 	move.l	(a0)+, (a1)+
 	move.l	(a0)+, (a1)+
@@ -588,6 +615,8 @@ GenObjTileUp:
 	move.w	d6, d1
 	andi.w	#$1FF, d1
 	bsr	GenObjWantKey
+	tst.b	d2
+	bmi.s	GenObjTileUp_bake
 	lea	(OBJ_TILESTATE).l, a2
 	tst.b	d2
 	beq.s	GenObjTileUp_plain
@@ -608,6 +637,14 @@ GenObjTileUp_full:
 GenObjTileUp_plain:
 	clr.b	(a2,d1.w)
 	bsr	GenPoolFree			; VRAM gets the original: no copy needed
+	bra.s	GenObjTileUp_dma
+GenObjTileUp_bake:				; a2 = remap: upload it remapped, no pool copy
+	lea	(OBJ_TMP).l, a1
+	bsr	GenRecolor
+	movea.l	a1, a0
+	lea	(OBJ_TILESTATE).l, a2
+	move.b	d2, (a2,d1.w)
+	bsr	GenPoolFree
 GenObjTileUp_dma:
 	move.w	d3, d0
 	moveq	#32, d4
@@ -637,6 +674,7 @@ GenRecolorQueue_ok:
 	lea	(OBJ_TILESTATE).l, a4
 	moveq	#0, d2
 	move.b	(a4,d1.w), d2
+	bmi	GenRecolorQueue_bk		; baked: convert to the new section
 	bsr	GenObjTileAddr			; d0 = VRAM address
 	move.w	d0, d3
 	lea	(OBJ_TILESLOT).l, a0
@@ -662,6 +700,17 @@ GenRecolorQueue_rc:
 GenRecolorQueue_none:				; no pool slot even after eviction: stays
 	clr.b	(a4,d1.w)			; original, retried by the next tile pass
 	bra.s	GenRecolorQueue_nx
+GenRecolorQueue_bk:				; baked tile, section changed: convert it in VRAM
+	jsr	GenObjBakeTrans
+	beq.s	GenRecolorQueue_nx
+	move.b	d2, (a4,d1.w)
+	bsr	GenObjTileAddr
+	move.w	d0, d3
+	lea	(OBJ_TMP).l, a1
+	bsr	GenVramRead32
+	movea.l	a1, a0
+	bsr	GenRecolor
+	bra.s	GenRecolorQueue_up
 GenRecolorQueue_restore:
 	tst.b	(a0,d1.w)
 	beq.s	GenRecolorQueue_nx		; already original
@@ -869,6 +918,7 @@ GenTilePass_t:
 	move.b	d4, (a6,d0.w)
 	tst.b	(a2,d0.w)
 	beq.s	GenTilePass_ns
+	bmi.s	GenTilePass_bk			; baked (objbake.asm)
 	lea	(OBJ_TILESLOT).l, a1		; recolored tile drawn: its pool slot is in use
 	moveq	#0, d1
 	move.b	(a1,d0.w), d1
@@ -902,6 +952,21 @@ GenTilePass_cmp:
 GenTilePass_full:
 	move.w	(sp)+, sr
 GenTilePass_tx:	rts
+GenTilePass_bk:					; baked tile: queue it if baked for another section
+	move.w	d0, d1
+	move.b	(a2,d1.w), d2
+	jsr	GenObjBakeStale
+	beq.s	GenTilePass_tx
+	lea	(OBJ_RQ).l, a1
+	move.w	sr, -(sp)
+	move.w	#$2700, sr
+	move.w	(a1), d2
+	cmpi.w	#OBJ_RQ_MAX, d2
+	bhs.s	GenTilePass_full
+	addq.w	#1, (a1)
+	add.w	d2, d2
+	move.w	d1, 2(a1,d2.w)
+	bra.s	GenTilePass_full
 
 ; ---------------------------------------------------------------------------
 ; GenObjSharedL1: runtime tile-mask-weighted Joint Shared Line 1 + LUT builder.
@@ -1415,10 +1480,14 @@ GenObjSharedL1_ep:
 	btst	d4, d5
 	beq.s	GenObjSharedL1_epn
 	; First check if all used indices of p match Line 0 at their own index i
+	; (not with baked tiles: those hold line-1 slots, so every palette stays on line 1)
+	tst.l	(GEN_OBJBAKE).l
+	bne.s	GenObjSharedL1_enb
 	moveq	#0, d0
 	move.w	d4, d1
 	bsr	GenPalLineIdUsed
 	beq.s	GenObjSharedL1_eid0
+GenObjSharedL1_enb:
 	; Next check if all used indices of p match Line 1 at their own index i
 	moveq	#1, d0
 	move.w	d4, d1

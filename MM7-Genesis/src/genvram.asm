@@ -1625,6 +1625,8 @@ GenSetPlan_c:	move.b	(a0)+, (a1)+
 	lea	GenPlanObjLine, a0		; fixed sprite line 1 (objfix.asm), 0 = dynamic
 	move.l	(a0,d0.w), (GEN_OBJFIXT).l
 	clr.l	(GEN_OBJFIX).l
+	lea	GenPlanObjBake, a0		; baked sprite tiles (objbake.asm), 0 = none
+	move.l	(a0,d0.w), (GEN_OBJBAKE).l
 	st	(GEN_SECKEY).l
 	lea	(GEN_LINEMAP+16).l, a0		; OBJ palettes the plan puts on lines 2-3: pinned
 	moveq	#0, d1
