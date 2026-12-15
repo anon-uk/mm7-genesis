@@ -830,3 +830,38 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   Genesis GEN_SATCUR buffer (table 1 link chain + table 2), x - 160. Writes `STcC_view.png`
   (camera view SNES | Genesis | diff), a sprite-only score, and `index.html` (all checkpoints,
   worst first). The two snapshots can be a frame apart, so the sprite score is approximate.
+
+## PLAN: unified baked colour palette (owner's request, 2026-12-15; full permission, mapper allowed)
+Owner: "a predefined list of colours that characters, backgrounds, enemies and all sprites and tiles
+pull from, baked in, not on the fly; visuals only need to be close enough, the game must feel the same".
+Hardware limit: 4 lines x 15 colours = 60 on screen, one line per 8x8 cell / per sprite. So the list is
+**one fixed 60-colour palette per stage section** (SNES $0B7E), chosen offline, and every tile (BG and
+sprite) is baked to it. Status: phases below; tick them off here as they land.
+
+Design
+- Slot kinds (per section, all 64 slots fixed by the plan): `live` = a SNES CGRAM index (keeps BG
+  palette animation and Mega Man's weapon colours), `fixed` = a constant colour (sprite colours, which
+  the game reloads per enemy type into OBJ CGRAM and so must not be live). Generalises objfix.asm
+  (which already pins line 1 to 15 constants per section) to any slot.
+- Line roles stay: line 0 = Mega Man's live palette (other sprites/BG may share its colours), line 2
+  HUD slots pinned, line 3 text slots 1-3/14/15 pinned. Every other slot is planned jointly for BG and
+  sprites: no runtime refit (GenObjSharedL1) and no sprite borrowing of lines picked at runtime.
+- BG: already baked per tile (tileplan.py -> plan json -> gfxconv VARIANTS); the planner now sees the
+  sprite colours too and may use line 1.
+- Sprites, baked by tile content: from the SNES recordings (/tmp/mm7_replan/flatST: RAM+VRAM every 60
+  frames, bots x checkpoints; regenerate with tools/replan_all.py) take every on-screen OBJ (tile data +
+  its palette's colours), pick a line per sprite cell group and a pixel remap, and emit a per-stage table
+  hash(packed tile) -> (line, remap). GenObjTileUp (the single OBJ tile upload point) looks the tile up,
+  writes the remapped tile and records OBJ_TILELINE[tile]; GenSprites takes the line from it. Tiles never
+  seen (rare: some boss frames) fall back to the existing runtime LUT, restricted to the fixed lines.
+- Mega Man's streamed frames: identity on line 0 (his own live colours).
+- ROM: baked copies are tables, not graphics copies, so ROM growth is small; a mapper (SSF2-style
+  bank switching) only if it passes 4 MB.
+
+Phases
+1. tools/objbake.py: collect (tile, palette colours, section) from the recordings; report coverage.
+2. tools/unipal.py: per stage section, joint 60-colour plan (BG tiles + sprite cells), live/fixed slots;
+   emits plan + section tables + sprite bake table; replaces tileplan/objline outputs.
+3. Runtime: slot table per section (fixed colours), OBJ bake lookup in GenObjTileUp, per-tile line in
+   GenSprites, fixed-line fallback LUT; remove GenObjSharedL1 refit and line borrowing.
+4. All stages + menus/cutscenes plans; stagemap.py all, parity, six covs, perf; debug ROM; HANDOFF.
