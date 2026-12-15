@@ -70,6 +70,77 @@ def gen_cram(v):
     w = [c[i] | c[i + 1] << 8 for i in range(0, 128, 2)]   # little-endian words
     return np.array([c3(x) for x in w], np.uint8)
 
+def snes_sprites(ram, vram, cg):
+    """SNES OAM buffer ($0700, hi table $0900) -> list of (x, y, rgba 2D array) in screen space,
+    back to front. OBJ tiles at VRAM byte $C000 (word $6000), 512 names; sizes 8 / 16."""
+    a = np.frombuffer(vram, np.uint8); out = []
+    def tile(n):
+        o = 0xC000 + (n & 511) * 32
+        tb = a[o:o + 32]
+        p = [np.unpackbits(tb[(pl // 2) * 16 + (pl & 1)::2][:8].reshape(8, 1), axis=1) for pl in range(4)]
+        return p[0] | (p[1] << 1) | (p[2] << 2) | (p[3] << 3)
+    for i in range(127, -1, -1):
+        x, y, t, at = ram[0x700 + 4 * i:0x704 + 4 * i]
+        hi = (ram[0x900 + i // 4] >> (2 * (i & 3))) & 3
+        x |= (hi & 1) << 8
+        if x >= 256: x -= 512
+        sz = 16 if hi & 2 else 8
+        if y >= 224 and y + sz <= 256: continue
+        if y >= 224: y -= 256
+        n = t | (at & 1) << 8; pal = (at >> 1) & 7
+        px = np.zeros((sz, sz), np.uint8)
+        for ty in range(sz // 8):
+            for tx in range(sz // 8):
+                nn = (n & ~0xFF & 0x1FF) | (((n & 0xF0) + ty * 16) & 0xF0) | ((n + tx) & 0x0F)
+                px[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8] = tile(nn)
+        if at & 0x40: px = px[:, ::-1]
+        if at & 0x80: px = px[::-1, :]
+        out.append((x, y + 1, px, cg[128 + pal * 16 + px]))
+    return out
+
+def gen_sprites(ram, gtiles, cram):
+    """Genesis sprite table buffer (GEN_SATCUR: table 1 link chain + mid-screen table 2)
+    -> list of (x, y, idx, rgb) in SNES screen space (Genesis x - 160), back to front."""
+    import struct
+    cur = struct.unpack(">I", ram[GENRAM + 0x12C:GENRAM + 0x130])[0] & 0xFFFF
+    n1, s0, n2, h = struct.unpack(">4H", ram[cur:cur + 8])
+    def ent(o):
+        y, sl, at, x = struct.unpack(">4H", ram[o:o + 8])
+        return (y & 0x3FF) - 128, (sl >> 8) & 15, sl & 0x7F, at, (x & 0x1FF) - 128 - 32
+    es, k, seen = [], 0, set()
+    while k not in seen and k < 80:
+        seen.add(k); e = ent(cur + 16 + 8 * k); es.append(e); k = e[2]
+        if k == 0: break
+    es += [ent(cur + 16 + 640 + 8 * j) for j in range(min(n2, 80))]
+    out = []
+    for y, sz, _, at, x in reversed(es):
+        w, hh = ((sz >> 2) & 3) + 1, (sz & 3) + 1
+        t0 = at & 0x7FF; line = (at >> 13) & 3
+        px = np.zeros((hh * 8, w * 8), np.uint8)
+        for cx in range(w):
+            for cy in range(hh):
+                px[cy * 8:cy * 8 + 8, cx * 8:cx * 8 + 8] = gtiles[(t0 + cx * hh + cy) & 0x7FF]
+        if at & 0x0800: px = px[:, ::-1]
+        if at & 0x1000: px = px[::-1, :]
+        if x <= -w * 8 or x >= 256 or y <= -hh * 8 or y >= 224: continue
+        out.append((x, y, px, cram[line * 16 + px]))
+    return out
+
+def draw_sprites(img, spr, ox, oy, clip=(0, 0, 256, 224), mask=None):
+    """Draw sprites (screen coords) into img at offset ox, oy, clipped to the screen window;
+    marks drawn pixels in mask."""
+    H, W = img.shape[:2]
+    for x, y, px, rgb in spr:
+        h, w = px.shape
+        for yy in range(h):
+            sy = y + yy
+            if not (clip[1] <= sy < clip[3]) or not (0 <= sy + oy < H): continue
+            for xx in range(w):
+                sx = x + xx
+                if px[yy, xx] and clip[0] <= sx < clip[2] and 0 <= sx + ox < W:
+                    img[sy + oy, sx + ox] = rgb[yy, xx]
+                    if mask is not None: mask[sy + oy, sx + ox] = True
+
 def layer_words(ram, rd, rom, st, gridtab, gridoff):
     """SNES tilemap words for one layer, (rows, cols) of 8x8 cells, built from RAM level data."""
     p = rom[0x9000 + (gridtab - 0x9000) + 2 * st] | rom[0x9000 + (gridtab - 0x9000) + 2 * st + 1] << 8
@@ -162,7 +233,13 @@ def build(st, cp, d, gen_rom):
         ww = (L[i][1].astype(np.int32) & 0xE000) | tile
         gl.append(render(ww.astype(np.uint16), gt, lambda w, line=line: line * 16, cram))
     gimg = compose(gl, cram[0])
-    return simg, gimg, L
+    # sprites as each console shows them at the snapshot, drawn at the camera (BG1 scroll $AE/$B0)
+    sw = lambda r, a: r[a] | r[a + 1] << 8
+    scam = (sw(s_ram, 0xAE), sw(s_ram, 0xB0)); gcam = (g_ram[0x80AE] | g_ram[0x80AF] << 8, g_ram[0x80B0] | g_ram[0x80B1] << 8)
+    sspr = snes_sprites(s_ram, s_v, cg); gspr = gen_sprites(g_ram, gt, cram)
+    smask = np.zeros(simg.shape[:2], bool); gmask = np.zeros(gimg.shape[:2], bool)
+    draw_sprites(simg, sspr, scam[0], scam[1], mask=smask); draw_sprites(gimg, gspr, gcam[0], gcam[1], mask=gmask)
+    return simg, gimg, L, scam, (smask, gmask)
 
 def main():
     a = sys.argv[1:]
@@ -173,7 +250,7 @@ def main():
     NCP = {0: 2, 9: 1, 10: 4, 11: 4, 12: 3, 13: 4}   # Wily 3 ($C) has 3
     jobs = ([(st, cp) for st in range(14) for cp in range(NCP.get(st, 3))] if a[0] == "all"
             else [(int(a[0], 16), cp) for cp in ([int(x) for x in a[1:]] or [0])])
-    os.makedirs(out, exist_ok=True)
+    os.makedirs(out, exist_ok=True); report = []
     for st, cp in jobs:
         tag = f"{st:02X}c{cp}"
         d = snapdir or os.path.join(out, "snap_" + tag); os.makedirs(d, exist_ok=True)
@@ -185,7 +262,7 @@ def main():
                 if all(ok) and (gr[0x80AD] & 15) == 15 and not gr[0x80BD]: break   # Genesis not mid-fade/flash
                 if all(ok) and late == 800: break
             else: print(f"{tag}: WARNING screen still blank (SNES ok={ok[0]}, Genesis ok={ok[1]}); result unreliable")
-        simg, gimg, L = build(st, cp, d, gen_rom)
+        simg, gimg, L, scam0, (smask, gmask) = build(st, cp, d, gen_rom)
         H = min(simg.shape[0], gimg.shape[0]); W = min(simg.shape[1], gimg.shape[1])
         simg, gimg = simg[:H, :W], gimg[:H, :W]
         diff = np.abs(simg.astype(int) - gimg.astype(int)).sum(2) / 3
@@ -218,6 +295,29 @@ def main():
         if same > 64: warn.append(f"{same} tile words differ")
         if warn: print("   WARNING snapshots out of step (" + "; ".join(warn) + "): colours not comparable")
         for m, sx, sy, near in sorted(nr, reverse=True)[:5]: print(f"   screen ({sx:2},{sy:2})  mean|diff| {m:5.1f}")
+        # camera view (what the player sees, sprites included): SNES | Genesis | diff
+        cx, cy = min(scam[0], W - 256), min(scam[1], H - 224)
+        v = [simg[cy:cy + 224, cx:cx + 256], gimg[cy:cy + 224, cx:cx + 256], heat[cy:cy + 224, cx:cx + 256]]
+        if all(x.shape[:2] == (224, 256) for x in v):
+            Image.fromarray(np.concatenate(v, 1)).save(f"{out}/{tag}_view.png")
+        sm = (smask[:H, :W] | gmask[:H, :W])
+        sprm = diff[sm].mean() if sm.any() else 0.0
+        print(f"   sprites on screen: mean|diff| {sprm:.1f} over {int(sm.sum())} px")
+        report.append((tag, nearm, allm, sprm, warn))
+    write_index(out, report)
+
+def write_index(out, report):
+    rows = "".join(
+        f"<tr><td>{t}</td><td>{n:.1f}</td><td>{s:.1f}</td><td>{a:.1f}</td><td>{'; '.join(w)}</td>"
+        f"<td><a href='{t}_view.png'><img src='{t}_view.png' width=384></a></td>"
+        f"<td><a href='{t}_cmp.png'>map</a> <a href='{t}_snes.png'>snes</a> <a href='{t}_gen.png'>gen</a></td></tr>"
+        for t, n, a, s, w in sorted(report, key=lambda r: -r[1]))
+    open(f"{out}/index.html", "w").write(
+        "<html><head><meta charset=utf-8><title>stagemap</title><style>body{font:13px sans-serif;background:#222;color:#ddd}"
+        "td{padding:4px;border-bottom:1px solid #444;vertical-align:top}a{color:#9cf}</style></head><body>"
+        "<h3>SNES vs Genesis, worst first (mean |diff|, 0 = identical)</h3><table><tr><th>stage/cp</th><th>near camera</th>"
+        "<th>sprites</th><th>whole level</th><th>warnings</th><th>camera view: SNES | Genesis | diff</th><th>maps</th></tr>"
+        + rows + "</table></body></html>")
 
 if __name__ == "__main__":
     main()

@@ -825,3 +825,8 @@ Owner approved three speed fixes. Not started; free for any agent (e.g. Antigrav
   skips the current stage's slot (stages 1-8) and takes it back if it gave it earlier
   (`DBG_GAVE`, `$7F:FBBC` word, cleared by the menu); a weapon won from the boss is kept.
   Checked: Freeze Man and Cloud Man appear and fight from the BOSS start.
+- stagemap.py now draws sprites (enemies, bosses, Mega Man) at the camera from each console's own
+  sprite table: SNES OAM buffer $0700/$0900 with OBJ tiles at VRAM byte $C000 (sizes 8/16);
+  Genesis GEN_SATCUR buffer (table 1 link chain + table 2), x - 160. Writes `STcC_view.png`
+  (camera view SNES | Genesis | diff), a sprite-only score, and `index.html` (all checkpoints,
+  worst first). The two snapshots can be a frame apart, so the sprite score is approximate.
