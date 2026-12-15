@@ -95,6 +95,31 @@ def main(snapdir, stage, plan_no, out):
         if isinstance(key, tuple):
             _, p, n = key
             hist[key] = {p * 16 + n: {k: 64 * w for k, w in vis[key].items()}}
+    # palette animation: CGRAM indices that change between states of one section (water, lights,
+    # conveyors). They cover few pixels, so unweighted the planner gives them a static nearby colour
+    # and the animation never shows; weight them so they get slots that follow their source.
+    anim = {}
+    for k, cg in enumerate(cgs):
+        for k2 in range(k):
+            if ssec[k2] == ssec[k]:
+                ch = [a for a in range(16, 128) if cg[a] != cgs[k2][a]]
+                if len(ch) <= 12:             # a few colours cycling; more = a palette reload or a flash
+                    anim.setdefault(ssec[k], set()).update(ch)
+    print("animated BG colours per section:", {secs[s]: sorted(v) for s, v in anim.items()})
+    # weight so animated pixels carry about ANIM_T of the total (at most x ANIM_CAP): enough for
+    # them to get slots that follow their source, without costing the static colours much
+    tw = sum(w for h in hist.values() for p in h.values() for w in p.values())
+    aw = sum(w for h in hist.values() for a, p in h.items() for k, w in p.items() if a in anim.get(ssec[k], ()))
+    ANIM_T = float(os.environ.get("ANIM_T", 0.15)); ANIM_CAP = float(os.environ.get("ANIM_CAP", 12))
+    ANIM_W = float(os.environ.get("ANIM_W", 0)) or (max(1.0, min(ANIM_CAP, ANIM_T * (tw - aw) / ((1 - ANIM_T) * aw))) if aw else 1.0)
+    for h in hist.values():
+        for a, prof in h.items():
+            for k in prof:
+                if a in anim.get(ssec[k], ()): prof[k] *= ANIM_W
+    tw = sum(w for h in hist.values() for p in h.values() for w in p.values())
+    aw = sum(w for h in hist.values() for a, p in h.items() for k, w in p.items() if a in anim.get(ssec[k], ()))
+    print(f"animated colour weight {aw:.0f} of {tw:.0f} ({100 * aw / max(tw, 1):.1f}%, after x{ANIM_W:.1f})")
+    if os.environ.get("TP_DRY"): return
     # line 1: fixed colours per section from build/plans/objline<plan>.asm; source 256 + j = its slot j
     import re
     fx = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans", f"objline{plan_no}.asm")
@@ -225,6 +250,7 @@ def main(snapdir, stage, plan_no, out):
         sl = [0] * 64
         for L in (0, 2, 3):
             for j, src in enumerate(lines[L]): sl[L * 16 + SLOTS[L][j]] = src[sec]
+        sl[1:16] = [0x90 + i for i in range(1, 16)]   # line 0 = Mega Man's whole palette (4-9 too)
         sl[16:32] = [0x80 + o1 * 16 + i for i in range(16)]
         sl[16] = 0x80 + o1 * 16
         sl[49:52] = [1, 2, 3]
@@ -246,12 +272,19 @@ def main(snapdir, stage, plan_no, out):
                "owner": {str(t): p for t, p in own.items()},
                "tiles": {str(t): v for t, v in tiles.items()},
                "solid": {str(k): v for k, v in solid.items()}}, open(os.path.join(out, f"plan{plan_no}.json"), "w"))
-    ex = tot = 0
+    ex = tot = 0; st = {False: [0, 0, 0], True: [0, 0, 0]}   # unweighted: exact, total, error
     for t, h in hist.items():
         for a, prof in h.items():
             for k, w in prof.items():
                 tot += w
-                if min(DS[k][a][s[ssec[k]]] for s in lines[assign[t]]) == 0: ex += w
+                d = min(DS[k][a][s[ssec[k]]] for s in lines[assign[t]])
+                if d == 0: ex += w
+                an = a in anim.get(ssec[k], ()); u = w / ANIM_W if an else w
+                st[an][1] += u; st[an][2] += u * d
+                if d == 0: st[an][0] += u
+    for an in (False, True):
+        e, n, er = st[an]
+        print(f"{'animated' if an else 'static'} BG pixels: exact {100 * e / max(n, 1):.1f}%, mean error {er / max(n, 1):.2f}")
     print(f"OBJ palettes: 1 on line 0, {o1} on line 1, HUD {HUD_PAL} on line 2; BG units per line "
           f"{ {L: sum(1 for t in assign if assign[t] == L) for L in BGLINES} }")
     print(f"background pixels with exact color: {100 * ex / max(tot, 1):.1f}%  (units: {len(hist)})")

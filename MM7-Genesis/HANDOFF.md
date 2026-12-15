@@ -893,3 +893,36 @@ What was built (simpler than the design above; the design above stays as the lon
 - Regenerate after re-planning objline: `python3 tools/objbake.py bake all` (needs
   build/run/objbake/obsST.pkl from `collect`, which needs /tmp/mm7_replan recordings).
 - Also fixed: tools/stagemap.py crashed in the mid-fade branch (name clash `cg`).
+
+### 2026-12-15 (later): weapon-switch colours, background animation, BG on the shared sprite row
+Owner reports: switching weapons changed colours on tiles and enemies; backgrounds not animated;
+colours wrong on ladders etc. Owner gave permission for the work.
+- **Weapon switch (fixed).** Mega Man's palette (CGRAM $90-$9F, Genesis line 0) changes in indices 4-9
+  with the weapon and while charging (checked on the SNES: $94-$99 change, $91-$93/$9A-$9F do not). The
+  BG planner let background tiles use every line-0 slot, so scenery changed with the weapon. tileplan.py
+  now gives BG tiles only line-0 slots 1-3 and 10-15. Verified on the Genesis: cycling weapons changes
+  CRAM slots 4-9 only (plus the stage's own palette animation).
+- **BG on line 1 (the shared fixed set).** tileplan.py reads the plan's fixed sprite line 1
+  (objline<N>.asm) and lets BG tiles use it as constant colours (source ids 256+j). This made up for
+  the 6 lost line-0 slots (Freeze Man: same total error, 125 BG tiles moved onto line 1).
+- **Background animation (partly fixed).** Palette animation (SNES CGRAM cycling: water, lights) ran in
+  the SNES copy but almost never reached CRAM: the planner gave the few-pixel cycling colours a static
+  nearby source. It now finds cycling indices (CGRAM entries that change between states of one section,
+  at most 12 at a time; bigger changes are reloads/flashes) and weights them so they carry ~15-25% of
+  the cost (cap x12-x24, env ANIM_T / ANIM_CAP / ANIM_W). Per stage the plan with the best combined
+  error (static + 3x animated) was kept: plans 4, 20 at ANIM_T 0.15; 15, 21 unweighted (animation cost
+  too much static accuracy there; 21's cycling colours were already close); the rest ANIM_T 0.25 cap 24.
+  Result: CRAM now cycles on Freeze, Shade, Wily 4 where nothing moved before. Tile animation (VRAM tile
+  swaps) already worked (Junk Man checked). Logs print static vs animated exact% / mean error.
+- **Bug found and fixed while doing this:** slots_for() left line-0 slots 4-9 unset (Mega Man black).
+  Line 0 is now always $91-$9F in the plan record.
+- **Cost:** stagemap.py all, sum of all-level-screen BG diff 799 -> ~827 (+3.5%); some stages better,
+  some worse (Cloud Man c2 25 -> 32). The 6 weapon slots are the main loss. Possible next step: plan line
+  1 jointly for enemies + BG (objline.py with BG pixels), then re-bake objbake.
+- **Speed (no change made):** intro profile per game tick (68k cycles): SNES game code 56k, Genesis-side
+  94k (GenMetaWalkF ~24k, sprites/merge/copy ~20k, palette slots ~4k), busy ~151k vs ~128k per frame,
+  so ticks often take 2 frames (185/300). Full speed needs ~24k fewer cycles per tick: a structural
+  change (sprite conversion), not a tweak. GenPaletteSlots is already per-slot cached.
+- Checks: parity no divergence; six covs TRAP 0 / satbad 0; perf 185/300 (unchanged).
+- Rerun all plans: `ANIM_T=.. python3 tools/tileplan.py /tmp/mm7_replan/flatST ST PLAN outdir` (stage 7 /
+  plan 7 takes ~40 min), copy plan<N>.asm/_sec.asm/.json to build/plans, ./build.sh.
