@@ -126,3 +126,16 @@ GenObjBakeStale:
 	cmp.w	d0, d2				; ne = stale
 GenObjBakeStale_r:
 	rts
+
+; GenTilePass: OBJ_BAKECUR = $80 | current section, or 0 without a bake table. Uses d0.
+GenObjBakeCur:
+	move.l	(GEN_OBJBAKE).l, d0
+	beq.s	GenObjBakeCur_w
+	move.l	a1, -(sp)
+	movea.l	d0, a1
+	bsr	GenObjBakeSecA1
+	movea.l	(sp)+, a1
+	ori.b	#$80, d0
+GenObjBakeCur_w:
+	move.b	d0, (OBJ_BAKECUR).l
+	rts

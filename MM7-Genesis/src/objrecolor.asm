@@ -18,6 +18,7 @@ OBJ_RQ		equ	WRAM7E+$6F28		; count.w, then OBJ_RQ_MAX tile words
 OBJ_RQ_MAX	equ	64
 OBJ_PASS	equ	WRAM7E+$6FAC		; byte: GenTilePass pass counter
 OBJ_DIRTY	equ	WRAM7E+$6FAD		; byte: nonzero = force immediate GenTilePass
+OBJ_BAKECUR	equ	SRAM7F+$FBB1		; byte: GenTilePass: $80 | current bake section, 0 = no bake table
 OBJ_SETTLE	equ	WRAM7E+$6FAE		; byte: 1 = re-measure OAM weights once on next 8-frame tick
 
 ; Verified unused SRAM ($7F:C800-$FFBF is untouched across all 14 stages in ramstat.bin
@@ -820,6 +821,7 @@ GenTilePass_now:
 	tst.w	(OBJ_NPOOL).l
 	beq	GenTilePass_x
 GenTilePass_go:
+	jsr	GenObjBakeCur			; OBJ_BAKECUR = state a baked tile has when current
 	lea	(OBJ_TILESTATE).l, a2		; list entries (palette in x bits 9-11) in OAM
 	lea	(OBJ_TILEMASK).l, a3		; order: HUD part [GEN_FHUD, n) first, then
 	lea	(OBJ_TILEPAL).l, a6		; the objects [0, GEN_FHUD)
@@ -847,7 +849,7 @@ GenTilePass_e:
 	lea	GenFuseInv, a1
 	move.w	(a1,d3.w), d3			; SNES tile
 	tst.b	(a4,d4.w)			; fast path: palette shown exactly and none of
-	bne.s	GenTilePass_slow		; the sprite's tiles still recolored
+	bne	GenTilePass_fb			; the sprite's tiles still recolored
 	movea.l	a2, a1
 	adda.w	d3, a1
 	tst.b	(a1)
@@ -864,6 +866,32 @@ GenTilePass_e:
 	or.b	18(a1), d0
 	or.b	19(a1), d0
 GenTilePass_f16:	tst.b	d0
+	beq	GenTilePass_n
+	bra.s	GenTilePass_slow
+GenTilePass_fb:					; palette approximated: done if every tile is baked
+	movea.l	a2, a1				; for the current section (objbake.asm)
+	adda.w	d3, a1
+	move.b	(OBJ_BAKECUR).l, d0
+	beq.s	GenTilePass_slow
+	cmp.b	(a1), d0
+	bne.s	GenTilePass_slow
+	tst.b	d5
+	beq	GenTilePass_n
+	cmp.b	1(a1), d0
+	bne.s	GenTilePass_slow
+	cmp.b	16(a1), d0
+	bne.s	GenTilePass_slow
+	cmp.b	17(a1), d0
+	bne.s	GenTilePass_slow
+	btst	#3, d5
+	beq	GenTilePass_n
+	cmp.b	2(a1), d0
+	bne.s	GenTilePass_slow
+	cmp.b	3(a1), d0
+	bne.s	GenTilePass_slow
+	cmp.b	18(a1), d0
+	bne.s	GenTilePass_slow
+	cmp.b	19(a1), d0
 	beq	GenTilePass_n
 GenTilePass_slow:
 	move.w	d4, d6
@@ -955,8 +983,8 @@ GenTilePass_tx:	rts
 GenTilePass_bk:					; baked tile: queue it if baked for another section
 	move.w	d0, d1
 	move.b	(a2,d1.w), d2
-	jsr	GenObjBakeStale
-	beq.s	GenTilePass_tx
+	cmp.b	(OBJ_BAKECUR).l, d2
+	beq.s	GenTilePass_tx			; baked for this section
 	lea	(OBJ_RQ).l, a1
 	move.w	sr, -(sp)
 	move.w	#$2700, sr

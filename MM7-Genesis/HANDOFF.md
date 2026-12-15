@@ -926,3 +926,8 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Checks: parity no divergence; six covs TRAP 0 / satbad 0; perf 185/300 (unchanged).
 - Rerun all plans: `ANIM_T=.. python3 tools/tileplan.py /tmp/mm7_replan/flatST ST PLAN outdir` (stage 7 /
   plan 7 takes ~40 min), copy plan<N>.asm/_sec.asm/.json to build/plans, ./build.sh.
+
+### 2026-12-15: speed, baked-tile fast path in GenTilePass
+- New `OBJ_BAKECUR` (SRAM7F+$FBB1) = $80|current section, set once per pass by `GenObjBakeCur`.
+- GenTilePass fast path: a sprite whose tiles are all already in the current baked state is skipped; `GenTilePass_bk` compares with OBJ_BAKECUR instead of calling `GenObjBakeStale` (now unused).
+- Busy 68k cycles per tick (intro profile): 151.6k → 147.3k. Parity: no divergence. Six covs: TRAP 0, satbad 0.
