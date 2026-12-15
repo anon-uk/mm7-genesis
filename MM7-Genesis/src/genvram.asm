@@ -1826,6 +1826,8 @@ GenPlans:
 	include	"../build/plans/plan21.asm"
 ; 22: Auto's shop (generated, tools/scene_plan.py)
 	include	"../build/plans/plan22.asm"
+; 23: Password screen (generated, tools/scene_plan.py)
+	include	"../build/plans/plan23.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).

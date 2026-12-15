@@ -1531,6 +1531,9 @@ GenObjSharedL1_enb:
 	move.w	d4, d1
 	bsr	GenObjLutLW
 	moveq	#1, d3
+	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l	; scene plans (scene_plan.py): lines 2-3 hold
+	blo.s	GenObjSharedL1_egot		; sprite colours too: take the best line
+	bsr	GenObjSceneLine
 	bra.s	GenObjSharedL1_egot
 
 GenObjSharedL1_eid0:
@@ -1755,6 +1758,34 @@ GenPalLineIdUsed_n:
 GenPalLineIdUsed_no:
 	movem.l	(sp)+, d0-d3/a0-a2
 	andi.b	#$FB, ccr			; Z clear
+	rts
+
+; Scene plans: OBJ palette d1.w, its line-1 LUT at a1 with error d0.l. Tries lines
+; 2 and 3 (GenObjLutLW); a better one replaces the LUT. Out: d3 = best line.
+GenObjSceneLine:
+	movem.l	d1-d2/d4/a0-a2, -(sp)
+	move.l	d0, d4				; best error
+	movea.l	a1, a2				; LUT
+	lea	-16(sp), sp
+	moveq	#2, d2
+GenObjSceneLine_l:
+	movea.l	sp, a1
+	move.w	d2, d0
+	bsr	GenObjLutLW
+	cmp.l	d4, d0
+	bhs.s	GenObjSceneLine_n
+	move.l	d0, d4
+	move.w	d2, d3
+	move.l	(sp), (a2)
+	move.l	4(sp), 4(a2)
+	move.l	8(sp), 8(a2)
+	move.l	12(sp), 12(a2)
+GenObjSceneLine_n:
+	addq.w	#1, d2
+	cmpi.w	#4, d2
+	blo.s	GenObjSceneLine_l
+	lea	16(sp), sp
+	movem.l	(sp)+, d1-d2/d4/a0-a2
 	rts
 
 ; Weighted LUT for OBJ palette d1.w against Genesis line d0.w (0..3):

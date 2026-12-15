@@ -944,3 +944,10 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Priority: tile-line byte bit 2 = high priority (GenMapWord now `andi #7` before `ror #3`, so it lands in bit 15 at no cost). Shop BG1 is all high; GenObjAttrBuild for PLAN_SHOP puts SNES OBJ priority 1-3 in front and 0 behind, so the slot-machine reels are masked as on the SNES.
 - Left: Eddie and the reels are approximated (dynamic line 1 follows Auto). Parity no divergence; six covs clean; cov1/3/5 screenshots identical to the previous build.
 - PLAN_LAB (12) is never selected by any code; the lab is not reached by the coverage inputs (needs a Robot Master kill). Next: lab, password screen, Wily castle.
+
+## Password screen: plan 23; sprites on BG lines in scene plans (2026-12-15)
+- Password screen: BG set 124 at $1100 -> gfxconv VARIANTS (23, $FFFE, 124, $1100); `scene_plan.py --obj=1 23 ...` from SNES snapshots of the default grid and a grid with every face (input: title -> PASS WORD, then SNES Y cycles a cell; on the Genesis mdrun 'b' does it). The faces use OBJ palettes 0-4 (Mega Man 1).
+- `scene_plan.py --obj=W`: the non-Mega-Man sprite palettes' pixel colours are fitted into lines 2-3 with the BG. Runtime: `GenObjSceneLine` (objrecolor.asm, plans >= PLAN_SHOP only) tries lines 2 and 3 besides shared line 1 for each recoloured palette and keeps the lowest GenObjLutLW error. Shop re-planned with `--mm=0 --prio --obj=1` (Eddie red, reels orange).
+- Parity no divergence; six covs clean; cov1/3/5 stage screenshots identical to before.
+- Old hand-made plan 10 is still used by the title (unit116) until the password set loads.
+- Intro (In the year 20XX story): all scenes use BG set 155 ($1100) with maps 156-160; CGRAM changes per scene, so one per-tile plan needs per-scene slot sources (like tileplan sections). Not done yet.

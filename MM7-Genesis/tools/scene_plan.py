@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scene_plan.py [--mm=P] [--prio] PLAN NAME SNAPSHOT... : stage-style palette plan for a one-screen scene.
+"""scene_plan.py [--mm=P] [--prio] [--obj=W] PLAN NAME SNAPSHOT... : stage-style palette plan for a one-screen scene.
 
 For screens that are not stages but show Mega Man and other characters (Auto's shop,
 Dr. Light's lab). The plan is laid out like a stage plan (tileplan.py), so the
@@ -14,6 +14,8 @@ and line colours). Free slots show the live colour of a SNES CGRAM index, so fad
 
 Snapshots are path prefixes with .ram (SNES WRAM, CGRAM copy at $0300) and .vram.
 BG1 map at VRAM word $5000, BG2 at $5800 (each when enabled in TM = $BA), tiles at word $1000.
+--obj=W: also fit the other sprite palettes' colours (weight W per pixel) into lines 2-3;
+GenObjSceneLine maps a palette to line 1, 2 or 3, whichever fits best.
 --prio: every BG tile high priority (line bit 2), for screens where SNES OBJ priority 0
 sprites hide behind BG1 (the plan's GenObjAttrBuild rule then puts priority 1-3 in front).
 Writes build/plans/plan<PLAN>.json (for gfxconv.py --variants) and plan<PLAN>.asm.
@@ -34,15 +36,38 @@ def load(prefix):
         for k in range(1024):
             w = struct.unpack_from("<H", v, (base + k) * 2)[0]
             cells.append((w & 0x3FF, (w >> 10) & 7))
-    return v, cg, cells
+    return v, cg, cells, r
 
-def main(plan, name, prefixes, out, mm=1, prio=False):
+def obj_hist(v, r, cg, skip):
+    """OBJ palette -> Counter(colour -> pixels) of the visible sprites (OAM at $0700/$0900,
+    OBJ tiles at VRAM word $6000, small 8x8 / large 16x16)."""
+    out = collections.defaultdict(collections.Counter)
+    for k in range(128):
+        x, y, t, a = r[0x700 + k * 4:0x704 + k * 4]
+        hi = (r[0x900 + k // 4] >> (2 * (k & 3))) & 3
+        if y >= 224 and y < 240: continue
+        p = (a >> 1) & 7
+        if p == skip: continue
+        t |= (a & 1) << 8
+        n = 2 if hi & 2 else 1
+        for dy in range(n):
+            for dx in range(n):
+                tt = (t & 0x100) | ((((t >> 4) + dy) & 15) << 4) | ((t + dx) & 15)
+                off = 0x6000 * 2 + tt * 32
+                for row in range(8):
+                    for b in range(8):
+                        i = 0
+                        for pl in range(4): i |= ((v[off + (pl // 2) * 16 + row * 2 + (pl & 1)] >> (7 - b)) & 1) << pl
+                        if i: out[p][c9(cg[0x80 + p * 16 + i])] += 1
+    return out
+
+def main(plan, name, prefixes, out, mm=1, prio=False, objw=0):
     snaps = [load(p) for p in prefixes]
     cg = snaps[0][1]
     col = lambda p, i: c9(cg[p * 16 + i])
     use = collections.defaultdict(collections.Counter)     # tile -> palette -> cells
     px = {}
-    for v, _, cells in snaps:
+    for v, _, cells, _r in snaps:
         for t, p in cells:
             use[t][p] += 1
             if t not in px: px[t] = tile_px(v, t)
@@ -68,6 +93,16 @@ def main(plan, name, prefixes, out, mm=1, prio=False):
              3: {1: (c9(cg[1]), 1), 2: (c9(cg[2]), 2), 3: (c9(cg[3]), 3), 14: (WHITE, None), 15: (BLACK, None)}}
     free = {0: [], 2: list(range(1, 16)), 3: list(range(4, 14))}
     LINES = (0, 2, 3)
+    allowed = {t: LINES for t in tl}
+    if objw:                               # sprite colours on lines 2-3 (GenObjSceneLine)
+        for v, _, _, r in snaps:
+            for p, h in obj_hist(v, r, cg, mm).items():
+                key = -1 - p
+                tl.setdefault(key, collections.Counter())
+                for c, n in h.items():
+                    tl[key][c] += n * objw
+                    src.setdefault(c, 0x80 + p * 16 + [i for i in range(1, 16) if c9(cg[0x80 + p * 16 + i]) == c][0])
+                allowed[key] = (2, 3)
 
     def palette(L, chosen):                 # slot -> colour for the line
         d = {s: c for s, (c, _) in fixed[L].items()}
@@ -102,16 +137,17 @@ def main(plan, name, prefixes, out, mm=1, prio=False):
         return cur
 
     tiles = sorted(tl)
+    units_bg = [t for t in tiles if t >= 0]
     best = None
     for seed in range(8):
         rnd = random.Random(seed)
-        asg = {t: (2 if seed == 0 else rnd.choice(LINES)) for t in tiles}
+        asg = {t: (2 if seed == 0 else rnd.choice(allowed[t])) for t in tiles}
         ch = {L: fit([t for t in tiles if asg[t] == L], L) for L in LINES}
         for it in range(30):
             pals = {L: palette(L, ch[L]) for L in LINES}
             n = 0
             for t in tiles:
-                b = min(LINES, key=lambda L: cost(tl[t], pals[L]))
+                b = min(allowed[t], key=lambda L: cost(tl[t], pals[L]))
                 if b != asg[t]: asg[t] = b; n += 1
             ch = {L: fit([t for t in tiles if asg[t] == L], L) for L in LINES}
             if not n: break
@@ -124,7 +160,7 @@ def main(plan, name, prefixes, out, mm=1, prio=False):
     tot = sum(sum(h.values()) for h in tl.values())
     print(f"plan {plan} ({name}): {len(tiles)} tiles, mean error {err / tot:.2f}", file=sys.stderr)
     tj, solid = {}, {}
-    for t in tiles:
+    for t in units_bg:
         p, h = units[t]; L = asg[t]; pal = pals[L]
         rm = [0] + [min(pal, key=lambda s: dist(col(p, i), pal[s])) for i in range(1, 16)]
         Lp = L | (4 if prio else 0)          # bit 2: high priority (GenMapWord)
@@ -152,9 +188,10 @@ def main(plan, name, prefixes, out, mm=1, prio=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    mm, prio = 1, False
+    mm, prio, objw = 1, False, 0
     while a[0].startswith("--"):
         o = a.pop(0)
         if o.startswith("--mm="): mm = int(o[5:])
         elif o == "--prio": prio = True
-    main(int(a[0]), a[1], a[2:], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans"), mm, prio)
+        elif o.startswith("--obj="): objw = float(o[6:])
+    main(int(a[0]), a[1], a[2:], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans"), mm, prio, objw)
