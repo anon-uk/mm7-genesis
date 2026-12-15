@@ -931,3 +931,6 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - New `OBJ_BAKECUR` (SRAM7F+$FBB1) = $80|current section, set once per pass by `GenObjBakeCur`.
 - GenTilePass fast path: a sprite whose tiles are all already in the current baked state is skipped; `GenTilePass_bk` compares with OBJ_BAKECUR instead of calling `GenObjBakeStale` (now unused).
 - Busy 68k cycles per tick (intro profile): 151.6k → 147.3k. Parity: no divergence. Six covs: TRAP 0, satbad 0.
+- GenSprMerge compaction loop and GenSprCopy rewritten (bounds check hoisted out of the copy loop; merge pair test reads with (a0)+). Busy 147.3k → 145.1k per tick. Parity no divergence, six covs TRAP 0 / satbad 0; RAM at frame 6000 of cov1/3/5 identical to the old build except for code addresses (+38).
+- Tried and reverted: precomputed band offsets in reuse-cache records (12-byte entries). Hits got 2.7k faster but GenRcStore got 1.7k slower (many misses): net 0.6k, not worth the extra RAM.
+- Where the time goes now (68k cycles per tick, intro): busy ~145k vs ~128k per frame. Translated SNES game code ~56k; GenMetaWalkF 24k (cache-hit copy ~10k, miss loop ~6k); merge+try+drop ~10k; GenSprites 5.7k; GenSprCopy 4.9k; GenMetaWalk 4.6k; GenPaletteSlots 4.3k; GenObjStageTile 3.2k; GenDma 3.1k. Full speed needs ~17k more off every busy tick.

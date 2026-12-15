@@ -2447,19 +2447,28 @@ GenSprMerge_mg:	move.l	d0, (a1)+			; merged pair
 	lea	16(a0), a0
 	bsr	GenSprMergeDrop
 	subq.w	#2, d6
-GenSprMerge_c:	subq.w	#1, d6				; d6 = entries left at a0
-	bmi.s	GenSprMerge_cx
-	beq.s	GenSprMerge_c1
-	move.l	(a0), d0
-	cmp.l	8(a0), d0
-	bne.s	GenSprMerge_c1
-	bsr.s	GenSprMergeTry
-	bne.s	GenSprMerge_c1
-	addq.w	#1, d6
-	bra.s	GenSprMerge_mg
-GenSprMerge_c1:	move.l	(a0)+, (a1)+
+GenSprMerge_c:	subq.w	#2, d6				; d6 = entries left at a0, -2 (dbf: entries with a successor)
+	bmi.s	GenSprMerge_cl
+GenSprMerge_cp:	move.l	(a0)+, d0
+	cmp.l	4(a0), d0
+	beq.s	GenSprMerge_ct
+	move.l	d0, (a1)+
 	move.l	(a0)+, (a1)+
-	bra.s	GenSprMerge_c
+	dbf	d6, GenSprMerge_cp
+GenSprMerge_cl:	addq.w	#1, d6				; 0: the last entry is left
+	bne.s	GenSprMerge_cx
+	move.l	(a0)+, (a1)+
+	move.l	(a0)+, (a1)+
+	bra.s	GenSprMerge_cx
+GenSprMerge_ct:	subq.l	#4, a0				; same first long: try the pair
+	bsr	GenSprMergeTry
+	bne.s	GenSprMerge_cf
+	addq.w	#2, d6				; entries left from A
+	bra.s	GenSprMerge_mg
+GenSprMerge_cf:	move.l	(a0)+, (a1)+
+	move.l	(a0)+, (a1)+
+	dbf	d6, GenSprMerge_cp
+	bra.s	GenSprMerge_cl
 GenSprMerge_cx:	move.w	d7, (GEN_FCOUNT).l
 GenSprMerge_x:	movem.l	(sp)+, d0-d6/a0-a1
 GenSprMerge_r:	rts
@@ -2642,9 +2651,15 @@ GenSprCopy:
 GenSprCopy_p:
 	subq.w	#1, d1
 	bmi.s	GenSprCopy_x
+	move.w	d3, d0
+	sub.w	d6, d0				; room
+	cmp.w	d0, d1
+	blt.s	GenSprCopy_l			; all fit
+	pea	GenSprCopy_over(pc)		; copy what fits, then flag it
+	move.w	d0, d1
+	subq.w	#1, d1
+	bmi.s	GenSprCopy_x
 GenSprCopy_l:
-	cmp.w	d3, d6
-	bhs.s	GenSprCopy_over
 	move.w	(a0)+, (a1)+			; y
 	move.w	(a0)+, d0			; size << 8 | junk
 	addq.w	#1, d6
