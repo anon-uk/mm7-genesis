@@ -4,9 +4,11 @@
 tileplan.py <snapshot dir> <stage> <plan number> <out dir>
 
 Genesis lines in a stage plan:
-  line 0  SNES OBJ palette 1 (Mega Man), exact. Background tiles may use it too.
-  line 1  switched at runtime by GenObjDyn to the biggest other sprite palette on
-          screen, so background tiles never use it.
+  line 0  SNES OBJ palette 1 (Mega Man), exact. Background tiles may use its slots
+          1-3 and 10-15 only: 4-9 change with the weapon and while charging.
+  line 1  the plan's fixed sprite colours per section (objline<N>.asm, objfix.asm):
+          constant colours shared by enemies and background tiles (the "unified"
+          set), so background tiles may use them too (fixed, not live).
   line 2  the HUD's colors (OBJ palette HUD_PAL) pinned at their own indices, so the
           health bar draws exactly on line 2; the other slots are free for the BG.
   line 3  slots 1-3 BG3 text, 14 text-box white, 15 black (margins), 4-13 free.
@@ -93,17 +95,27 @@ def main(snapdir, stage, plan_no, out):
         if isinstance(key, tuple):
             _, p, n = key
             hist[key] = {p * 16 + n: {k: 64 * w for k, w in vis[key].items()}}
-    DS = [[[dist(cg[a], cg[b]) for b in range(256)] for a in range(256)] for cg in cgs]
+    # line 1: fixed colours per section from build/plans/objline<plan>.asm; source 256 + j = its slot j
+    import re
+    fx = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans", f"objline{plan_no}.asm")
+    FIX = [[c9(int(x[1:], 16)) for x in r.split(",")] for r in
+           re.findall(r"dc\.w\t(\$[0-9A-F]{4}(?:,\$[0-9A-F]{4}){15})", open(fx).read())] if os.path.exists(fx) else []
+    def fixrow(k):
+        s0 = secs[ssec[k]]
+        return FIX[s0 if s0 < len(FIX) else 0] if FIX else [(99, 99, 99)] * 16
+    DS = [[[dist(cg[a], cg[b]) for b in range(256)] + [dist(cg[a], f) for f in fixrow(k)] for a in range(256)]
+          for k, cg in enumerate(cgs)]
     NS = len(secs)
 
     # ---- lines: each slot = one source per section
     hud = sorted(i for i in hudidx if i)
     print(f"HUD (OBJ palette {HUD_PAL}) colors used: {hud}")
     o1 = max((p for p in objuse if p not in (1, HUD_PAL)), key=lambda p: objuse[p], default=4)
-    SLOTS = {0: list(range(1, 16)), 2: hud + [i for i in range(1, 16) if i not in hud], 3: list(range(4, 14))}   # 14 = text-box white, 15 = margin black
-    PIN = {0: [0x90 + i for i in range(1, 16)], 2: [0x80 + HUD_PAL * 16 + i for i in hud], 3: []}
-    CAP = {0: 15, 2: 15, 3: 10}
-    BGLINES = (0, 2, 3)
+    STABLE0 = [1, 2, 3] + list(range(10, 16))      # Mega Man's slots that no weapon changes
+    SLOTS = {0: STABLE0, 1: list(range(1, 16)), 2: hud + [i for i in range(1, 16) if i not in hud], 3: list(range(4, 14))}   # 14 = text-box white, 15 = margin black
+    PIN = {0: [0x90 + i for i in STABLE0], 1: ([256 + j for j in range(1, 16)] if FIX else []), 2: [0x80 + HUD_PAL * 16 + i for i in hud], 3: []}
+    CAP = {0: len(STABLE0), 1: 15, 2: 15, 3: 10}
+    BGLINES = (0, 1, 2, 3) if FIX else (0, 2, 3)
     cand = [a for a in range(16, 128) if a & 15]      # BG CGRAM indices as sources
 
     def scost(a, prof, src):          # src: tuple of sources per section
@@ -156,7 +168,7 @@ def main(snapdir, stage, plan_no, out):
         return H
 
     def run(g2, lloyd):
-        lines = {0: fit({}, 0)}
+        lines = {0: fit({}, 0), 1: fit({}, 1)}
         for L, grp in ((2, g2), (3, set(range(8)) - g2)):
             lines[L] = fit(pool(t for t, p in own.items() if p in grp), L, None, lloyd)
         assign = {}
@@ -240,7 +252,8 @@ def main(snapdir, stage, plan_no, out):
             for k, w in prof.items():
                 tot += w
                 if min(DS[k][a][s[ssec[k]]] for s in lines[assign[t]]) == 0: ex += w
-    print(f"OBJ palettes: 1 on line 0, {o1} on line 1 (dynamic), HUD {HUD_PAL} on line 2")
+    print(f"OBJ palettes: 1 on line 0, {o1} on line 1, HUD {HUD_PAL} on line 2; BG units per line "
+          f"{ {L: sum(1 for t in assign if assign[t] == L) for L in BGLINES} }")
     print(f"background pixels with exact color: {100 * ex / max(tot, 1):.1f}%  (units: {len(hist)})")
 
 if __name__ == "__main__":
