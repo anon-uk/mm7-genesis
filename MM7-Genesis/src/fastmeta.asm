@@ -720,6 +720,7 @@ GenMetaWalkF_sp2:
 	rts
 
 GenMetaWalkF_end:
+	jsr	GenFMerge			; side-by-side 16x16 pairs -> 32x16 (recorded too)
 	tst.b	(RC_TRY).l
 	beq.s	GenMetaWalkF_en
 	jsr	GenRcStore
@@ -730,6 +731,7 @@ GenMetaWalkF_en:
 	move.l	a2, d0				; area tally: entries + 3 * 16x16
 	sub.l	(sp), d0
 	lsr.w	#3, d0
+	add.w	(GEN_FMERGE).l, d0		; entries before merging
 	move.l	d2, d7
 	swap	d7
 	add.w	d7, d0
@@ -744,6 +746,7 @@ GenMetaWalkF_en:
 	move.l	a2, d0				; drawn = entries + GEN_FCORR
 	sub.l	(sp)+, d0
 	lsr.w	#3, d0
+	add.w	(GEN_FMERGE).l, d0		; entries before merging
 	add.w	(GEN_FCORR).l, d0
 	move.l	(sp)+, d7			; $DC at entry
 	movea.w	d7, a3
