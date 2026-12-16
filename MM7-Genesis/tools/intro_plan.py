@@ -43,7 +43,7 @@ def main(d):
         snaps = [os.path.join(d, "f%05d" % f) for f in fr if ad[f] == top][::max(1, len(fr) // 8)][:8]
         scene_plan.main(plan, name, snaps, out, mm=7 if plan == 26 else 0, objw=1, exact=ex[0] if ex else None,
                         window=0x9280 if plan == 29 else 0x9294,
-                        layers=ex[1] if len(ex) > 1 else 3)
+                        layers=ex[1] if len(ex) > 1 else 3, textpal=1)   # captions: BG3 palette 1
     groups = {}
     for plan, _, _, _, grp, *_ in SCENES: groups.setdefault(grp, []).append(plan)
     for grp, plans in groups.items():

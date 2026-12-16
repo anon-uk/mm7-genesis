@@ -26,6 +26,7 @@ import collections, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from planner import c9, dist, tile_px
 
+SOL = 1 << 16                               # key of solid tile t of SNES palette p: SOL + p * 16 + t
 STABLE0 = [1, 2, 3, 10, 11, 12, 13, 14, 15]
 WHITE, BLACK = (31, 31, 31), (0, 0, 0)
 
@@ -63,7 +64,7 @@ def obj_hist(v, r, cg, skip):
                         if i: out[p][c9(cg[0x80 + p * 16 + i])] += 1
     return out
 
-def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window=0, layers=3):
+def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window=0, layers=3, textpal=0):
     snaps = [load(p, layers) for p in prefixes]
     cg = snaps[0][1]
     col = lambda p, i: c9(cg[p * 16 + i])
@@ -75,13 +76,17 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window
             if t not in px: px[t] = tile_px(v, t)
     exact = dict(exact or [])               # SNES BG palette -> line, slot for slot
     units = {}; exact_t = {}
+    for t, pc in list(use.items()):          # solid tiles 0-15: one unit per palette used
+        if t >= 16: continue
+        del use[t]
+        for p, n in pc.items(): use[SOL + p * 16 + t] = collections.Counter({p: n})
     for t, pc in use.items():
         if pc.most_common(1)[0][0] in exact:
             exact_t[t] = pc.most_common(1)[0][0]; continue
         p = pc.most_common(1)[0][0]
         if len(pc) > 1: print(f"tile {t}: palettes {dict(pc)}, using {p}", file=sys.stderr)
         h = collections.Counter()
-        if t < 16: h[t] += 64 * sum(pc.values())
+        if t >= SOL: h[(t - SOL) % 16] += 64 * sum(pc.values())
         else:
             for i in px[t]:
                 if i: h[i] += sum(pc.values())
@@ -92,11 +97,12 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window
         for i, n in h.items():
             tl[t][col(p, i)] += n; src.setdefault(col(p, i), p * 16 + i)
     # fixed slots per line: slot -> (colour, source)
-    MM = 0x80 + 16 * mm                    # Mega Man's OBJ palette in CGRAM
-    fixed = {0: {s: (c9(cg[MM + s]), MM + s) for s in STABLE0},
+    MM = 0x80 + 16 * (mm or 0)             # Mega Man's OBJ palette in CGRAM (mm None: no Mega
+    fixed = {0: {s: (c9(cg[MM + s]), MM + s) for s in STABLE0} if mm is not None else {},   # sprite, line 0 all BG)
              2: {},
-             3: {1: (c9(cg[1]), 1), 2: (c9(cg[2]), 2), 3: (c9(cg[3]), 3), 14: (WHITE, None), 15: (BLACK, None)}}
-    free = {0: [], 2: list(range(1, 16)), 3: list(range(4, 14))}
+             3: {i: (c9(cg[textpal * 4 + i]), textpal * 4 + i) for i in (1, 2, 3)}}   # BG3 text palette
+    fixed[3].update({14: (WHITE, None), 15: (BLACK, None)})
+    free = {0: [] if mm is not None else list(range(1, 16)), 2: list(range(1, 16)), 3: list(range(4, 14))}
     LINES = (0, 2, 3)
     for P, XL in exact.items():
         fixed[XL] = {i: (col(P, i), P * 16 + i) for i in range(1, 16)}; free[XL] = []
@@ -119,6 +125,7 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window
 
     def cost(hist, pal):
         cs = list(pal.values())
+        if not cs: return 10 ** 12           # empty line (no fixed slots, nothing fitted yet)
         return sum(n * min(dist(c, x) for x in cs) for c, n in hist.items())
 
     def fit(assigned, L):
@@ -172,11 +179,11 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window
         p, h = units[t]; L = asg[t]; pal = pals[L]
         rm = [0] + [min(pal, key=lambda s: dist(col(p, i), pal[s])) for i in range(1, 16)]
         Lp = L | (4 if prio else 0)          # bit 2: high priority (GenMapWord)
-        if t < 16: solid[p * 16 + t] = [Lp, rm[t]]
+        if t >= SOL: solid[t - SOL] = [Lp, rm[(t - SOL) % 16]]
         else: tj[t] = [Lp, rm]
     for t, p in exact_t.items():
         Lp = exact[p] | (4 if prio else 0)
-        if t < 16: solid[p * 16 + t] = [Lp, t]
+        if t >= SOL: solid[t - SOL] = [Lp, (t - SOL) % 16]
         else: tj[t] = [Lp, list(range(16))]
     json.dump({"remap": {}, "owner": {}, "tiles": tj, "solid": solid},
               open(os.path.join(out, f"plan{plan}.json"), "w"))
@@ -186,7 +193,7 @@ def main(plan, name, prefixes, out, mm=1, prio=False, objw=0, exact=None, window
         for s, (c, sc) in fixed[L].items(): row[s] = sc or 0
         for s, c in zip(free[L], ch.get(L, [])): row[s] = src[c]
         for s in range(1, 16):
-            if L == 0 and s not in fixed[0]: row[s] = MM + s
+            if L == 0 and s not in fixed[0] and mm is not None: row[s] = MM + s
         srcrow[L] = row
     srcrow[1] = [0xD0 + s for s in range(16)]
     srcrow[1][0] = 0xD0

@@ -24,14 +24,24 @@ def main(d):
             r = open(os.path.join(d, "f%05d.ram" % f), "rb").read()
             if r[0xDF] == 6 and r[0xBA] == tm and r[0xAD] == 0x0F: ok.append(os.path.join(d, "f%05d" % f))
         snaps = ok[::max(1, len(ok) // 8)][:8]
-        scene_plan.main(plan, name, snaps, out, objw=1, window=0x9280 if plan == 30 else 0)
+        scene_plan.main(plan, name, snaps, out, mm=4 if plan == 12 else None, objw=1,   # lab: Mega Man is OBJ palette 4; weapon get: none
+                        window=0x9280 if plan == 30 else 0,
+                        textpal=1 if plan == 30 else 0)   # weapon get text: BG3 palette 1
+    # weapon get: no Mega Man sprite and a static plan (no GEN_DYNOBJ); its only sprites, the
+    # MEGA MAN VII logo, are OBJ palette 7: line 1 shows it slot for slot
+    fn = os.path.join(out, "plan30.asm"); a = open(fn).read().split("\n")
+    a[3] = "\tdc.b\t" + ",".join("$%02X" % (0xF0 + i) for i in range(16))
+    open(fn, "w").write("\n".join(a))
     # one table for both (gfxconv.py: plan 30 uses plan 12's); the few tiles both scenes
     # show take the weapon get's line and remap (the portrait is the larger picture)
-    union = {}
-    for p, _, _ in SCENES: union.update(json.load(open(os.path.join(out, f"plan{p}.json")))["tiles"])
+    # Maps are converted when their set loads (under plan 12), so the solid tiles 0-15 are
+    # joined too: the lab (BG2) uses SNES palettes 0, 2-5, the portrait (BG1) 0, 6, 7.
+    union, sol = {}, {}
+    for p, _, _ in SCENES:
+        j = json.load(open(os.path.join(out, f"plan{p}.json"))); union.update(j["tiles"]); sol.update(j["solid"])
     for p, _, _ in SCENES:
         fn = os.path.join(out, f"plan{p}.json"); j = json.load(open(fn))
-        j["tiles"] = dict(union)
+        j["tiles"] = dict(union); j["solid"] = dict(sol)
         json.dump(j, open(fn, "w"))
 
 if __name__ == "__main__":

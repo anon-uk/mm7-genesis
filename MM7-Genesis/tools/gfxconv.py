@@ -189,6 +189,8 @@ VARIANTS = [   # (plan number, stage, set, SNES VRAM word address the set's tile
     (27, 0xFFFE, 161, 0x1100),  # intro: Wily's lab tiles
     (28, 0xFFFE, 167, 0x1100),  # intro: city tiles
     (12, 0xFFFE, 142, 0x1100),  # Dr. Light's lab + weapon get BG tiles (tools/lab_plan.py)
+    (12, 0xFFFE, 181, None),    # weapon get portrait map (BG1): converted with the lab plan's lines
+    (12, 0xFFFE, 143, None),    # lab map (BG2)
 ]   # dest None: the set is not recolored, loading it only switches to the plan
 
 def build_variants(outdir):
@@ -242,10 +244,15 @@ def build_variants(outdir):
         # 128 bytes for solid tiles 0-15: [SNES palette * 16 + tile] -> line << 4 | slot. Read by GenMapWord.
         tabs = {plan: tl for plan, stage, s, name, n, tl in recs if tl}
         f.write("GenPlanTiles:\t\t\t\t; per plan: tile -> line table, or 0\n")
-        alias = {30: 12}   # weapon get: the lab's tile table (one tile set, joined tables, lab_plan.py)
+        # weapon get: the lab's tile lines (one tile set, joined tables, lab_plan.py), its own solid tiles
+        for a, b in {30: 12}.items():
+            if b in tabs:
+                pj = json.load(open(os.path.join(outdir, "..", "plans", f"plan{a}.json")))
+                sol = bytearray([0xFF] * 128)
+                for k, (L, slot) in pj.get("solid", {}).items(): sol[int(k)] = L << 4 | slot
+                tabs[a] = bytes(tabs[b][:1024]) + bytes(sol)
         for plan in range(32):
-            t = plan if plan in tabs else alias.get(plan)
-            f.write(f"\tdc.l\t{'TileLines%d' % t if t in tabs else 0}\n")
+            f.write(f"\tdc.l\t{'TileLines%d' % plan if plan in tabs else 0}\n")
         for plan, tl in tabs.items():
             f.write(f"TileLines{plan}:\n")
             for k in range(0, 1024 + 128, 32): f.write("\tdc.b\t" + ",".join(str(x) for x in tl[k:k + 32]) + "\n")

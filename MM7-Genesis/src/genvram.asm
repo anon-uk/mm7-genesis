@@ -1616,6 +1616,11 @@ GenSetPlan:					; d0 = plan number
 	jsr	GenQCacheInv
 	move.b	d0, (GEN_PLAN).l
 	move.b	#1, (GEN_MMPAL).l		; Mega Man's OBJ palette: 1, but 0 in Auto's shop
+	cmpi.b	#PLAN_LAB, d0			; lab: Mega Man is OBJ palette 4
+	bne.s	GenSetPlan_nl
+	move.b	#4, (GEN_MMPAL).l
+	bra.s	GenSetPlan_mm
+GenSetPlan_nl:
 	cmpi.b	#PLAN_SHOP, d0			; and in the intro story (plans 24-29)
 	beq.s	GenSetPlan_m0
 	cmpi.b	#PLAN_INTRO, d0
@@ -1667,6 +1672,8 @@ GenSetPlan_pn:	dbf	d0, GenSetPlan_pin
 	blo.s	GenSetPlan_dyn
 	cmpi.b	#PLAN_LAB, d0			; lab (generated scene plan): dynamic sprites too
 	beq.s	GenSetPlan_dyn
+	cmpi.b	#PLAN_WGET, d0			; weapon get: static (logo sprites exact on line 1)
+	beq.s	GenSetPlan_ndyn
 	cmpi.b	#13, d0			; generated stage plans (13..): sprite line 1 follows the screen too
 	blo.s	GenSetPlan_ndyn
 GenSetPlan_dyn:
@@ -2069,7 +2076,9 @@ GenPaletteSlots_nomath:
 	st	(GEN_PALREADY).l
 	tst.b	(GEN_DYNOBJ).l			; stage plans: line 3 slot 14 = text-box white,
 	bne.s	GenPaletteSlots_boxw
-	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; Dr. Light's Lab also uses text-box white
+	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; lab and weapon get (scene plans) too
+	beq.s	GenPaletteSlots_boxw
+	cmpi.b	#PLAN_WGET, (GEN_PLAN).l
 	bne.s	GenPaletteSlots_x
 GenPaletteSlots_boxw:				; dimmed with the screen brightness
 	moveq	#0, d0
