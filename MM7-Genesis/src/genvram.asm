@@ -1851,6 +1851,9 @@ GenPlans:
 ; game changed CGRAM ($C9), the palette plan changed (GEN_FLAGS bit 0) or the
 ; brightness changed. v-blank only DMAs it (GenPalUpload).
 GenPalPrepare:
+	bsr.s	GenPalPrepare_0
+	bra	GenWaterPrep			; water palette split (water.asm)
+GenPalPrepare_0:
 	bclr	#0, (GEN_FLAGS).l
 	bne.s	GenPalPrepare_go
 	tst.b	(W+$C9).w
@@ -1894,6 +1897,7 @@ GenPalUpload:
 	ori.w	#$9700, d0
 	move.w	d0, (a6)
 	move.l	#$C0000080, (a6)		; CRAM DMA to $0000
+	bra	GenWaterNrm			; copy for the water split (water.asm)
 GenPalUpload_x:	rts
 
 GenCramCacheInv:
@@ -3264,18 +3268,10 @@ GenSatDma_t2:
 	move.w	d0, (GEN_HDST).l
 	move.w	SATB_H(a2), d0
 	move.w	d0, (GEN_HLINE).l
-	subq.w	#1, d0				; interrupt at the end of line H-1
-	ori.w	#$8A00, d0
-	lea	(VDP_CTRL).l, a6
-	move.w	d0, (a6)
-	move.w	#$8014, (a6)			; H-int on
-	rts
+	bra	GenHIntArm			; + the water split (water.asm)
 GenSatDma_noh:
 	clr.w	(GEN_HLEN).l
-	lea	(VDP_CTRL).l, a6
-	move.w	#$8004, (a6)			; H-int off
-	move.w	#$8AFF, (a6)
-	rts
+	bra	GenHIntArm
 
 	if SATCHECK
 ; Test build: VRAM entries 0 .. n1-1 must equal table 1 (a2) after GenSatDma's

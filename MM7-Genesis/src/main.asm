@@ -294,6 +294,7 @@ ExcCommon:
 	include	"genvram.asm"
 	include	"objrecolor.asm"
 	include	"textbox.asm"
+	include	"water.asm"
 	include	"fastmeta.asm"
 	include	"objperm.asm"
 	include	"bg3lut.asm"

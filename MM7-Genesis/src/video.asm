@@ -177,6 +177,7 @@ VInt_frame_qc:
 	clr.b	(W+$CF).w
 	clr.b	(W+$D0).w
 CODE_C0040A:
+	bsr	GenWaterVbl			; water palette split (water.asm)
 	; $AD = SNES $2100: bit 7 forced blank, bits 0-3 brightness
 	move.b	(W+$AD).w, d0
 	move.w	#$8174, d1			; display on
@@ -192,22 +193,43 @@ CODE_C0040A_samebright:				; (brightness changes: GenPalPrepare)
 	movem.l	(sp)+, d0-d7/a0-a6
 	movea.l	(GEN_VSP).l, sp
 	rte
-; H-int: mid-screen sprite entries (GenSprPartition / GenSatDma).
+; H-int: mid-screen sprite entries (GenSprPartition / GenSatDma) and the water
+; palette split (water.asm). GenHIntArm lists the fires: line.w, reg 10.b,
+; action.b (bit 0 = sprite entries, bit 1 = water colours).
 HInt:
-	tst.w	(GEN_HLEN).l
-	beq.s	HInt_x
+	tst.b	(GEN_HON).l
+	beq	HInt_x
 	move.l	sp, (GEN_HSP).l
 	lea	(GEN_HSTACK).l, sp
 	movem.l	d0-d7/a0-a6, -(sp)
 	moveq	#0, d0				; only at the split line, in the display: an
 	move.b	(VDP_CTRL+4).l, d0		; interrupt left pending is taken as soon as
 	cmpi.w	#224, d0			; v-blank enables it; ignore that one (the
-	bhs.s	HInt_r				; counter fires again at the right line)
+	bhs	HInt_r				; counter fires again at the right line)
 	addq.w	#2, d0
-	cmp.w	(GEN_HLINE).l, d0
-	blo.s	HInt_r
+	moveq	#0, d1
+	move.b	(GEN_HSTEP).l, d1
+	cmp.b	(GEN_HON).l, d1
+	bhs	HInt_r				; all fires done
+	lea	(GEN_HFIRE).l, a0
+	lsl.w	#2, d1
+	adda.w	d1, a0
+	cmp.w	(a0), d0
+	blo	HInt_r				; early: wait for the right line
+	addq.b	#1, (GEN_HSTEP).l
 	move.b	d0, (GENRAM+$13C).l		; debug: line it ran at (+2)
-	move.w	#$8AFF, (VDP_CTRL).l
+	move.w	#$8A00, d0
+	move.b	2(a0), d0
+	move.w	d0, (VDP_CTRL).l		; interval after the next fire
+	move.b	3(a0), d7
+	btst	#1, d7
+	beq.s	HInt_nw
+	jsr	GenWaterHint
+HInt_nw:
+	btst	#0, d7
+	beq	HInt_r
+	tst.w	(GEN_HLEN).l
+	beq	HInt_r
 	movea.l	(GEN_HSRC).l, a0
 	move.w	(GEN_HDST).l, d0
 	move.w	(GEN_HLEN).l, d4

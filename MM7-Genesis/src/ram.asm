@@ -89,6 +89,13 @@ GEN_BOXNEW	equ	GENRAM+$23DE	; byte: target BG3 source row prepared by GenWindowP
 GEN_PREPCB	equ	GENRAM+$23DF	; byte: W+$CB size already prepared by GenVblPrepare
 GEN_PREPCC	equ	GENRAM+$23E0	; byte: W+$CC size already prepared by GenVblPrepare
 GEN_PREPCD	equ	GENRAM+$23E2	; word: W+$CD/$CE size already prepared by GenVblPrepare
+GEN_WATY	equ	GENRAM+$23E6	; word: water split line, 0 = whole screen, -1 = none (water.asm)
+GEN_WATC	equ	GENRAM+$23E8	; word: water colour, halved (Genesis)
+GEN_WATCL	equ	GENRAM+$23EA	; word: GEN_WATC the tinted copy was built with, -1 = stale
+GEN_HON		equ	GENRAM+$23EC	; byte: H-int fires this frame (GenHIntArm)
+GEN_HSTEP	equ	GENRAM+$23ED	; byte: fires done
+GEN_WATDIRTY	equ	GENRAM+$23EE	; byte: CRAM holds tinted colours
+GEN_HFIRE	equ	GENRAM+$23F0	; 4 * 4 bytes: line.w, reg 10 value.b, action.b
 GEN_OBJ2USED	equ	GENRAM+$23E4	; word: bytes staged in GEN_SATBACK overflow buffer
 SATB_N1		equ	0
 SATB_S0		equ	2
@@ -146,8 +153,10 @@ RC_NOSP		equ	SRAM7F+$C81E	; byte: this call split or dropped a piece
 RC_D5		equ	SRAM7F+$C81F	; byte: $15 at the call (debug)
 RC_R0		equ	SRAM7F+$C820	; region 0 ($C820-$D40F)
 RC_R0E		equ	SRAM7F+$D410
-RC_R1		equ	SRAM7F+$D410	; region 1 ($D410-$DFFF)
-RC_R1E		equ	SRAM7F+$E000
+RC_R1		equ	SRAM7F+$D410	; region 1 ($D410-$DEFF)
+RC_R1E		equ	SRAM7F+$DF00
+GEN_CRAMNRM	equ	SRAM7F+$DF00	; 128 bytes: colours last uploaded in v-blank (water.asm)
+GEN_CRAMWAT	equ	SRAM7F+$DF80	; 128 bytes: the same, tinted by the water (water.asm)
 GEN_OBJBUF	equ	SRAM7F+$FBC0	; $7F:FBC0-$FFBF (unused): 1024-byte OBJ DMA staging buffer
 OBJBUF_MAX	equ	1024
 SPRLIST_MAX	equ	128
