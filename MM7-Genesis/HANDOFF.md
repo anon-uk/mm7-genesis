@@ -960,3 +960,9 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Fixed-colour maths (camera flashes, trial tint) now also with $C5 set for plans >= PLAN_INTRO; CRAM entry 0 (backdrop = letterbox) is kept.
 - Checks: parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 stage screenshots identical; title after the intro identical to the boot title.
 - Open: (1) the SNES camera-flash sprites in the trial are not drawn on the Genesis (no OAM entries; also before this change). (2) sprites crossing the picture's bottom edge show over the captions (SNES masks them with a window; Genesis would need opaque high-priority window cells). (3) the trial crowd is grey-brown, the SNES shows it browner.
+
+## Speed: cache-hit loop, palette key (2026-12-16)
+- rcache.asm GenMetaWalkF_hl: band table biased once before the loop (`lea -112*16(a5),a0`), so each entry indexes it with the Genesis y directly (no subi/lea per entry). objrecolor.asm GenPalSum (OBJ palette cache key for GenObjSharedL1) sums 16 colour words instead of 32 bytes.
+- Busy per tick 137.1k -> 136.1k; 204 ticks per 300 frames (was 201). Parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 screenshots identical.
+- Tick lengths in the perf section (frames 900-1200 of in_play): 115 ticks of 1 frame, 80 of 2, 8 of 3. Rendering is ~80k of the 136k (sprite pipeline ~47k), game logic ~55k (block lookup CODE_C1070E family ~10k). Remaining wins in single routines are ~1k each; see the frameskip question below.
+- Open decision for the owner: skip the sprite build (fused walk + SAT) on ticks that run late, so the game logic keeps 60 ticks/s and sprites update at 30 Hz in heavy scenes. Not done.

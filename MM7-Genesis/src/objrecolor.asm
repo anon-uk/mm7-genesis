@@ -1867,10 +1867,8 @@ GenPalSum:
 	lea	(W+$0400).w, a0			; CGRAM $80 = OBJ palette 0
 	adda.w	d0, a0
 	moveq	#0, d0
-	moveq	#32-1, d2
-GenPalSum_l:	moveq	#0, d1
-	move.b	(a0)+, d1
-	add.w	d1, d0
+	moveq	#16-1, d2			; 16 colour words (a cache key only)
+GenPalSum_l:	add.w	(a0)+, d0
 	rol.w	#3, d0
 	dbf	d2, GenPalSum_l
 	movem.l	(sp)+, d1-d2/a0

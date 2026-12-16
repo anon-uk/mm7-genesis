@@ -78,6 +78,7 @@ GenMetaWalkF_hit:				; a6 = record
 	lsl.w	#2, d0
 	adda.w	d0, a1
 	subq.w	#1, d6
+	lea	-112*16(a5), a0			; band rows by Genesis y (= Y + 16 + 112)
 GenMetaWalkF_hl:
 	move.l	(a6)+, d0			; Genesis y | size word
 	move.l	d0, (a2)+
@@ -85,22 +86,22 @@ GenMetaWalkF_hl:
 	move.l	(a6)+, d7			; tile | attr, x
 	move.l	d7, (a2)+
 	move.l	d7, (a4)+
-	move.w	d0, d7
+	move.w	d0, d7				; size word
 	swap	d0
-	subi.w	#112, d0			; band row of Y + 16
 	lsl.w	#4, d0
-	lea	(a5,d0.w), a0
-	move.w	(a0), d0
-	addq.w	#1, (a3,d0.w)			; start band
 	cmpi.w	#$0100, d7
 	bhs.s	GenMetaWalkF_h16
-	move.w	2(a0), d0
-	addq.w	#1, 64(a3,d0.w)			; end band (8x8)
+	move.w	2(a0,d0.w), d7
+	addq.w	#1, 64(a3,d7.w)			; end band (8x8)
+	move.w	(a0,d0.w), d7
+	addq.w	#1, (a3,d7.w)			; start band
 	dbf	d6, GenMetaWalkF_hl
 	jmp	GenMetaWalkF_en
 GenMetaWalkF_h16:
-	move.w	4(a0), d0
-	addq.w	#1, 64(a3,d0.w)			; end band (16x16)
+	move.w	4(a0,d0.w), d7
+	addq.w	#1, 64(a3,d7.w)			; end band (16x16)
+	move.w	(a0,d0.w), d7
+	addq.w	#1, (a3,d7.w)			; start band
 	dbf	d6, GenMetaWalkF_hl
 	jmp	GenMetaWalkF_en
 
