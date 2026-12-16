@@ -966,3 +966,10 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Busy per tick 137.1k -> 136.1k; 204 ticks per 300 frames (was 201). Parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 screenshots identical.
 - Tick lengths in the perf section (frames 900-1200 of in_play): 115 ticks of 1 frame, 80 of 2, 8 of 3. Rendering is ~80k of the 136k (sprite pipeline ~47k), game logic ~55k (block lookup CODE_C1070E family ~10k). Remaining wins in single routines are ~1k each; see the frameskip question below.
 - Open decision for the owner: skip the sprite build (fused walk + SAT) on ticks that run late, so the game logic keeps 60 ticks/s and sprites update at 30 Hz in heavy scenes. Not done.
+
+## Speed: native hot paths in translated code (2026-12-16, owner's permission)
+- unit117 CODE_C106DE (block probe at object + ($27,x , $28,x), via C106CE/C106D4): native fast path that builds X/Y bytewise with ADDX (no byte-swap rotates, no re-reads of $00-$03) and joins the original code at the new label CODE_C1070E_map. Same RAM ($00-$05, $0C-$0F) and registers. Direct entries C106EB/C10703/C1070E keep the original code.
+- unit107 CODE_C02AA7 (16x16 block -> 4 tile words into the ($18)/($1C) VRAM-update buffers while scrolling): native loop with the pointers in registers and 2-byte copies; final $02/$0E/$18/$1C and A/X/Y as before (d5-d7/a2-a3 saved).
+- unit112 CODE_C03EE0: object X/Y minus camera with SUB/SUBX on bytes.
+- Busy per tick 136.1k -> 132.2k; 209 ticks per 300 frames (was 204). Parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 screenshots identical; stages 1/5/9/C at 1500/2500 frames: same scenes (1/5 differ only by timing, the faster ROM is further along).
+- Next candidates (k cycles/tick): the object-class runners in unit139 (C3074A/C30770/C307FD/C30819/C30886/C308B4, ~4.6 together: per-slot TCD/TDC and width masks), C1044D 1.2, C0093E 1.0, C105F0 1.0, C03C9E 0.8, C021A3 0.7, C0243A 0.6.

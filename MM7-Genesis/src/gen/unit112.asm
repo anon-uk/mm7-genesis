@@ -160,20 +160,20 @@ CODE_C03EDF:
 ; palette/priority, tile base; then JMP (DATA_C03F2E,x) on the flip bits.
 CODE_C03EE0:
 	lea	(W).w, a4
-	move.b	$06(a4,d1.w), d0		; LDA $05,x
-	lsl.w	#8, d0
-	move.b	$05(a4,d1.w), d0
-	LDW	(W+$D8).w, d3
-	sub.w	d3, d0				; SEC : SBC $D8
-	ror.w	#8, d0
-	move.w	d0, (W+$00).w
-	move.b	$09(a4,d1.w), d0		; LDA $08,x
-	lsl.w	#8, d0
-	move.b	$08(a4,d1.w), d0
-	LDW	(W+$DA).w, d3
-	sub.w	d3, d0				; SEC : SBC $DA
-	ror.w	#8, d0
-	move.w	d0, (W+$02).w
+	move.b	$05(a4,d1.w), d0		; LDA $05,x : SEC : SBC $D8 (bytewise, SUBX)
+	sub.b	(W+$D8).w, d0
+	move.b	d0, (W+$00).w
+	move.b	$06(a4,d1.w), d0
+	move.b	(W+$D9).w, d3
+	subx.b	d3, d0
+	move.b	d0, (W+$01).w
+	move.b	$08(a4,d1.w), d0		; LDA $08,x : SEC : SBC $DA
+	sub.b	(W+$DA).w, d0
+	move.b	d0, (W+$02).w
+	move.b	$09(a4,d1.w), d0
+	move.b	(W+$DB).w, d3
+	subx.b	d3, d0
+	move.b	d0, (W+$03).w
 	moveq	#0, d2				; LDA $13,x : AND #$00FF : *3
 	move.b	$13(a4,d1.w), d2
 	move.w	d2, d3

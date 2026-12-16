@@ -286,9 +286,55 @@ CODE_C106D4:					; D = object
 	lea	(W).w, a5			; TCD
 CODE_C106DE:
 	lea	(W).w, a4
-	move.b	$27(a4,d1.w), d0		; LDA $27,x : AND #$FF : sign-extend
-	ext.w	d0
-CODE_C106EB:
+	; Genesis fast path (same RAM and registers as C106EB..C1070E below): the
+	; position words are built bytewise with ADDX, no byte-swapping rotates.
+	move.b	$27(a4,d1.w), d0		; X = $05,x + (signed) $27,x
+	smi	d2
+	move.b	$05(a4,d1.w), d3
+	add.b	d0, d3				; X low, carry -> X
+	move.b	$06(a4,d1.w), d0
+	addx.b	d2, d0				; X high
+	move.b	d3, (W+$00).w			; $00 (LE)
+	move.b	d0, (W+$01).w
+	moveq	#$0F, d2
+	and.b	d3, d2
+	addq.b	#1, d2
+	move.b	d2, (W+$0C).w			; $0C = (X & $F) + 1
+	clr.b	(W+$0D).w
+	andi.w	#$1F, d0			; X_hi & $1F
+	andi.w	#$F0, d3
+	lsr.w	#3, d3
+	movea.w	d3, a0				; (X_lo & $F0) >> 3
+	move.b	$28(a4,d1.w), d2		; Y = $08,x + (signed) $28,x
+	smi	d3
+	add.b	$08(a4,d1.w), d2		; Y low, carry -> X
+	move.b	$09(a4,d1.w), d1		; (MOVE keeps X)
+	addx.b	d3, d1				; Y high
+	move.b	d2, (W+$02).w
+	move.b	d1, (W+$03).w
+	moveq	#$0F, d3
+	and.b	d2, d3
+	addq.b	#1, d3
+	move.b	d3, (W+$0E).w			; $0E = (Y & $F) + 1
+	clr.b	(W+$0F).w
+	andi.w	#$1F, d1			; ((Y_hi & $1F) << 5) | (X_hi & $1F)
+	lsl.w	#5, d1
+	or.w	d0, d1
+	lea	(W+$2000).w, a4
+	moveq	#0, d0
+	move.b	(a4,d1.w), d0			; room
+	add.b	d0, d0
+	move.b	d0, (W+$05).w			; $04 = (room << 9) + ((X_lo & $F0) >> 3)
+	move.w	a0, d3
+	move.b	d3, (W+$04).w
+	lsl.w	#8, d0
+	add.w	d3, d0
+	andi.w	#$00F0, d2
+	add.w	d2, d2
+	add.w	d0, d2				; X = $04 + ((Y_lo & $F0) << 1)
+	move.w	d2, d1
+	bra	CODE_C1070E_map
+CODE_C106EB:					; direct entry: d0 = X offset (word)
 	move.b	$06(a4,d1.w), d3		; CLC : ADC $05,x
 	lsl.w	#8, d3
 	move.b	$05(a4,d1.w), d3
@@ -339,6 +385,7 @@ CODE_C1070E:
 	andi.w	#$00F0, d0
 	add.w	d0, d0
 	add.w	d0, d1				; X = $04 + ((Y_lo&$F0)<<1), always even
+CODE_C1070E_map:
 	move.w	d1, d0				; LDA.l $7E2800,x (16-bit LE, even)
 	addi.w	#$2800, d0
 	bcs.s	CODE_C1070E_7f

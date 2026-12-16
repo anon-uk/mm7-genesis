@@ -384,89 +384,69 @@ CODE_C02A7F:
 	STW	d0, (W+$0006).w			; STA.w $0006
 	jsr	CODE_C02C20			; (X = $04 must come back as on the SNES)
 CODE_C02AA7:
-	LDW	(W+$00).w, d0			; LDA $00 : AND #$00F0 : LSR x4
-	andi.w	#$00F0, d0
-	lsr.w	#4, d0
-	STW	d0, (W+$0E).w
-	LDW	(W+$02).w, d0			; LDA $02 : AND #$00F0
-	andi.w	#$00F0, d0
-	LDW	(W+$0E).w, d3
-	add.w	d3, d0				; CLC : ADC $0E
-	add.w	d0, d0				; ASL
-	move.w	d0, d2				; TAY
-	LDW	(W+$20).w, d3			; LDA ($20),y  (bank $7E)
-	add.w	d2, d3
-	bsr	CODE_C0274D_p7e
-	move.b	1(a0), d0
-	lsl.w	#8, d0
-	move.b	(a0), d0
-	lsl.w	#3, d0				; ASL x3
-	move.w	d0, d2				; TAY
-	moveq	#0, d0				; [$E7] long pointer + Y
+	; Genesis native loop (same RAM and A/X/Y as the SNES loop, checked by
+	; syncdiff): per 16x16 block, map word ($20),y -> 4 tile words [$E7] + word*8
+	; copied to ($18), ($1C), ($18), ($1C). Pointers kept in registers.
+	movem.l	d5-d7/a2-a3, -(sp)
+	LDW	(W+$00).w, d5			; $0E = ($00 & $F0) >> 4
+	andi.w	#$00F0, d5
+	lsr.w	#4, d5
+	STW	d5, (W+$0E).w
+	LDW	(W+$02).w, d6			; $02 (Y)
+	LDW	(W+$18).w, d7
+	swap	d7
+	LDW	(W+$1C).w, d7
+	swap	d7				; d7 = ($1C) << 16 | ($18)
+	LDW	(W+$20).w, d3
+	movea.w	d3, a3				; ($20) (low word used)
+	moveq	#0, d0				; [$E7] long pointer
 	move.b	(W+$E9).w, d0
 	swap	d0
 	move.b	(W+$E8).w, d0
 	lsl.w	#8, d0
 	move.b	(W+$E7).w, d0
+	movea.l	d0, a2
+CODE_C02AA7_l:
+	move.w	d6, d0				; ($02 & $F0) + $0E, * 2
+	andi.w	#$00F0, d0
+	add.w	d5, d0
+	add.w	d0, d0
+	move.w	a3, d3				; LDA ($20),y (bank $7E)
+	add.w	d0, d3
+	eori.w	#$8000, d3
+	move.l	#WRAM7E, d0
+	move.w	d3, d0
+	movea.l	d0, a0
+	move.b	1(a0), d0
+	lsl.w	#8, d0
+	move.b	(a0), d0
+	lsl.w	#3, d0				; ASL x3 : TAY
+	move.w	d0, d2
 	moveq	#0, d3
 	move.w	d2, d3
+	move.l	a2, d0
 	add.l	d3, d0
 	jsr	GenSnesPtr
-	movea.l	a0, a1				; a1 = [$E7],y source
-	move.b	1(a1), d0			; LDA [$E7],y
-	lsl.w	#8, d0
-	move.b	(a1), d0
-	LDW	(W+$18).w, d3			; STA ($18)
-	bsr	CODE_C0274D_p7e
-	move.b	d0, (a0)
-	move.w	d0, d4
-	lsr.w	#8, d4
-	move.b	d4, 1(a0)
-	LDW	(W+$18).w, d3			; INC $18 : INC $18
-	addq.w	#2, d3
-	STW	d3, (W+$18).w
-	move.b	3(a1), d0			; INY x2 : LDA [$E7],y
-	lsl.w	#8, d0
-	move.b	2(a1), d0
-	LDW	(W+$1C).w, d3			; STA ($1C)
-	bsr	CODE_C0274D_p7e
-	move.b	d0, (a0)
-	move.w	d0, d4
-	lsr.w	#8, d4
-	move.b	d4, 1(a0)
-	LDW	(W+$1C).w, d3			; INC $1C : INC $1C
-	addq.w	#2, d3
-	STW	d3, (W+$1C).w
-	move.b	5(a1), d0			; INY x2 : LDA [$E7],y
-	lsl.w	#8, d0
-	move.b	4(a1), d0
-	LDW	(W+$18).w, d3			; STA ($18)
-	bsr	CODE_C0274D_p7e
-	move.b	d0, (a0)
-	move.w	d0, d4
-	lsr.w	#8, d4
-	move.b	d4, 1(a0)
-	LDW	(W+$18).w, d3			; INC $18 : INC $18
-	addq.w	#2, d3
-	STW	d3, (W+$18).w
-	move.b	7(a1), d0			; INY x2 : LDA [$E7],y
-	lsl.w	#8, d0
-	move.b	6(a1), d0
-	addq.w	#6, d2				; Y after the three INY pairs
-	LDW	(W+$1C).w, d3			; STA ($1C)
-	bsr	CODE_C0274D_p7e
-	move.b	d0, (a0)
-	move.w	d0, d4
-	lsr.w	#8, d4
-	move.b	d4, 1(a0)
-	LDW	(W+$1C).w, d3			; INC $1C : INC $1C
-	addq.w	#2, d3
-	STW	d3, (W+$1C).w
-	LDW	(W+$02).w, d0			; LDA $02 : CLC : ADC #$0010
-	addi.w	#$0010, d0
-	STW	d0, (W+$02).w
+	movea.l	a0, a1				; a1 = [$E7],y
+	rept	4				; STA ($18) / ($1C) alternately, INC x2
+	move.l	#WRAM7E, d0
+	move.w	d7, d0
+	eori.w	#$8000, d0
+	movea.l	d0, a0
+	move.b	(a1)+, (a0)
+	move.b	(a1)+, 1(a0)
+	addq.w	#2, d7
+	swap	d7
+	endr
+	addi.w	#$0010, d6			; $02 += $10
 	subq.w	#1, d1				; DEX
-	bne	CODE_C02AA7
+	bne	CODE_C02AA7_l
+	addq.w	#6, d2				; Y after the three INY pairs
+	STW	d6, (W+$02).w
+	STW	d7, (W+$18).w
+	swap	d7
+	STW	d7, (W+$1C).w
+	movem.l	(sp)+, d5-d7/a2-a3
 	move.b	(W+$CE).w, d3			; (operand $CD loaded first)
 	lsl.w	#8, d3
 	move.b	(W+$CD).w, d3
