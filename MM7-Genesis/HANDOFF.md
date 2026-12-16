@@ -1001,3 +1001,18 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Debug ROM: stages 1-8 have a "LIGHT LAB - WEAPON GET" entry after BOSS (Down past the boss); it starts the stage and sets `$E0` = 4 (stage clear: lab, weapon get, password).
 - Post-stage password faces (not fixed): up to 16 portraits in 6 SNES OBJ palettes (51 colours) share about 15-20 Genesis colours, so the fit depends on which faces are shown; a fix needs per-row palette changes (H-int) or a new layout.
 - Checked: parity no divergence, six covs TRAP 0 / satbad 0, cov1/3/5 screenshots identical.
+
+## Stage colours: joint enemy+BG line 1 tried, not adopted (2026-12-16)
+- Question: can stage BG colours improve? Findings: tiles drawn with more than one palette are rare
+  (0% on most stages, 4.4% stage 4, 3.4% stage A), so per-tile/per-section tables would barely help.
+  The limit is the colour budget (Junk Man cp0: 47 distinct SNES colours on screen vs ~37 on the Genesis).
+- Tried: line 1 (the fixed enemy line) chosen jointly from enemy and BG pixels. `tools/objline.py` env
+  `BGW` (BG weight relative to sprites, default 0 = unchanged); `tools/tileplan.py` env `OBJLINE`
+  (path of the objline file, default build/plans/objline<N>.asm). Both default off: ROM unchanged.
+- Results at BGW 0.25 (BGW 0.5/1.0 gave no more BG gain and cost more sprite accuracy; 0.1 gave none),
+  static/animated BG mean error, base -> joint, and enemy sprite exact %:
+  only Junk Man (plan 6) is a clear win on the numbers (static 0.86 -> 0.51, sprites 99.0 -> 97.8%).
+  Plans 3, 5, 7, 14, 18, 20 gain less on BG than they lose on sprites; 4, 15, 16, 21 get worse; 13, 17, 19 ~equal.
+- Junk Man in-game check (cp0-2 vs SNES): floor stripe closer, trucks still not green, but the cp0 crusher
+  window gets an orange blotch and the cp2 boss-room purple pipes turn grey. Not adopted.
+- Baseline re-runs (stage's ANIM settings from the re-plan section) reproduce the committed plans byte for byte.

@@ -122,7 +122,7 @@ def main(snapdir, stage, plan_no, out):
     if os.environ.get("TP_DRY"): return
     # line 1: fixed colours per section from build/plans/objline<plan>.asm; source 256 + j = its slot j
     import re
-    fx = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans", f"objline{plan_no}.asm")
+    fx = os.environ.get("OBJLINE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "plans", f"objline{plan_no}.asm")
     FIX = [[c9(int(x[1:], 16)) for x in r.split(",")] for r in
            re.findall(r"dc\.w\t(\$[0-9A-F]{4}(?:,\$[0-9A-F]{4}){15})", open(fx).read())] if os.path.exists(fx) else []
     def fixrow(k):

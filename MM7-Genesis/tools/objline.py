@@ -80,6 +80,33 @@ def main(snapdir, stage, plan_no, out):
                             c = w16(r, 0x300 + (0x80 + p * 16 + q) * 2) & 0x7FFF
                             h[c] = h.get(c, 0) + 1
                             hi[(c, q)] = hi.get((c, q), 0) + 1
+    # BGW > 0 (joint plan): the background's visible pixel colours count too, scaled so they weigh
+    # BGW times the sprites' in each section; line 1 then also carries colours the BG lines lack
+    bgw = float(os.environ.get("BGW", 0))
+    if bgw:
+        bg = {}
+        for vf in sorted(glob.glob(os.path.join(snapdir, "*.vram")))[::3]:
+            r = open(vf[:-5] + ".ram", "rb").read()
+            if r[0xDF] != 6 or r[0xB73] != stage or r[0xAD] != 0x0F: continue
+            v = open(vf, "rb").read(); h = bg.setdefault(r[SECTION], {}); cache = {}
+            for base, sx, sy, bit in ((0x5000, 0xAE, 0xB0, 1), (0x5800, 0xB2, 0xB4, 2)):
+                if not r[0xBA] & bit: continue
+                X, Y = w16(r, sx), w16(r, sy)
+                for cy in range(28):
+                    for cx in range(32):
+                        x = ((X >> 3) + cx) & 63; y = ((Y >> 3) + cy) & 31
+                        w = w16(v, (base + (x >> 5) * 1024 + y * 32 + (x & 31)) * 2)
+                        t, p = w & 0x3FF, (w >> 10) & 7
+                        if t < 16:
+                            if t: c = w16(r, 0x300 + (p * 16 + t) * 2) & 0x7FFF; h[c] = h.get(c, 0) + 64
+                            continue
+                        if t not in cache: cache[t] = tile_px(v, t)
+                        for q in cache[t]:
+                            if q: c = w16(r, 0x300 + (p * 16 + q) * 2) & 0x7FFF; h[c] = h.get(c, 0) + 1
+        for s, h in bg.items():
+            sp = sum(per.get(s, {}).values()) or 1; tb = sum(h.values()) or 1
+            ps = per.setdefault(s, {})
+            for c, n in h.items(): ps[c] = ps.get(c, 0) + n * bgw * sp / tb
     allh = {}
     for h in per.values():
         for c, n in h.items(): allh[c] = allh.get(c, 0) + n
