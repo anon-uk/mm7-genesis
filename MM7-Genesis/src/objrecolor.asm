@@ -1531,8 +1531,11 @@ GenObjSharedL1_enb:
 	move.w	d4, d1
 	bsr	GenObjLutLW
 	moveq	#1, d3
-	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l	; scene plans (scene_plan.py): lines 2-3 hold
-	blo.s	GenObjSharedL1_egot		; sprite colours too: take the best line
+	cmpi.b	#PLAN_LAB, (GEN_PLAN).l	; scene plans (scene_plan.py, the lab and >= shop):
+	beq.s	GenObjSharedL1_esc		; lines 2-3 hold sprite colours too: take the best line
+	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l
+	blo.s	GenObjSharedL1_egot
+GenObjSharedL1_esc:
 	bsr	GenObjSceneLine
 	bra.s	GenObjSharedL1_egot
 

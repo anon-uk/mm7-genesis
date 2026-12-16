@@ -95,6 +95,7 @@ GEN_WATCL	equ	GENRAM+$23EA	; word: GEN_WATC the tinted copy was built with, -1 =
 GEN_HON		equ	GENRAM+$23EC	; byte: H-int fires this frame (GenHIntArm)
 GEN_HSTEP	equ	GENRAM+$23ED	; byte: fires done
 GEN_WATDIRTY	equ	GENRAM+$23EE	; byte: CRAM holds tinted colours
+GEN_WINCLR	equ	GENRAM+$23EF	; byte: GenWindow clears window rows 20-27 (lab -> weapon get)
 GEN_HFIRE	equ	GENRAM+$23F0	; 4 * 4 bytes: line.w, reg 10 value.b, action.b
 GEN_OBJ2USED	equ	GENRAM+$23E4	; word: bytes staged in GEN_SATBACK overflow buffer
 SATB_N1		equ	0

@@ -431,6 +431,43 @@ GenPalMap:
 ; ---------------------------------------------------------------------------
 GenScroll:
 	lea	(VDP_DATA).l, a1
+	; Layer off on the SNES (TM $BA): the Genesis can't disable a plane, so on
+	; non-stage mode-1 screens such as Dr. Light's lab (TM $16: BG1 off, BG2 lab) and the weapon get screen (TM $15:
+	; BG2 off, BG1 portrait) the hidden plane shows the other plane's map with the
+	; same scroll: identical pixels drawn twice. Its own map stays in VRAM.
+	moveq	#0, d4				; 0 both, 1 hide A (BG1), 2 hide B (BG2)
+	move.w	#$8230, d0			; plane A map $C000
+	move.w	#$8407, d1			; plane B map $E000
+	cmpi.b	#6, (W+$DF).w			; game mode, not a stage (stages keep the
+	bne.s	GenScroll_tm			; sprite recolour of GEN_DYNOBJ), BG mode 1
+	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; (the lab plans are dynamic-sprite ones)
+	beq.s	GenScroll_md
+	cmpi.b	#PLAN_WGET, (GEN_PLAN).l
+	beq.s	GenScroll_md
+	tst.b	(GEN_DYNOBJ).l
+	bne.s	GenScroll_tm
+GenScroll_md:
+	moveq	#7, d2
+	and.b	(W+$C6).w, d2
+	subq.b	#1, d2
+	bne.s	GenScroll_tm
+	moveq	#3, d2
+	and.b	(W+$BA).w, d2
+	subq.b	#1, d2
+	beq.s	GenScroll_hb			; BG1 alone
+	subq.b	#1, d2
+	bne.s	GenScroll_tm
+	moveq	#1, d4				; BG2 alone: A shows B's map
+	move.w	#$8238, d0
+	bra.s	GenScroll_tm
+GenScroll_hb:
+	moveq	#2, d4				; B shows A's map
+	move.w	#$8406, d1
+GenScroll_tm:
+	move.w	d0, (a6)
+	move.w	d1, (a6)
+	tst.b	d4
+	bne	GenScroll_flat
 	btst	#0, (W+$C7).w			; HDMA channel 0 enabled?
 	beq	GenScroll_flat
 	cmpi.b	#$0F, (W+$0922).w		; target = $210F (BG2HOFS)?
@@ -500,11 +537,35 @@ GenScroll_flat:
 	LDW	(W+$AE).w, d0
 	neg.w	d0
 	addi.w	#32, d0
+	LDW	(W+$B2).w, d1
+	neg.w	d1
+	addi.w	#32, d1
+	cmpi.b	#1, d4
+	bne.s	GenScroll_fh2
+	move.w	d1, d0				; A hidden: B's scroll
+GenScroll_fh2:
+	cmpi.b	#2, d4
+	bne.s	GenScroll_fh
+	move.w	d0, d1				; B hidden: A's scroll
+GenScroll_fh:
 	move.w	d0, (a1)
-	LDW	(W+$B2).w, d0
-	neg.w	d0
-	addi.w	#32, d0
+	move.w	d1, (a1)
+	move.l	#$40000010, (a6)
+	LDW	(W+$B0).w, d0
+	addq.w	#1, d0				; SNES shows line V+1 at the top
+	LDW	(W+$B4).w, d1
+	addq.w	#1, d1
+	cmpi.b	#1, d4
+	bne.s	GenScroll_fv2
+	move.w	d1, d0
+GenScroll_fv2:
+	cmpi.b	#2, d4
+	bne.s	GenScroll_fv
+	move.w	d0, d1
+GenScroll_fv:
 	move.w	d0, (a1)
+	move.w	d1, (a1)
+	rts
 GenScroll_v:
 	move.l	#$40000010, (a6)
 	LDW	(W+$B0).w, d0

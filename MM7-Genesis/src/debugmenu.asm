@@ -27,6 +27,12 @@ GenDebugStage_x:
 GenDebugCp:					; after CODE_C00C81 clears $0B74
 	tst.b	(DBG_CP).l
 	bpl.s	GenDebugCp_x			; nothing pending (or already used)
+	btst	#6, (DBG_CP).l			; LIGHT LAB: stage state 4 = CODE_C00D8F,
+	beq.s	GenDebugCp_cp			; the stage-clear path (CODE_C00DB2 ->
+	clr.b	(DBG_CP).l			; CODE_C05B30 A=0: lab + weapon get)
+	move.b	#$04, (W+$E0).w
+	rts
+GenDebugCp_cp:
 	andi.b	#$7F, (DBG_CP).l
 	move.b	(DBG_CP).l, (W+$0B74).w
 GenDebugCp_x:	rts
@@ -86,6 +92,8 @@ DebugMenu_l:
 	lea	DbgCpMax, a1
 	cmp.b	(a1,d6.w), d5
 	beq.s	DebugMenu_cp
+	lea	DbgCpLab, a0
+	bhi.s	DebugMenu_cp			; past the boss room: the lab
 	lea	DbgCpN, a0			; patch the digit in a RAM copy
 	lea	(GEN_OBJBUF).l, a1		; (unused before the game starts)
 	movea.l	a1, a2
@@ -117,7 +125,15 @@ DebugMenu_u:
 	tst.w	d6
 	bmi.s	DebugMenu_d
 	lea	DbgCpMax, a1
-	cmp.b	(a1,d6.w), d5
+	moveq	#0, d0
+	move.b	(a1,d6.w), d0
+	cmpi.w	#1, d6				; stages 1-8 (Robot Masters): + the lab
+	blo.s	DebugMenu_dm
+	cmpi.w	#8, d6
+	bhi.s	DebugMenu_dm
+	addq.w	#1, d0
+DebugMenu_dm:
+	cmp.w	d0, d5
 	bhs.s	DebugMenu_d
 	addq.w	#1, d5
 DebugMenu_d:
@@ -139,6 +155,13 @@ DebugMenu_n:
 	bra	DebugMenu_l
 DebugMenu_go:
 	move.b	d6, (DBG_STAGE).l
+	tst.w	d6
+	bmi.s	DebugMenu_go2
+	lea	DbgCpMax, a1
+	cmp.b	(a1,d6.w), d5
+	bls.s	DebugMenu_go2
+	moveq	#$40, d5			; the lab (bit 6)
+DebugMenu_go2:
 	ori.b	#$80, d5			; pending until GenDebugCp
 	move.b	d5, (DBG_CP).l
 	clr.w	(DBG_GAVE).l			; no weapons given by the cheat yet
@@ -338,9 +361,10 @@ DbgTxtTab:
 	dc.l	DbgS_7, DbgS_8, DbgS_9, DbgS_A, DbgS_B, DbgS_C, DbgS_D
 DbgTxtTitle:	dc.b	"DEBUG - STAGE SELECT",0
 DbgTxtHelp:	dc.b	"LEFT-RIGHT: STAGE   START: PLAY",0
-DbgTxtHelp3:	dc.b	"UP-DOWN: CHECKPOINT OR BOSS",0
+DbgTxtHelp3:	dc.b	"UP-DOWN: CHECKPOINT BOSS LAB",0
 DbgCpStart:	dc.b	"< START >",0
 DbgCpBoss:	dc.b	"< BOSS >",0
+DbgCpLab:	dc.b	"< LIGHT LAB - WEAPON GET >",0
 DbgCpN:		dc.b	"< CHECKPOINT 0 >",0
 DbgTxtHelp2:	dc.b	"FULL HP - NO HITS - 9 LIVES",0
 DbgTxtBlank:	dc.b	"                                ",0

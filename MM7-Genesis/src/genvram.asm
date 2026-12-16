@@ -1620,6 +1620,8 @@ GenSetPlan:					; d0 = plan number
 	beq.s	GenSetPlan_m0
 	cmpi.b	#PLAN_INTRO, d0
 	blo.s	GenSetPlan_mm
+	cmpi.b	#PLAN_WGET, d0			; weapon get (30): not an intro plan
+	beq.s	GenSetPlan_mm
 GenSetPlan_m0:	clr.b	(GEN_MMPAL).l
 	cmpi.b	#PLAN_TRIAL, d0			; intro trial: line 0 is BG palette 4, the sprites
 	bne.s	GenSetPlan_mm			; go to line 1 (no OBJ palette 7 there)
@@ -1663,6 +1665,8 @@ GenSetPlan_pn:	dbf	d0, GenSetPlan_pin
 	blo.s	GenSetPlan_ndyn
 	cmpi.b	#PLAN_PAUSE, d0
 	blo.s	GenSetPlan_dyn
+	cmpi.b	#PLAN_LAB, d0			; lab (generated scene plan): dynamic sprites too
+	beq.s	GenSetPlan_dyn
 	cmpi.b	#13, d0			; generated stage plans (13..): sprite line 1 follows the screen too
 	blo.s	GenSetPlan_ndyn
 GenSetPlan_dyn:
@@ -1706,7 +1710,8 @@ PLAN_PAUSE	equ	8			; Weapons / Pause menu (BG1/3/4/6)
 PLAN_STAGESEL	equ	9			; Stage Select (BG1/2/4 + OBJ0 cursor)
 PLAN_PASSWORD	equ	10			; Password screen (OBJ1 portraits, BG1 sky, BG4 cabinet, BG6 LED)
 PLAN_TITLE	equ	11			; Title screen (BG1 logo, BG3 VII/triangle, BG4 text, OBJ0 CAPCOM/cursor)
-PLAN_LAB	equ	12			; Dr. Light's Lab / Weapon Get (OBJ4 sprites, BG4 giant portrait, BG2 sky/lab, BG3 grey + text)
+PLAN_LAB	equ	12			; Dr. Light's lab (generated, lab_plan.py; BG tile set 142, TM $16)
+PLAN_WGET	equ	30			; weapon get screen (same tile set, TM $15: BG1 portrait)
 PLAN_STAGE5	equ	21			; stage $5 (generated)
 PLAN_INTRO	equ	24			; intro story: 24-29 (generated, tools/intro_plan.py; tile/map sets switch)
 PLAN_TRIAL	equ	26			; intro: trial (BG1 + hidden BG2 newspaper)
@@ -1803,15 +1808,8 @@ GenPlans:
 	dc.b	$00,$41,$42,$43,$44,$45,$46,$47,$48,$49,$4A,$4B,$4C,$4D,$4E,$4F
 	dc.b	$00,$81,$82,$83,$84,$85,$86,$87,$88,$89,$8A,$8B,$8C,$8D,$8E,$8F
 	dc.w	$0000
-; 12: Dr. Light's Lab / Weapon Get - line 0 = OBJ4 (Mega Man/Dr. Light sprites),
-;     line 1 = BG4 (giant Mega Man weapon-color portrait), line 2 = BG3 (lab grey walls/monitors),
-;     line 3 = BG5 (blue sky + black text slot 1 / grey AA slot 2 / white dialogue box slot 14)
-	dc.b	3,3,3,2,1,3,2,2, 3,3,3,3,3,3,3,3, 0,0,0,0,0,0,0,0
-	dc.b	$00,$C1,$C2,$C3,$C4,$C5,$C6,$C7,$C8,$C9,$CA,$CB,$CC,$CD,$CE,$CF
-	dc.b	$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$4A,$4B,$4C,$4D,$4E,$4F
-	dc.b	$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$3A,$3B,$3C,$3D,$3E,$3F
-	dc.b	$50,$01,$02,$53,$54,$55,$56,$57,$58,$59,$5A,$5B,$5C,$5D,$31,$5F
-	dc.w	$0000
+; 12: Dr. Light's lab (generated, tools/lab_plan.py; set 142 switches to it)
+	include	"../build/plans/plan12.asm"
 	even
 
 ; 13: stage $4 (generated)
@@ -1843,6 +1841,8 @@ GenPlans:
 	include	"../build/plans/plan27.asm"
 	include	"../build/plans/plan28.asm"
 	include	"../build/plans/plan29.asm"
+; 30: weapon get screen (generated, tools/lab_plan.py; GenWindowPrepare: plan 12 with TM $15)
+	include	"../build/plans/plan30.asm"
 ; ---------------------------------------------------------------------------
 ; Palette upload: each Genesis slot takes the SNES color named in GEN_SLOTSRC,
 ; scaled by the SNES master brightness ($AD & 15).
@@ -2069,7 +2069,7 @@ GenPaletteSlots_nomath:
 	st	(GEN_PALREADY).l
 	tst.b	(GEN_DYNOBJ).l			; stage plans: line 3 slot 14 = text-box white,
 	bne.s	GenPaletteSlots_boxw
-	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; Dr. Light's Lab / Weapon Get also uses text-box white
+	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; Dr. Light's Lab also uses text-box white
 	bne.s	GenPaletteSlots_x
 GenPaletteSlots_boxw:				; dimmed with the screen brightness
 	moveq	#0, d0
@@ -2135,6 +2135,25 @@ Round5to3:
 ; conversion so GEN_BOX is current) and GenWindow (v-blank, VDP writes + compose).
 GenWindowPrepare:
 	move.b	(GEN_PLAN).l, d0
+	cmpi.b	#PLAN_LAB, d0			; lab (TM $16) <-> weapon get (TM $15): one tile set,
+	beq.s	GenWindowPrepare_lab		; two plans (tools/lab_plan.py)
+	cmpi.b	#PLAN_WGET, d0
+	bne.s	GenWindowPrepare_nl
+GenWindowPrepare_lab:
+	moveq	#PLAN_LAB, d1
+	cmpi.b	#$15, (W+$BA).w
+	bne.s	GenWindowPrepare_lt
+	moveq	#PLAN_WGET, d1
+GenWindowPrepare_lt:
+	cmp.b	d1, d0
+	beq.s	GenWindowPrepare_go
+	cmpi.b	#PLAN_WGET, d1			; to the weapon get: clear the lab's text box
+	bne.s	GenWindowPrepare_lc		; (window rows 20-27, GenWindow)
+	st	(GEN_WINCLR).l
+GenWindowPrepare_lc:
+	move.b	d1, d0
+	bra.s	GenWindowPrepare_sw
+GenWindowPrepare_nl:
 	cmpi.b	#PLAN_INTRO, d0			; intro plans live while the intro runs ($DF = 2);
 	blo.s	GenWindowPrepare_go		; it ends (or start is pressed) into the title
 	cmpi.b	#2, (W+$DF).w
@@ -2163,6 +2182,8 @@ GenWindowPrepare_go:
 	beq	GenWindowPrepare_off
 	cmpi.b	#$0A, (GEN_BG3SC).l
 	bne	GenWindowPrepare_plan
+	cmpi.b	#PLAN_WGET, (GEN_PLAN).l	; weapon get: BG3 (grey, "YOU GET" text) in the
+	beq	GenWindowPrepare_plan		; plan's window, the whole screen
 	cmpi.b	#PLAN_INTRO, (GEN_PLAN).l	; intro story: captions in the plan's window (rows 20-27)
 	bhs	GenWindowPrepare_plan
 	tst.b	(GEN_DYNOBJ).l			; stage: text box at the bottom (rows 20-27)
@@ -2214,6 +2235,19 @@ GenWindowPrepare_x:
 
 GenWindow:
 	lea	(VDP_CTRL).l, a6
+	tst.b	(GEN_WINCLR).l			; weapon get: the lab's BG3 (bubble, box) goes, rows
+	beq.s	GenWindow_nc			; 0-27, columns 4-35 (0-3 and 36-39: black margin)
+	sf	(GEN_WINCLR).l
+	movem.l	d0/d4/d7, -(sp)
+	move.w	#VRAM_WINDOW+4*2, d0
+	moveq	#28-1, d7
+GenWindow_cl:
+	moveq	#64, d4
+	bsr	GenDmaFill
+	addi.w	#128, d0
+	dbf	d7, GenWindow_cl
+	movem.l	(sp)+, d0/d4/d7
+GenWindow_nc:
 	move.w	#$9102, (a6)			; left 32 px: window (black margin, GenWindowMargin)
 	move.w	(GEN_BOXWIN).l, (a6)
 	tst.b	(GEN_BOX).l

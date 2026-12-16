@@ -188,6 +188,7 @@ VARIANTS = [   # (plan number, stage, set, SNES VRAM word address the set's tile
     (26, 0xFFFE, 159, None),    # intro: trial scene map, plan switch only
     (27, 0xFFFE, 161, 0x1100),  # intro: Wily's lab tiles
     (28, 0xFFFE, 167, 0x1100),  # intro: city tiles
+    (12, 0xFFFE, 142, 0x1100),  # Dr. Light's lab + weapon get BG tiles (tools/lab_plan.py)
 ]   # dest None: the set is not recolored, loading it only switches to the plan
 
 def build_variants(outdir):
@@ -241,7 +242,10 @@ def build_variants(outdir):
         # 128 bytes for solid tiles 0-15: [SNES palette * 16 + tile] -> line << 4 | slot. Read by GenMapWord.
         tabs = {plan: tl for plan, stage, s, name, n, tl in recs if tl}
         f.write("GenPlanTiles:\t\t\t\t; per plan: tile -> line table, or 0\n")
-        for plan in range(32): f.write(f"\tdc.l\t{'TileLines%d' % plan if plan in tabs else 0}\n")
+        alias = {30: 12}   # weapon get: the lab's tile table (one tile set, joined tables, lab_plan.py)
+        for plan in range(32):
+            t = plan if plan in tabs else alias.get(plan)
+            f.write(f"\tdc.l\t{'TileLines%d' % t if t in tabs else 0}\n")
         for plan, tl in tabs.items():
             f.write(f"TileLines{plan}:\n")
             for k in range(0, 1024 + 128, 32): f.write("\tdc.b\t" + ",".join(str(x) for x in tl[k:k + 32]) + "\n")
