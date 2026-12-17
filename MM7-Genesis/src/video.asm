@@ -620,9 +620,8 @@ GenScroll4_va:	move.w	d1, (a1)
 	; HDMA streams: a2/d5 = BG1 (table, lines left), a3/d6 = BG2
 	suba.l	a2, a2
 	suba.l	a3, a3
-	tst.b	(W+$C7).w
-	beq	GenScroll4_flat
-	lea	(W+$0920).w, a0
+	lea	(W+$0920).w, a0		; slot flags, not $C7: the NMI enables a new
+					; slot (and copies $098A -> $094A) before the frame shows
 	moveq	#6-1, d1
 GenScroll4_sl:	tst.b	(a0)
 	beq.s	GenScroll4_sn
@@ -638,7 +637,10 @@ GenScroll4_sl:	tst.b	(a0)
 	move.b	3(a0), d0
 	cmpi.w	#$1F00, d0
 	bhs.s	GenScroll4_sn
-	lea	(W).w, a2
+	cmpi.w	#$094A, d0			; the band table: its source (CODE_C003AB copies it)
+	bne.s	GenScroll4_s0
+	move.w	#$098A, d0
+GenScroll4_s0:	lea	(W).w, a2
 	adda.w	d0, a2
 	bra.s	GenScroll4_sn
 GenScroll4_s2:	cmpi.b	#$42, 1(a0)			; indirect BG2HOFS via DATA_809365
@@ -741,11 +743,12 @@ GenScroll4_f2:	move.w	d0, (a1)
 	movem.l	(sp)+, d5-d7/a2-a3
 	rts
 
-; Boss intro start (CODE_C035CA): BG2's lower 32x32 screen (the starfield,
-; plane B columns 32-63) is copied over columns 0-31 (the stage select grid, no
-; longer shown), so a 32-wide SNES map wraps onto itself on the 64-wide plane.
-; One row at a time with interrupts off (the VDP address must not change under
-; us); keeps all registers.
+; Boss intro, stars on (CODE_C036A9, after GenSetPlan(PLAN_STAGE)): BG2's lower
+; 32x32 screen (the starfield, plane B columns 32-63) is copied over columns 0-31
+; (the stage select grid, no longer shown), so a 32-wide SNES map wraps onto
+; itself on the 64-wide plane; line 2 = BG palette 4, line 3 = BG palette 1 with
+; the navy in slot 3. One row at a time with interrupts off (the VDP address
+; must not change under us); keeps all registers.
 GenStarMirror:
 	movem.l	d0-d4/a0-a1, -(sp)
 	lea	(VDP_CTRL).l, a0
@@ -785,6 +788,31 @@ GenStarMirror_wr:	move.w	(a0)+, (a1)
 	addq.w	#1, d3
 	cmpi.w	#32, d3
 	blo.s	GenStarMirror_r
+	lea	(GEN_SLOTSRC+32).l, a0		; line 2 = BG palette 4 (stars, band edges),
+	moveq	#$40, d0			; line 3 = BG palette 1 with the navy in slot 3
+GenStarMirror_l2:	move.b	d0, (a0)+
+	addq.b	#1, d0
+	cmpi.b	#$50, d0
+	blo.s	GenStarMirror_l2
+	moveq	#$10, d0
+GenStarMirror_l3:	move.b	d0, (a0)+
+	addq.b	#1, d0
+	cmpi.b	#$20, d0
+	blo.s	GenStarMirror_l3
+	move.b	#$1B, (GEN_SLOTSRC+48+3).l
+	jsr	GenCramCacheInv
+	bset	#0, (GEN_FLAGS).l		; re-upload the palette
+	jsr	GenQCacheInv			; planes changed outside the queues
+	movem.l	(sp)+, d0-d4/a0-a1
+	rts
+
+; Boss intro start (CODE_C035CA, stage select plan still on for the grid): the
+; band's navy solid tile (plan 9: tile 3 on line 0) moves to line 3, whose slot 3
+; (a cursor colour; no cursor during the intro) shows the navy $1B.
+GenBandNavy:
+	movem.l	d0-d4/a0-a1, -(sp)
+	lea	(VDP_CTRL).l, a0
+	lea	(VDP_DATA).l, a1
 	moveq	#0, d3				; plane A columns 32-63 (the band): the navy
 GenStarMirror_a:				; solid tile (plan 9: tile 3 line 0) to line 3
 	move.w	sr, -(sp)
@@ -823,21 +851,10 @@ GenStarMirror_awr:	move.w	(a0)+, (a1)
 	addq.w	#1, d3
 	cmpi.w	#32, d3
 	blo.s	GenStarMirror_a
-	lea	(GEN_SLOTSRC+32).l, a0		; line 2 = BG palette 4 (stars, band edges),
-	moveq	#$40, d0			; line 3 = BG palette 1 with the navy in slot 3
-GenStarMirror_l2:	move.b	d0, (a0)+
-	addq.b	#1, d0
-	cmpi.b	#$50, d0
-	blo.s	GenStarMirror_l2
-	moveq	#$10, d0
-GenStarMirror_l3:	move.b	d0, (a0)+
-	addq.b	#1, d0
-	cmpi.b	#$20, d0
-	blo.s	GenStarMirror_l3
 	move.b	#$1B, (GEN_SLOTSRC+48+3).l
 	jsr	GenCramCacheInv
 	bset	#0, (GEN_FLAGS).l		; re-upload the palette
-	jsr	GenQCacheInv			; planes changed outside the queues
+	jsr	GenQCacheInv
 	movem.l	(sp)+, d0-d4/a0-a1
 	rts
 

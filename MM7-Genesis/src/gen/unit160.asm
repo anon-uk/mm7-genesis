@@ -98,11 +98,9 @@ DATA_C035BE_68k:
 
 ; -- CODE_C035CA: Boss Intro substate 0 (music & HDMA wipe setup) -----------
 CODE_C035CA:
-	moveq	#PLAN_STAGE, d0			; Genesis: exit PLAN_STAGESEL for Boss Intro sprites & BG
-	jsr	GenSetPlan
-	jsr	GenStarMirror			; Genesis: starfield into plane B columns 0-31 too (video.asm)
-	move.b	(W+$0B73).w, d0
-	cmpi.b	#$06, d0
+	jsr	GenBandNavy			; Genesis: the grid keeps PLAN_STAGESEL during the wipe
+	move.b	(W+$0B73).w, d0			; (the plan changes at the flash, CODE_C036A9);
+	cmpi.b	#$06, d0			; the band's navy now (video.asm)
 	bne.s	CODE_C035DF
 	move.b	(W+$00A2).w, d0
 	andi.b	#$80, d0
@@ -217,6 +215,9 @@ CODE_C036A8:
 	rts
 
 CODE_C036A9:
+	moveq	#PLAN_STAGE, d0			; Genesis: stars from here on: exit PLAN_STAGESEL for the
+	jsr	GenSetPlan			; boss sprites, starfield into plane B columns 0-31,
+	jsr	GenStarMirror			; band/star colours (video.asm)
 	move.b	#$06, d0
 	move.b	d0, $02(a5)
 	moveq	#$38, d2
