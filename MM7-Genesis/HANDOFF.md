@@ -1016,3 +1016,16 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Junk Man in-game check (cp0-2 vs SNES): floor stripe closer, trucks still not green, but the cp0 crusher
   window gets an orange blotch and the cp2 boss-room purple pipes turn grey. Not adopted.
 - Baseline re-runs (stage's ANIM settings from the re-plan section) reproduce the committed plans byte for byte.
+
+## Speed: sprite frameskip (2026-12-17, owner's choice)
+- Owner chose the open "skip the sprite build on late ticks" option. `GenSprTick` (fuse.asm, called from
+  CODE_C000D3 in place of GenSprites): if the beam is already on line `SPRSKIP_LINE` (150, macros.asm) to 223
+  when the tick reaches the sprite conversion, GenSprites is skipped and the last sprite table stays on
+  screen; never two ticks in a row (GEN_FLAGS bit 7). Render only: game state is untouched (parity no
+  divergence). The fused list built in a skipped tick is still converted by the next tick if it builds none.
+- perf.sh 207 -> 218 ticks/300 frames (threshold 120: 219, 170: 214, 190: 207; skipping every other tick
+  regardless: 221; no GenSprites at all: 244). Most of the tick is before the conversion (game logic ~55k,
+  fused walker ~28k), so this lever is limited; full speed needs the walker cost cut as well.
+- Not caught by the usual checks: covs and rendercmp run overclocked, where no tick is late. Checked at
+  normal speed: Shade Man cp0 frames 1700-1711 and the intro highway 1040-1051, no garbled sprites.
+- Checks: parity no divergence; six covs TRAP 0 / satbad 0.

@@ -303,3 +303,25 @@ GenFuseRemap_x:	movem.l	(sp)+, d0-d2/d7/a0-a1
 	rts
 
 	include	"fusetabs.asm"
+
+; Sprite frameskip (owner's choice, 2026-12-17). End of a game tick: GenSprites
+; converts the SNES OAM / fused list into the Genesis sprite table. When the beam
+; is already past SPRSKIP_LINE, that work would push the tick past its frame
+; (the next tick then starts a frame late), so the conversion is skipped and the
+; last table stays on screen; never two ticks in a row. Render only: game state
+; is not touched (the list built this tick is still converted next tick if
+; that tick builds none).
+GenSprTick:
+	bclr	#7, (GEN_FLAGS).l		; skipped last tick: run now
+	bne.s	GenSprTick_run
+	move.w	d0, -(sp)
+	move.b	(VDP_HV).l, d0			; beam line (v-blank lines read >= 224)
+	cmpi.b	#SPRSKIP_LINE, d0
+	blo.s	GenSprTick_r0
+	cmpi.b	#224, d0
+	bhs.s	GenSprTick_r0
+	move.w	(sp)+, d0
+	bset	#7, (GEN_FLAGS).l
+	rts
+GenSprTick_r0:	move.w	(sp)+, d0
+GenSprTick_run:	jmp	GenSprites

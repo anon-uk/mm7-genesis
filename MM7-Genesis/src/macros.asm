@@ -40,6 +40,8 @@ STWB	macro	src, lo, hi
 ; VDP
 VDP_DATA	equ	$C00000
 VDP_CTRL	equ	$C00004
+VDP_HV		equ	$C00008		; HV counter: high byte = line
+SPRSKIP_LINE	equ	150		; sprite frameskip: GenSprites skipped from this line on (sched.asm)
 VRAM_W	macro	addr			; set VDP to write VRAM at \addr (const)
 	move.l	#$40000000|((\addr&$3FFF)<<16)|(\addr>>14), (VDP_CTRL).l
 	endm

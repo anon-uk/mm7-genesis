@@ -87,7 +87,7 @@ CODE_C000C5:
 	blo.s	CODE_C000B7
 	bra.s	CODE_C000A0
 CODE_C000D3:
-	jsr	GenSprites			; Genesis: OAM mirror -> sprite table (frame complete)
+	jsr	GenSprTick			; Genesis: OAM mirror -> sprite table (frame complete)
 	jsr	GenVblPrepare			; Genesis: convert VRAM/inline queues to DMA list
 	clr.b	(W+$D4).w
 	move.b	(W+$90).w, d0
