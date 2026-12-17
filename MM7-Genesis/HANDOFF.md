@@ -1048,3 +1048,14 @@ colours wrong on ladders etc. Owner gave permission for the work.
   this 10.1 (the unchanged lower room: 15.2).
 - Checks: parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 shots unchanged by this change;
   perf 218/300.
+
+## Speech bubbles at the top (2026-12-17)
+- SNES dialogues on the intro highway, the Wily stages and in Dr. Light's lab are a white bubble at the
+  top: fixed colour (white, ramping as it opens) added inside the colour window (CGWSEL bits 4-5 = 1,
+  CGADSUB add with backdrop). The Genesis showed the text box at the bottom (rows 20-27).
+- `GenBubbleUp` (textbox.asm): Z when that maths setup is on; GenWindowPrepare then uses the top box
+  (rows 0-7, GEN_BOXUP), as already done for Auto's shop. The colour is not checked (it ramps).
+  The box is a full-width rectangle, not the SNES rounded bubble; the health bar sprite draws over its
+  left edge on the intro highway.
+- Checks: parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 shots unchanged. Lab checked on the
+  debug ROM (box at the top, the lab floor now visible), intro highway cp0 frames 1350/1650.

@@ -437,3 +437,20 @@ GenBoxCompose_next:
 GenBoxCompose_x:
 	movem.l	(sp)+, d0-d7/a0-a2/a6
 	rts
+
+; Z set when the SNES draws its dialogue as the white speech bubble at the top
+; (intro highway, Wily stages, Dr. Light's lab): fixed colour white added inside
+; the colour window (CGWSEL bits 4-5 = 1: maths only inside it, CGADSUB adds
+; BG1/BG2/backdrop). The Genesis box then goes to rows 0-7 as in Auto's shop.
+; The colour itself is not checked: it ramps up and down as the bubble opens.
+GenBubbleUp:
+	move.w	d0, -(sp)
+	moveq	#$30, d0
+	and.b	(W+$BC).w, d0
+	cmpi.b	#$10, d0
+	bne.s	GenBubbleUp_x
+	move.b	(W+$BD).w, d0			; add (bit 7 clear), backdrop in the maths
+	andi.b	#$A0, d0
+	cmpi.b	#$20, d0
+GenBubbleUp_x:	movem.w	(sp)+, d0			; (movem keeps the flags)
+	rts

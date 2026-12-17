@@ -2205,7 +2205,10 @@ GenWindowPrepare_box:
 	move.w	#$9280|BOX_ROW, (GEN_BOXWIN).l
 	sf	(GEN_BOXUP).l
 	cmpi.b	#PLAN_SHOP, (GEN_PLAN).l	; Auto's shop: the bubble is in the upper half,
-	bne.s	GenWindowPrepare_bdn		; the characters stand on the bottom rows
+	beq.s	GenWindowPrepare_bup		; the characters stand on the bottom rows
+	bsr	GenBubbleUp			; SNES white bubble at the top (textbox.asm)
+	bne.s	GenWindowPrepare_bdn
+GenWindowPrepare_bup:
 	move.w	#$9200|BOX_ROWS, (GEN_BOXWIN).l	; window rows 0-7
 	st	(GEN_BOXUP).l
 GenWindowPrepare_bdn:
