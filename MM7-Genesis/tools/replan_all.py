@@ -65,6 +65,7 @@ def main():
     from find_bg_set import find_sets
     for st in stages:
         plan = P[st]; flat = record(st) if rec else f"{ROOT}/flat{st:02X}"
+        subprocess.run([sys.executable, "tools/levelsnaps.py", flat, f"{st:X}"], check=True)   # whole-level coverage
         out = f"{ROOT}/out{plan}"; os.makedirs(out, exist_ok=True)
         r = subprocess.run([sys.executable, "tools/tileplan.py", flat, str(st), str(plan), out], capture_output=True, text=True)
         tail = r.stdout.strip().splitlines()
