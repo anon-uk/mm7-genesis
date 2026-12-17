@@ -438,6 +438,8 @@ GenScroll:
 	moveq	#0, d4				; 0 both, 1 hide A (BG1), 2 hide B (BG2)
 	move.w	#$8230, d0			; plane A map $C000
 	move.w	#$8407, d1			; plane B map $E000
+	bsr	GenShadeMode			; Shade Man overlay: plane B shows A (water.asm)
+	beq.s	GenScroll_hb
 	cmpi.b	#6, (W+$DF).w			; game mode, not a stage (stages keep the
 	bne.s	GenScroll_tm			; sprite recolour of GEN_DYNOBJ), BG mode 1
 	cmpi.b	#PLAN_LAB, (GEN_PLAN).l		; (the lab plans are dynamic-sprite ones)

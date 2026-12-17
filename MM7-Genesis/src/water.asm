@@ -30,26 +30,36 @@ GenWaterPrep:
 	moveq	#-1, d0				; no water
 	cmpi.b	#6, (W+$DF).w			; stage
 	bne	GenWaterPrep_st
+	bsr	GenShadeMode
+	bne.s	GenWaterPrep_w
+	moveq	#$0F, d1			; fades: no tint
+	and.b	(W+$AD).w, d1
+	cmpi.b	#$0F, d1
+	bne	GenWaterPrep_st
+	move.w	#SHADE_TINT|$8000, (GEN_WATC).l	; bit 15: tinted above the line
+	moveq	#SHADE_LINE, d0
+	bra	GenWaterPrep_st
+GenWaterPrep_w:
 	move.b	(W+$0B73).w, d1
 	cmpi.b	#7, d1				; Burst Man
-	beq.s	GenWaterPrep_stg
+	beq	GenWaterPrep_stg
 	cmpi.b	#$0C, d1			; Wily stage C (same water)
 	bne	GenWaterPrep_st
 GenWaterPrep_stg:
 	btst	#2, (W+$BA).w			; BG3 on the main screen
-	beq.s	GenWaterPrep_st
+	beq	GenWaterPrep_st
 	moveq	#$44, d1			; CGADSUB: half + BG3
 	and.b	(W+$BD).w, d1
 	cmpi.b	#$44, d1
-	bne.s	GenWaterPrep_st
+	bne	GenWaterPrep_st
 	btst	#1, (W+$BC).w			; CGWSEL: add the subscreen
-	beq.s	GenWaterPrep_st
+	beq	GenWaterPrep_st
 	btst	#3, (W+$C6).w			; BG3 in front
-	beq.s	GenWaterPrep_st
+	beq	GenWaterPrep_st
 	moveq	#$0F, d1			; fades: no tint
 	and.b	(W+$AD).w, d1
 	cmpi.b	#$0F, d1
-	bne.s	GenWaterPrep_st
+	bne	GenWaterPrep_st
 	LDW	(W+$0324).w, d1			; CGRAM 18: the water colour
 	andi.l	#$7FFF, d1
 	add.l	d1, d1
@@ -64,11 +74,11 @@ GenWaterPrep_stg:
 	move.w	#256, d0
 	sub.w	d1, d0				; screen line of map row 32
 	cmpi.w	#224, d0
-	bge.s	GenWaterPrep_none		; below the screen
+	bge	GenWaterPrep_none		; below the screen
 	cmpi.w	#3, d0
-	bge.s	GenWaterPrep_st
+	bge	GenWaterPrep_st
 	moveq	#0, d0				; at the top: the whole screen
-	bra.s	GenWaterPrep_st
+	bra	GenWaterPrep_st
 GenWaterPrep_none:
 	moveq	#-1, d0
 GenWaterPrep_st:
@@ -90,10 +100,12 @@ GenWaterNrm:
 ; leave CRAM right for the top of the next frame.
 GenWaterVbl:
 	move.w	(GEN_WATY).l, d0
-	bmi.s	GenWaterVbl_top
+	bmi	GenWaterVbl_top
 	move.w	(GEN_WATC).l, d1
 	cmp.w	(GEN_WATCL).l, d1
 	beq.s	GenWaterVbl_built
+	move.w	d1, (GEN_WATCL).l
+	andi.w	#$0777, d1
 	lea	(GEN_CRAMNRM).l, a0
 	lea	(GEN_CRAMWAT).l, a1
 	move.w	#$0777, d2
@@ -111,10 +123,32 @@ GenWaterVbl_b:
 	lea	(GEN_CRAMWAT).l, a1		; backdrop (colour 0) and the margin
 	move.w	(a0), (a1)			; colour (line 3 colour 15)
 	move.w	126(a0), 126(a1)
-	move.w	d1, (GEN_WATCL).l
+	tst.b	(GEN_WATCL).l			; Shade Man overlay: sprite colours stay
+	bpl.s	GenWaterVbl_built
+	lea	(GEN_SLOTSRC).l, a2		; (SNES OBJ colours are CGRAM 128-255;
+	moveq	#64-1, d4			; line 1 is the fixed sprite line)
+GenWaterVbl_o:
+	moveq	#64, d2
+	sub.w	d4, d2
+	subi.w	#17, d2				; d2 = slot - 16
+	subi.w	#16, d2
+	cmpi.w	#16, d2
+	bhs.s	GenWaterVbl_n			; not line 2
+	tst.b	(a2)
+	bpl.s	GenWaterVbl_n			; line 2: the HUD colours stay
+GenWaterVbl_k:
+	move.w	(a0), (a1)
+GenWaterVbl_n:
+	addq.l	#1, a2
+	addq.l	#2, a0
+	addq.l	#2, a1
+	dbf	d4, GenWaterVbl_o
 GenWaterVbl_built:
 	tst.w	d0
-	bne.s	GenWaterVbl_top
+	beq.s	GenWaterVbl_all
+	tst.b	(GEN_WATCL).l
+	bpl.s	GenWaterVbl_top
+GenWaterVbl_all:
 	lea	(GEN_CRAMWAT).l, a0		; whole screen under water
 	bsr	GenWaterCram
 	st	(GEN_WATDIRTY).l
@@ -243,7 +277,44 @@ GenHIntArm_off:
 
 ; H-int, water event: tinted colours from this line down.
 GenWaterHint:
+	tst.b	(GEN_WATC).l
+	bmi.s	GenWaterHint_n
 	lea	(GEN_CRAMWAT).l, a0
 	bsr	GenWaterCram
 	st	(GEN_WATDIRTY).l
+	rts
+GenWaterHint_n:					; Shade Man overlay: normal colours below
+	lea	(GEN_CRAMNRM).l, a0
+	bsr	GenWaterCram
+	sf	(GEN_WATDIRTY).l
+	rts
+
+; ---------------------------------------------------------------------------
+; Shade Man's castle (stage 6): the SNES half-adds the main screen to a subscreen
+; without BG2 (CGWSEL $02, CGADSUB $7F, TM BG2 on, TS BG2 off). BG2 is a
+; screen-fixed dark gradient over lines 16-93, so there the room shows at about
+; half brightness; elsewhere main and subscreen are the same pixels. The Genesis
+; hides plane B (GenScroll) and tints the colours of every non-sprite slot from
+; the top down to SHADE_LINE (one colour for the whole gradient: the top frame
+; rows get it too). Z set when the mode is on.
+; ---------------------------------------------------------------------------
+SHADE_LINE	equ	94
+SHADE_TINT	equ	$0111
+SHADE_OFF	equ	1			; half of the gradient's mean colour (Genesis)
+GenShadeMode:
+	cmpi.b	#6, (W+$DF).w
+	bne.s	GenShadeMode_x
+	cmpi.b	#6, (W+$0B73).w
+	bne.s	GenShadeMode_x
+	cmpi.b	#$7F, (W+$BD).w
+	bne.s	GenShadeMode_x
+	cmpi.b	#$02, (W+$BC).w
+	bne.s	GenShadeMode_x
+	btst	#1, (W+$BB).w			; BG2 not on the subscreen
+	bne.s	GenShadeMode_x
+	btst	#1, (W+$BA).w			; BG2 on the main screen
+	beq.s	GenShadeMode_n
+	cmp.b	d0, d0				; Z
+GenShadeMode_x:	rts
+GenShadeMode_n:	tst.b	(W+$BD).w			; Z clear ($7F); no register changed
 	rts

@@ -1029,3 +1029,22 @@ colours wrong on ladders etc. Owner gave permission for the work.
 - Not caught by the usual checks: covs and rendercmp run overclocked, where no tick is late. Checked at
   normal speed: Shade Man cp0 frames 1700-1711 and the intro highway 1040-1051, no garbled sprites.
 - Checks: parity no divergence; six covs TRAP 0 / satbad 0.
+- Cov screenshots at frame 1500 (intro highway, overclocked) now show the sprites one tick old: a skip
+  fires there even at 400% (background identical, nothing garbled). Reference shots updated.
+
+## Shade Man's castle overlay: palette split (2026-12-17)
+- SNES (stage 6, cp2 castle/boss room): CGWSEL $02, CGADSUB $7F, TM $17, TS $15. BG2 is a screen-fixed
+  (V scroll 0) dark gradient over lines 16-93 (black, then greys up to ~(114,80,114)); the main screen is
+  half-added to a subscreen without BG2, so there the room shows darkened; elsewhere main = subscreen
+  (no visible change). The Genesis drew BG2 opaque: a black band over the top of the room.
+- Now (water.asm GenShadeMode, used by GenScroll and GenWaterPrep): plane B shows plane A's map
+  (hidden), and the water machinery runs inverted: from the top of the screen down to SHADE_LINE (94)
+  every colour is (c + SHADE_TINT)/2 (one colour for the whole gradient), normal colours below (H-int).
+  GEN_WATC bit 15 marks the inverted mode. Line 2's HUD colours (SNES source >= $80) stay untinted.
+- Trade-off (owner may want it changed): stage palette lines are shared (line 0 = Mega Man's OBJ palette,
+  line 1 = the fixed enemy line, both also used by the room), so Mega Man / Shade Man also darken while
+  in the top band (the SNES keeps sprites bright), and the frame border's top rows (0-15) are tinted.
+  Mean pixel error vs SNES in lines 16-93: old 20.6, plane hidden only 15.8, BG-only slots tinted 13.7,
+  this 10.1 (the unchanged lower room: 15.2).
+- Checks: parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 shots unchanged by this change;
+  perf 218/300.
