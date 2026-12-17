@@ -246,12 +246,7 @@ GenQueueEntry:
 	beq	GenQueueEntry_tiles7f
 	cmpi.b	#1, d7
 	beq	GenQueueEntry_bg3
-	cmpa.w	#VRAM_PLANE_A, a4		; Wave 1 Stage Select hides BG1 ($DF==4, $BA bit 0 == 0)
-	bne.s	GenQueueEntry_mgo
-	cmpi.b	#$04, (W+$DF).w
-	bne.s	GenQueueEntry_mgo
-	btst	#0, (W+$BA).w
-	beq	GenQueueEntry_done
+	; (Wave 1 Stage Select: BG1 is hidden by GenScroll4, its map is kept for the boss intro)
 GenQueueEntry_mgo:
 	; tilemap, already Genesis words: one DMA per row of a 32-column half
 	jsr	GenQCacheInv
@@ -1032,12 +1027,7 @@ GenPrep0500Entry:
 	beq.s	GenPrep0500_t7f
 	cmpi.b	#1, d7
 	beq	GenPrep0500_bg3
-	cmpa.w	#VRAM_PLANE_A, a4		; Wave 1 Stage Select hides BG1 ($DF==4, $BA bit 0 == 0)
-	bne.s	GenPrep0500_mgo
-	cmpi.b	#$04, (W+$DF).w
-	bne.s	GenPrep0500_mgo
-	btst	#0, (W+$BA).w
-	beq	GenPrep0500Entry_ok
+	; (Wave 1 Stage Select: BG1 is hidden by GenScroll4, its map is kept for the boss intro)
 GenPrep0500_mgo:
 	; tilemap already Genesis words in $7F: one DMA per 32-col row
 	move.w	d0, d1

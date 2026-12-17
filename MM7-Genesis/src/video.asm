@@ -431,6 +431,8 @@ GenPalMap:
 ; ---------------------------------------------------------------------------
 GenScroll:
 	lea	(VDP_DATA).l, a1
+	cmpi.b	#4, (W+$DF).w			; stage select / boss intro (GenScroll4)
+	beq	GenScroll4
 	; Layer off on the SNES (TM $BA): the Genesis can't disable a plane, so on
 	; non-stage mode-1 screens such as Dr. Light's lab (TM $16: BG1 off, BG2 lab) and the weapon get screen (TM $15:
 	; BG2 off, BG1 portrait) the hidden plane shows the other plane's map with the
@@ -577,6 +579,277 @@ GenScroll_v:
 	addq.w	#1, d0
 	move.w	d0, (a1)
 	rts
+
+; ---------------------------------------------------------------------------
+; Game mode 4 (stage select, boss intro): mode-1 BG1 + BG2 with
+; - BG1 off on the SNES (Wave 1): plane A shows plane B's map with B's scroll.
+; - BG2 map 32x64 (GEN_FLAGS bit 6, set where unit159 skips $2108 = $5A): the
+;   lower 32x32 screen sits in plane B columns 32-63 (GenMapAddr's 64x32 layout),
+;   so the screen V scroll selects (H & 255) + 256.
+; - HDMA in the $0920 slots (CODE_C003AB): BG1HOFS from a RAM table (mode $02,
+;   the boss intro band sliding in) and BG2HOFS through the indirect ROM table
+;   DATA_809365 (mode $42, the starfield bands) become per-line H-scroll ($8B03).
+; Render only. Keeps a6 (VDP control); a1 = VDP data.
+; ---------------------------------------------------------------------------
+GenScroll4:
+	movem.l	d5-d7/a2-a3, -(sp)
+	move.w	#$8230, d0			; plane A map $C000
+	moveq	#0, d4
+	btst	#0, (W+$BA).w
+	bne.s	GenScroll4_a
+	move.w	#$8238, d0			; BG1 off: A shows B's map
+	moveq	#1, d4
+GenScroll4_a:	move.w	d0, (a6)
+	move.w	#$8407, (a6)
+	LDW	(W+$B4).w, d0			; BG2 V
+	moveq	#0, d7				; d7 = BG2 H offset for a 32x64 map
+	btst	#6, (GEN_FLAGS).l
+	beq.s	GenScroll4_v
+	btst	#8, d0
+	beq.s	GenScroll4_v
+	move.w	#256, d7
+GenScroll4_v:	move.l	#$40000010, (a6)		; V scroll (SNES shows line V+1 at the top)
+	addq.w	#1, d0
+	move.w	d0, d1
+	tst.b	d4
+	bne.s	GenScroll4_va
+	LDW	(W+$B0).w, d1
+	addq.w	#1, d1
+GenScroll4_va:	move.w	d1, (a1)
+	move.w	d0, (a1)
+	; HDMA streams: a2/d5 = BG1 (table, lines left), a3/d6 = BG2
+	suba.l	a2, a2
+	suba.l	a3, a3
+	tst.b	(W+$C7).w
+	beq	GenScroll4_flat
+	lea	(W+$0920).w, a0
+	moveq	#6-1, d1
+GenScroll4_sl:	tst.b	(a0)
+	beq.s	GenScroll4_sn
+	cmpi.b	#$02, 1(a0)			; direct, 2 writes, BG1HOFS, bank $00 table
+	bne.s	GenScroll4_s2
+	cmpi.b	#$0D, 2(a0)
+	bne.s	GenScroll4_sn
+	tst.b	5(a0)
+	bne.s	GenScroll4_sn
+	moveq	#0, d0
+	move.b	4(a0), d0
+	lsl.w	#8, d0
+	move.b	3(a0), d0
+	cmpi.w	#$1F00, d0
+	bhs.s	GenScroll4_sn
+	lea	(W).w, a2
+	adda.w	d0, a2
+	bra.s	GenScroll4_sn
+GenScroll4_s2:	cmpi.b	#$42, 1(a0)			; indirect BG2HOFS via DATA_809365
+	bne.s	GenScroll4_sn
+	cmpi.b	#$0F, 2(a0)
+	bne.s	GenScroll4_sn
+	cmpi.b	#$65, 3(a0)
+	bne.s	GenScroll4_sn
+	cmpi.b	#$93, 4(a0)
+	bne.s	GenScroll4_sn
+	lea	GenStarHdma(pc), a3
+GenScroll4_sn:	addq.w	#7, a0
+	dbf	d1, GenScroll4_sl
+	move.l	a2, d0
+	bne.s	GenScroll4_pl
+	move.l	a3, d0
+	beq	GenScroll4_flat
+GenScroll4_pl:
+	; per-line H-scroll: 224 lines of (A, B) at $FC00
+	move.w	#$8B03, (a6)
+	move.w	#$8F02, (a6)
+	move.l	#$7C000003, (a6)
+	LDW	(W+$AE).w, d2			; BG1 H (CPU value, kept where no HDMA)
+	LDW	(W+$B2).w, d3			; BG2 H
+	moveq	#0, d5
+	moveq	#0, d6
+	move.w	#224-1, d1
+GenScroll4_ln:
+	move.l	a2, d0				; BG1 stream
+	beq.s	GenScroll4_lb
+	subq.w	#1, d5
+	bpl.s	GenScroll4_lb
+	moveq	#$7F, d5
+	and.b	(a2), d5
+	bne.s	GenScroll4_l1
+	suba.l	a2, a2				; end of table: hold
+	bra.s	GenScroll4_lb
+GenScroll4_l1:	move.b	2(a2), d2
+	lsl.w	#8, d2
+	move.b	1(a2), d2
+	addq.w	#3, a2
+	subq.w	#1, d5
+GenScroll4_lb:	move.l	a3, d0				; BG2 stream (indirect)
+	beq.s	GenScroll4_lw
+	subq.w	#1, d6
+	bpl.s	GenScroll4_lw
+	moveq	#0, d6
+	move.b	(a3)+, d6
+	bne.s	GenScroll4_l2
+	suba.l	a3, a3
+	bra.s	GenScroll4_lw
+GenScroll4_l2:	moveq	#0, d0
+	move.b	(a3)+, d0			; RAM address of the value
+	lea	(W).w, a0
+	adda.w	d0, a0
+	adda.w	#$0900, a0			; (all entries point at $094A-$0951)
+	move.b	1(a0), d3
+	lsl.w	#8, d3
+	move.b	(a0), d3
+	subq.w	#1, d6
+GenScroll4_lw:
+	move.w	d2, d0
+	neg.w	d0
+	addi.w	#32, d0
+	move.w	d3, d4
+	andi.w	#$00FF, d4
+	tst.w	d7
+	beq.s	GenScroll4_l3
+	add.w	d7, d4
+	bra.s	GenScroll4_l4
+GenScroll4_l3:	move.w	d3, d4
+GenScroll4_l4:	neg.w	d4
+	addi.w	#32, d4
+	btst	#0, (W+$BA).w
+	bne.s	GenScroll4_l5
+	move.w	d4, d0				; A shows B
+GenScroll4_l5:	move.w	d0, (a1)
+	move.w	d4, (a1)
+	dbf	d1, GenScroll4_ln
+	movem.l	(sp)+, d5-d7/a2-a3
+	rts
+GenScroll4_flat:
+	move.w	#$8B00, (a6)
+	move.l	#$7C000003, (a6)
+	LDW	(W+$B2).w, d1			; B
+	tst.w	d7
+	beq.s	GenScroll4_f1
+	andi.w	#$00FF, d1
+	add.w	d7, d1
+GenScroll4_f1:	neg.w	d1
+	addi.w	#32, d1
+	move.w	d1, d0
+	btst	#0, (W+$BA).w
+	beq.s	GenScroll4_f2
+	LDW	(W+$AE).w, d0
+	neg.w	d0
+	addi.w	#32, d0
+GenScroll4_f2:	move.w	d0, (a1)
+	move.w	d1, (a1)
+	movem.l	(sp)+, d5-d7/a2-a3
+	rts
+
+; Boss intro start (CODE_C035CA): BG2's lower 32x32 screen (the starfield,
+; plane B columns 32-63) is copied over columns 0-31 (the stage select grid, no
+; longer shown), so a 32-wide SNES map wraps onto itself on the 64-wide plane.
+; One row at a time with interrupts off (the VDP address must not change under
+; us); keeps all registers.
+GenStarMirror:
+	movem.l	d0-d4/a0-a1, -(sp)
+	lea	(VDP_CTRL).l, a0
+	lea	(VDP_DATA).l, a1
+	moveq	#0, d3				; row
+GenStarMirror_r:
+	move.w	sr, -(sp)
+	move.w	#$2700, sr
+	move.w	#$8F02, (a0)
+	move.w	d3, d0
+	lsl.w	#7, d0				; row * 128 bytes
+	addi.w	#VRAM_PLANE_B+64, d0		; column 32
+	moveq	#0, d1				; VRAM read command
+	move.w	d0, d1
+	andi.w	#$3FFF, d1
+	swap	d1
+	move.w	d0, d1
+	rol.w	#2, d1
+	andi.w	#3, d1
+	move.l	d1, (a0)
+	lea	-64(sp), sp			; 32 words on the stack
+	moveq	#32-1, d2
+	movea.l	sp, a0
+	move.l	a0, -(sp)
+GenStarMirror_rd:	move.w	(a1), (a0)+
+	dbf	d2, GenStarMirror_rd
+	movea.l	(sp)+, a0
+	subi.l	#$00400000, d1			; column 0 (-64 bytes), write command
+	ori.l	#$40000000, d1
+	move.l	d1, (VDP_CTRL).l
+	moveq	#32-1, d2
+GenStarMirror_wr:	move.w	(a0)+, (a1)
+	dbf	d2, GenStarMirror_wr
+	lea	64(sp), sp
+	lea	(VDP_CTRL).l, a0
+	move.w	(sp)+, sr
+	addq.w	#1, d3
+	cmpi.w	#32, d3
+	blo.s	GenStarMirror_r
+	moveq	#0, d3				; plane A columns 32-63 (the band): the navy
+GenStarMirror_a:				; solid tile (plan 9: tile 3 line 0) to line 3
+	move.w	sr, -(sp)
+	move.w	#$2700, sr
+	move.w	d3, d0
+	lsl.w	#7, d0
+	addi.w	#VRAM_PLANE_A+64, d0
+	moveq	#0, d1
+	move.w	d0, d1
+	andi.w	#$3FFF, d1
+	swap	d1
+	move.w	d0, d1
+	rol.w	#2, d1
+	andi.w	#3, d1
+	move.l	d1, (a0)
+	lea	-64(sp), sp
+	movea.l	sp, a0
+	moveq	#32-1, d2
+GenStarMirror_ard:	move.w	(a1), d0
+	move.w	d0, d4				; tile 3 on line 0 (any flip / priority)
+	andi.w	#$67FF, d4
+	cmpi.w	#$0003, d4
+	bne.s	GenStarMirror_ak
+	ori.w	#$6000, d0			; line 3
+GenStarMirror_ak:	move.w	d0, (a0)+
+	dbf	d2, GenStarMirror_ard
+	ori.l	#$40000000, d1			; same row, write command
+	move.l	d1, (VDP_CTRL).l
+	movea.l	sp, a0
+	moveq	#32-1, d2
+GenStarMirror_awr:	move.w	(a0)+, (a1)
+	dbf	d2, GenStarMirror_awr
+	lea	64(sp), sp
+	lea	(VDP_CTRL).l, a0
+	move.w	(sp)+, sr
+	addq.w	#1, d3
+	cmpi.w	#32, d3
+	blo.s	GenStarMirror_a
+	lea	(GEN_SLOTSRC+32).l, a0		; line 2 = BG palette 4 (stars, band edges),
+	moveq	#$40, d0			; line 3 = BG palette 1 with the navy in slot 3
+GenStarMirror_l2:	move.b	d0, (a0)+
+	addq.b	#1, d0
+	cmpi.b	#$50, d0
+	blo.s	GenStarMirror_l2
+	moveq	#$10, d0
+GenStarMirror_l3:	move.b	d0, (a0)+
+	addq.b	#1, d0
+	cmpi.b	#$20, d0
+	blo.s	GenStarMirror_l3
+	move.b	#$1B, (GEN_SLOTSRC+48+3).l
+	jsr	GenCramCacheInv
+	bset	#0, (GEN_FLAGS).l		; re-upload the palette
+	jsr	GenQCacheInv			; planes changed outside the queues
+	movem.l	(sp)+, d0-d4/a0-a1
+	rts
+
+; DATA_809365 (bank $80): boss intro starfield, BG2HOFS per band through
+; $094A/$094C/$094E/$0950 (count, address low, address high = $09).
+GenStarHdma:
+	dc.b	$01,$4C, $04,$4A, $02,$4E, $02,$4C, $04,$4A, $02,$4E, $02,$4C, $04,$4A
+	dc.b	$02,$4E, $02,$50, $06,$4A, $02,$4C, $04,$4A, $02,$4E, $02,$50, $04,$4A
+	dc.b	$02,$50, $02,$4C, $04,$4A, $02,$4E, $06,$4A, $04,$50, $56,$4A, $02,$4C
+	dc.b	$04,$4A, $02,$4E, $02,$4C, $04,$4A, $02,$4E, $02,$50, $06,$4A, $02,$50
+	dc.b	$00,$00
+	even
 
 ; $CA bits 0-2: clear BG1 / BG2 / BG3 tilemaps via VDP DMA fill (4096 bytes each)
 GenTilemapClears:

@@ -38,6 +38,7 @@ CODE_C03552:
 	clr.b	(W+$09CA).w
 	move.b	#$59, d0
 	; STA $2108 (!REGISTER_BG2AddressAndSize): skipped on Genesis (see unit160.notes.md)
+	bclr	#6, (GEN_FLAGS).l		; Genesis: BG2 map 64x32 again
 	move.b	(W+$0B73).w, d0
 	cmpi.b	#$09, d0			; CMP #$09 : BCS
 	bhs.s	CODE_C03572
@@ -99,7 +100,7 @@ DATA_C035BE_68k:
 CODE_C035CA:
 	moveq	#PLAN_STAGE, d0			; Genesis: exit PLAN_STAGESEL for Boss Intro sprites & BG
 	jsr	GenSetPlan
-	ori.b	#$02, (W+$00CA).w		; clear leftover Stage Select grid on Plane B
+	jsr	GenStarMirror			; Genesis: starfield into plane B columns 0-31 too (video.asm)
 	move.b	(W+$0B73).w, d0
 	cmpi.b	#$06, d0
 	bne.s	CODE_C035DF
@@ -288,6 +289,7 @@ CODE_C03730:
 	addq.b	#1, $32(a5)
 	move.b	#$59, d0
 	; STA $2108 (!REGISTER_BG2AddressAndSize): skipped on Genesis (see unit160.notes.md)
+	bclr	#6, (GEN_FLAGS).l		; Genesis: BG2 map 64x32 again
 CODE_C03745:
 	bsr.s	CODE_C03880
 	bra.s	CODE_C03895

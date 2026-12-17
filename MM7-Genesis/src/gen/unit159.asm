@@ -222,6 +222,7 @@ CODE_C03285:
 	jsr	CODE_C030B7
 	move.b	#$5A, d0
 	; STA $2108 (!REGISTER_BG2AddressAndSize): skipped on Genesis (see unit159.notes.md)
+	bset	#6, (GEN_FLAGS).l		; Genesis: BG2 map is 32x64 (GenScroll4)
 	move.b	#$17, d0
 	move.b	d0, (W+$00BA).w
 	move.b	#$13, d0

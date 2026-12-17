@@ -1059,3 +1059,10 @@ colours wrong on ladders etc. Owner gave permission for the work.
   left edge on the intro highway.
 - Checks: parity no divergence; six covs TRAP 0 / satbad 0; cov1/3/5 shots unchanged. Lab checked on the
   debug ROM (box at the top, the lab floor now visible), intro highway cp0 frames 1350/1650.
+
+## Boss intro screen (2026-12-17)
+- Before: after choosing a boss the Genesis showed the stage-select grid behind a light-blue band; the SNES shows a navy band over a scrolling starfield.
+- `GenScroll4` (video.asm, stage select $DF=4): BG1 off -> plane A shows plane B's map (Wave 1 hides BG1 here; the old drop of plane-A map writes in `GenQueueEntry` / `GenPrep0500` is removed). Per-line hscroll ($8B03, 224 lines at $FC00) when an HDMA slot has mode $02 -> BG1HOFS from a bank-0 table (band wipe) or mode $42 -> BG2HOFS from DATA_809365 (star speeds; copy in `GenStarHdma`). BG2 32x64 flag (GEN_FLAGS bit 6, set in unit159 at $2108=$5A, cleared in unit160 at $59): V bit 8 -> plane B H + 256.
+- `GenStarMirror` (CODE_C035CA, after `GenSetPlan(PLAN_STAGE)`; unit160 no longer clears plane B there): copies plane B columns 32-63 to 0-31 (no grid on the wrapped half); in plane A columns 32-63 moves the navy solid tile (tile 3 on line 0, from plan 9) to line 3; sets slot sources line 2 = CGRAM $40-$4F (BG palette 4: stars, band edges), line 3 = $10-$1F with slot 3 = $1B (navy). Lines 0-1 stay plan 2's (boss sprites). The next `GenSetPlan` (stage load) restores the plan.
+- Checks: Freeze Man intro matches the SNES in colour and motion (band, stars, text); parity no divergence; covs 1-6 TRAP 0 / satbad 0; cov 1/3/5 shots identical; perf 218 unchanged.
+- Known differences: during the wipe the band grows over black stars, not over the grid as on the SNES (first ~40 frames). Wave 2 stage select not re-checked by screenshot (BG1 is on there, so `GenScroll4` keeps plane A).
